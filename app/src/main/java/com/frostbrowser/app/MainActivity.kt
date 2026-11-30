@@ -2,6 +2,7 @@ package com.frostbrowser.app
 
 import android.Manifest
 import android.app.DownloadManager
+import android.app.SearchManager
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color as AndroidColor
@@ -10,6 +11,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Environment
 import android.webkit.CookieManager
+import android.webkit.PermissionRequest
 import android.webkit.URLUtil
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -29,8 +31,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
 import com.frostbrowser.app.browser.BrowserTab
+import com.frostbrowser.app.browser.GeolocationPrompt
 import com.frostbrowser.app.browser.PendingDownload
 import com.frostbrowser.app.browser.TabManager
+import com.frostbrowser.app.browser.WebPermissionPrompt
 import com.frostbrowser.app.settings.BrowserSettingsStore
 import com.frostbrowser.app.settings.ToolbarBehavior
 import com.frostbrowser.app.ui.BrowserScreen
@@ -48,6 +52,10 @@ class MainActivity : ComponentActivity() {
     private var pullSnapTarget by mutableFloatStateOf(0f)
     private var isPullDragging by mutableStateOf(false)
     private var accumulatedScrollDy = 0
+
+    private var activeWebPermissionPrompt by mutableStateOf<WebPermissionPrompt?>(null)
+    private var activeGeolocationPrompt by mutableStateOf<GeolocationPrompt?>(null)
+    private var pendingAndroidPermissionAction: ((Boolean) -> Unit)? = null
 
     private val pullAnim = Animatable(0f, Float.VectorConverter)
     private val pullToRefreshState = object : PullToRefreshState {
@@ -76,6 +84,15 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private val webRuntimePermissionsLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { grants ->
+        val allGranted = grants.values.isNotEmpty() && grants.values.all { it }
+        val action = pendingAndroidPermissionAction
+        pendingAndroidPermissionAction = null
+        action?.invoke(allGranted)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -99,12 +116,18 @@ class MainActivity : ComponentActivity() {
                     isPullRefreshing = false
                     pullSnapTarget = 0f
                 }
+            },
+            onWebPermissionRequest = { prompt ->
+                activeWebPermissionPrompt = prompt
+            },
+            onGeolocationPermissionRequest = { prompt ->
+                activeGeolocationPrompt = prompt
             }
         )
 
-        val initialUrl = intent?.dataString
-        if (!initialUrl.isNullOrBlank()) {
-            tabManager.openNewTab(initialUrl, select = true)
+        val initialInput = extractTargetFromIntent(intent)
+        if (!initialInput.isNullOrBlank()) {
+            tabManager.openNewTab(initialInput, select = true)
         } else {
             tabManager.openNewTab(select = true)
         }
@@ -151,6 +174,22 @@ class MainActivity : ComponentActivity() {
                     isScrolledCompact = isScrolledCompact,
                     pullToRefreshState = pullToRefreshState,
                     isPullRefreshing = isPullRefreshing,
+                    webPermissionPrompt = activeWebPermissionPrompt,
+                    geolocationPrompt = activeGeolocationPrompt,
+                    onResolveWebPermission = { allow ->
+                        val prompt = activeWebPermissionPrompt
+                        activeWebPermissionPrompt = null
+                        if (prompt != null) {
+                            handleWebPermissionDecision(prompt, allow)
+                        }
+                    },
+                    onResolveGeolocation = { allow ->
+                        val prompt = activeGeolocationPrompt
+                        activeGeolocationPrompt = null
+                        if (prompt != null) {
+                            handleGeolocationDecision(prompt, allow)
+                        }
+                    },
                     onExpandCompactBar = {
                         accumulatedScrollDy = 0
                         isScrolledCompact = false
@@ -163,10 +202,11 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        val url = intent.dataString
-        if (!url.isNullOrBlank()) {
+        setIntent(intent)
+        val target = extractTargetFromIntent(intent)
+        if (!target.isNullOrBlank()) {
             isScrolledCompact = false
-            tabManager.openNewTab(url, select = true)
+            tabManager.openNewTab(target, select = true)
         }
     }
 
@@ -175,6 +215,64 @@ class MainActivity : ComponentActivity() {
             tabManager.destroyAll()
         }
         super.onDestroy()
+    }
+
+    private fun extractTargetFromIntent(intent: Intent?): String? {
+        if (intent == null) return null
+        return when (intent.action) {
+            Intent.ACTION_VIEW -> intent.dataString?.takeIf { it.isNotBlank() }
+            Intent.ACTION_WEB_SEARCH -> intent.getStringExtra(SearchManager.QUERY)?.takeIf { it.isNotBlank() }
+            Intent.ACTION_PROCESS_TEXT -> intent.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT)?.toString()?.takeIf { it.isNotBlank() }
+            else -> intent.dataString?.takeIf { it.isNotBlank() }
+        }
+    }
+
+    private fun handleWebPermissionDecision(prompt: WebPermissionPrompt, allow: Boolean) {
+        if (!allow) {
+            prompt.request.deny()
+            return
+        }
+        val needed = mutableListOf<String>()
+        prompt.request.resources.forEach { res ->
+            if (res == PermissionRequest.RESOURCE_VIDEO_CAPTURE) {
+                needed += Manifest.permission.CAMERA
+            } else if (res == PermissionRequest.RESOURCE_AUDIO_CAPTURE) {
+                needed += Manifest.permission.RECORD_AUDIO
+            }
+        }
+        val missing = needed.filter {
+            ContextCompat.checkSelfPermission(this, it) != PackageManager.PERMISSION_GRANTED
+        }
+        if (missing.isEmpty()) {
+            prompt.request.grant(prompt.request.resources)
+        } else {
+            pendingAndroidPermissionAction = { granted ->
+                if (granted) prompt.request.grant(prompt.request.resources) else prompt.request.deny()
+            }
+            webRuntimePermissionsLauncher.launch(missing.toTypedArray())
+        }
+    }
+
+    private fun handleGeolocationDecision(prompt: GeolocationPrompt, allow: Boolean) {
+        if (!allow) {
+            prompt.callback.invoke(prompt.origin, false, false)
+            return
+        }
+        val perms = arrayOf(
+            Manifest.permission.ACCESS_FINE_LOCATION,
+            Manifest.permission.ACCESS_COARSE_LOCATION
+        )
+        val hasLocation = perms.any {
+            ContextCompat.checkSelfPermission(this, it) == PackageManager.PERMISSION_GRANTED
+        }
+        if (hasLocation) {
+            prompt.callback.invoke(prompt.origin, true, false)
+        } else {
+            pendingAndroidPermissionAction = { granted ->
+                prompt.callback.invoke(prompt.origin, granted, false)
+            }
+            webRuntimePermissionsLauncher.launch(perms)
+        }
     }
 
     private fun handleWebScrollDelta(tab: BrowserTab, dy: Int, scrollY: Int) {
@@ -222,7 +320,7 @@ class MainActivity : ComponentActivity() {
             )
             val request = DownloadManager.Request(Uri.parse(download.url)).apply {
                 setTitle(fileName)
-                setDescription("Descargando con Frost Browser")
+                setDescription("Descargando con Kiri")
                 if (download.mimeType.isNotBlank()) {
                     setMimeType(download.mimeType)
                 }

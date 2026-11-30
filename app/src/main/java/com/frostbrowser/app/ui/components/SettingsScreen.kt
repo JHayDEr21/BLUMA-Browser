@@ -24,12 +24,15 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -48,10 +51,8 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -67,11 +68,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.frostbrowser.app.settings.AppThemeMode
 import com.frostbrowser.app.settings.BrowserSettingsStore
@@ -80,8 +84,10 @@ import com.frostbrowser.app.settings.NavBarPosition
 import com.frostbrowser.app.settings.NavBarStyle
 import com.frostbrowser.app.settings.SearchEngine
 import com.frostbrowser.app.settings.ShortcutsDisplayMode
+import com.frostbrowser.app.settings.ShortcutsPosition
 import com.frostbrowser.app.settings.StartPageMode
 import com.frostbrowser.app.settings.ToolbarBehavior
+import dev.chrisbanes.haze.HazeProgressive
 import dev.chrisbanes.haze.HazeStyle
 import dev.chrisbanes.haze.HazeTint
 import dev.chrisbanes.haze.hazeEffect
@@ -90,7 +96,7 @@ import dev.chrisbanes.haze.rememberHazeState
 import kotlin.math.roundToInt
 
 enum class SettingsRoute(val title: String, val breadcrumb: String) {
-    HUB("Configuración", "Ajustes"),
+    HUB("Configuración", "Kiri · Navega sin peso"),
     APPEARANCE("Apariencia, Cristal y Tipografía", "Ajustes > Apariencia y Cristal"),
     NAVIGATION("Barra de Navegación y Gestos", "Ajustes > Barra de Navegación"),
     HOME("Página de Inicio (Patio de Juegos)", "Ajustes > Página de Inicio"),
@@ -106,8 +112,7 @@ private data class SettingsSearchEntry(
 )
 
 /**
- * Pantalla jerárquica de Configuración estilo Material 3 Expressive con buscador en vivo,
- * accesos rápidos recomendados y 6 subpantallas dedicadas.
+ * Pantalla jerárquica de Configuración de Kiri con difuminado superior progresivo Haze en todas sus vistas.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -120,46 +125,21 @@ fun SettingsScreen(
 ) {
     var currentRoute by remember { mutableStateOf(SettingsRoute.HUB) }
     var searchQuery by remember { mutableStateOf("") }
+    val settingsHazeState = rememberHazeState()
 
     BackHandler(enabled = currentRoute != SettingsRoute.HUB) {
         currentRoute = SettingsRoute.HUB
     }
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.surface,
-        topBar = {
-            if (currentRoute == SettingsRoute.HUB) {
-                LargeTopAppBar(
-                    title = { Text("Configuración", fontWeight = FontWeight.Bold) },
-                    navigationIcon = {
-                        IconButton(onClick = onBack) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver")
-                        }
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.surface
-                    )
-                )
-            } else {
-                TopAppBar(
-                    title = {
-                        Column {
-                            Text(currentRoute.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                            Text(currentRoute.breadcrumb, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                    },
-                    navigationIcon = {
-                        IconButton(onClick = { currentRoute = SettingsRoute.HUB }) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Subir")
-                        }
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.surface
-                    )
-                )
-            }
-        }
-    ) { innerPadding ->
+    val density = LocalDensity.current
+    val statusBarHeightDp = with(density) { WindowInsets.statusBars.getTop(density).toDp() }
+    val topBarContentOffset = statusBarHeightDp + 72.dp
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.surface)
+    ) {
         AnimatedContent(
             targetState = currentRoute,
             transitionSpec = {
@@ -167,18 +147,22 @@ fun SettingsScreen(
                 (fadeIn(spring(stiffness = Spring.StiffnessMedium)) +
                     slideInHorizontally(
                         initialOffsetX = { if (forward) it / 4 else -it / 4 },
-                        animationSpec = spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessMedium)
+                        animationSpec = spring(
+                            dampingRatio = Spring.DampingRatioLowBouncy,
+                            stiffness = Spring.StiffnessMedium
+                        )
                     )) togetherWith
                     (fadeOut(spring(stiffness = Spring.StiffnessMediumLow)) +
                         slideOutHorizontally(targetOffsetX = { if (forward) -it / 5 else it / 5 }))
             },
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding),
+                .hazeSource(state = settingsHazeState),
             label = "settingsNavigation"
         ) { route ->
             when (route) {
                 SettingsRoute.HUB -> SettingsHubContent(
+                    topContentOffset = topBarContentOffset,
                     searchQuery = searchQuery,
                     onSearchQueryChange = { searchQuery = it },
                     onNavigate = { target ->
@@ -186,19 +170,87 @@ fun SettingsScreen(
                         currentRoute = target
                     }
                 )
-                SettingsRoute.APPEARANCE -> AppearanceSettingsPage(settings)
-                SettingsRoute.NAVIGATION -> NavigationSettingsPage(settings, onSettingsApplied)
-                SettingsRoute.HOME -> HomePlaygroundSettingsPage(settings, onOpenPlaygroundEdit)
-                SettingsRoute.SEARCH -> SearchSettingsPage(settings)
-                SettingsRoute.PRIVACY -> PrivacySettingsPage(settings, onSettingsApplied, onClearBrowsingData)
-                SettingsRoute.WEB -> WebAccessibilitySettingsPage(settings, onSettingsApplied)
+                SettingsRoute.APPEARANCE -> AppearanceSettingsPage(topBarContentOffset, settings)
+                SettingsRoute.NAVIGATION -> NavigationSettingsPage(topBarContentOffset, settings, onSettingsApplied)
+                SettingsRoute.HOME -> HomePlaygroundSettingsPage(topBarContentOffset, settings, onOpenPlaygroundEdit)
+                SettingsRoute.SEARCH -> SearchSettingsPage(topBarContentOffset, settings)
+                SettingsRoute.PRIVACY -> PrivacySettingsPage(topBarContentOffset, settings, onSettingsApplied, onClearBrowsingData)
+                SettingsRoute.WEB -> WebAccessibilitySettingsPage(topBarContentOffset, settings, onSettingsApplied)
             }
+        }
+
+        // Barra superior con desenfoque progresivo Haze en tiempo real (HazeProgressive.verticalGradient)
+        val surfaceColor = MaterialTheme.colorScheme.surface
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .align(Alignment.TopCenter)
+                .hazeEffect(state = settingsHazeState) {
+                    backgroundColor = Color.Transparent
+                    blurRadius = settings.blurRadiusDp.coerceAtLeast(12f).dp
+                    progressive = HazeProgressive.verticalGradient(
+                        startIntensity = 1f,
+                        endIntensity = 0f
+                    )
+                }
+                .background(
+                    Brush.verticalGradient(
+                        colors = listOf(
+                            surfaceColor.copy(alpha = 0.88f),
+                            surfaceColor.copy(alpha = 0.56f),
+                            Color.Transparent
+                        )
+                    )
+                )
+                .statusBarsPadding()
+        ) {
+            TopAppBar(
+                title = {
+                    if (currentRoute == SettingsRoute.HUB) {
+                        Column {
+                            Text("Configuración", fontWeight = FontWeight.Bold)
+                            Text(
+                                "Kiri · Navega sin peso",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    } else {
+                        Column {
+                            Text(
+                                currentRoute.title,
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                currentRoute.breadcrumb,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                },
+                navigationIcon = {
+                    IconButton(
+                        onClick = {
+                            if (currentRoute == SettingsRoute.HUB) onBack() else currentRoute = SettingsRoute.HUB
+                        }
+                    ) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver")
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = Color.Transparent,
+                    scrolledContainerColor = Color.Transparent
+                )
+            )
         }
     }
 }
 
 @Composable
 private fun SettingsHubContent(
+    topContentOffset: Dp,
     searchQuery: String,
     onSearchQueryChange: (String) -> Unit,
     onNavigate: (SettingsRoute) -> Unit
@@ -211,8 +263,8 @@ private fun SettingsHubContent(
             SettingsSearchEntry("Estilo de barra (Clásica o Píldora)", "barra pildora clasica chrome mini isla notch", SettingsRoute.NAVIGATION),
             SettingsSearchEntry("Posición superior o inferior y blur camaleónico", "superior inferior notch camaleon status bar", SettingsRoute.NAVIGATION),
             SettingsSearchEntry("Deslizar para recargar y gestos táctiles", "pull to refresh gestos deslizar pestañas", SettingsRoute.NAVIGATION),
-            SettingsSearchEntry("Fondo de pantalla y Patio de Juegos", "fondo galeria playground reloj stickers carrusel", SettingsRoute.HOME),
-            SettingsSearchEntry("Accesos rápidos (Cuadrícula o Carrusel YouTube Music)", "accesos favoritos carrusel cuadricula", SettingsRoute.HOME),
+            SettingsSearchEntry("Fondo de pantalla, Patio de Juegos y posición de accesos", "fondo galeria playground reloj stickers posicion", SettingsRoute.HOME),
+            SettingsSearchEntry("Modo Acceso Directo (carrusel con bordes difuminados y favicons HD)", "acceso directo favicons carrusel cuadricula", SettingsRoute.HOME),
             SettingsSearchEntry("Motor de búsqueda predeterminado", "duckduckgo google brave startpage ecosia", SettingsRoute.SEARCH),
             SettingsSearchEntry("Escudo AdBlock y Solo HTTPS", "anuncios rastreadores https cookies dnt", SettingsRoute.PRIVACY),
             SettingsSearchEntry("Borrar datos de navegación", "borrar cache cookies historial salir", SettingsRoute.PRIVACY),
@@ -231,10 +283,14 @@ private fun SettingsHubContent(
         modifier = Modifier
             .fillMaxSize()
             .navigationBarsPadding(),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+        contentPadding = PaddingValues(
+            start = 16.dp,
+            end = 16.dp,
+            top = topContentOffset + 6.dp,
+            bottom = 24.dp
+        ),
         verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
-        // Buscador de ajustes en tiempo real
         item {
             Row(
                 modifier = Modifier
@@ -299,7 +355,6 @@ private fun SettingsHubContent(
                 }
             }
         } else {
-            // Recomendados / Accesos rápidos
             item {
                 SettingsSection(title = "Recomendados") {
                     CategoryNavRow(
@@ -312,7 +367,7 @@ private fun SettingsHubContent(
                     CategoryNavRow(
                         shape = middleSegmentShape(),
                         icon = FrostedIcons.Wallpaper,
-                        title = "Patio de Juegos y Carrusel",
+                        title = "Patio de Juegos y Acceso Directo",
                         subtitle = SettingsRoute.HOME.breadcrumb,
                         onClick = { onNavigate(SettingsRoute.HOME) }
                     )
@@ -326,7 +381,6 @@ private fun SettingsHubContent(
                 }
             }
 
-            // 6 Categorías principales
             item {
                 SettingsSection(title = "Categorías") {
                     CategoryNavRow(
@@ -347,7 +401,7 @@ private fun SettingsHubContent(
                         shape = middleSegmentShape(),
                         icon = FrostedIcons.Home,
                         title = "Página de Inicio (Patio de Juegos)",
-                        subtitle = "Fondo de galería, Carrusel YouTube Music, reloj y stickers",
+                        subtitle = "Fondo de galería, Acceso Directo HD, posición, reloj y stickers",
                         onClick = { onNavigate(SettingsRoute.HOME) }
                     )
                     CategoryNavRow(
@@ -374,14 +428,15 @@ private fun SettingsHubContent(
                 }
             }
         }
-
-        item { Spacer(modifier = Modifier.height(16.dp)) }
     }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun AppearanceSettingsPage(settings: BrowserSettingsStore) {
+private fun AppearanceSettingsPage(
+    topContentOffset: Dp,
+    settings: BrowserSettingsStore
+) {
     val context = LocalContext.current
     val previewHaze = rememberHazeState()
     val fontPicker = rememberLauncherForActivityResult(
@@ -399,10 +454,9 @@ private fun AppearanceSettingsPage(settings: BrowserSettingsStore) {
 
     LazyColumn(
         modifier = Modifier.fillMaxSize().navigationBarsPadding(),
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = topContentOffset + 6.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        // Vista previa en vivo del Frosted Glass
         item {
             val previewGlassColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = settings.glassOpacity)
             val previewStyle = remember(previewGlassColor, settings.blurRadiusDp) {
@@ -452,7 +506,7 @@ private fun AppearanceSettingsPage(settings: BrowserSettingsStore) {
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text("Píldora Frosted Glass", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                    Text("Píldora Kiri Frosted", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                     Text("${settings.blurRadiusDp.roundToInt()}dp · ${(settings.glassOpacity * 100).roundToInt()}%", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                 }
             }
@@ -548,12 +602,13 @@ private fun AppearanceSettingsPage(settings: BrowserSettingsStore) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun NavigationSettingsPage(
+    topContentOffset: Dp,
     settings: BrowserSettingsStore,
     onSettingsApplied: () -> Unit
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize().navigationBarsPadding(),
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = topContentOffset + 6.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
@@ -616,7 +671,7 @@ private fun NavigationSettingsPage(
                 SegmentedSwitchCard(
                     shape = bottomSegmentShape(),
                     title = "Deslizar en la barra para cambiar pestaña",
-                    subtitle = "Desliza horizontalmente sobre la barra o mini-píldora para cambiar de pestaña",
+                    subtitle = "Desliza horizontalmente (36.dp) sobre la barra o mini-píldora con respuesta háptica",
                     checked = settings.swipeBarToSwitchTabs,
                     onCheckedChange = { settings.updateSwipeBarToSwitchTabs(it) }
                 )
@@ -628,6 +683,7 @@ private fun NavigationSettingsPage(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun HomePlaygroundSettingsPage(
+    topContentOffset: Dp,
     settings: BrowserSettingsStore,
     onOpenPlaygroundEdit: () -> Unit
 ) {
@@ -650,7 +706,7 @@ private fun HomePlaygroundSettingsPage(
 
     LazyColumn(
         modifier = Modifier.fillMaxSize().navigationBarsPadding(),
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = topContentOffset + 6.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
@@ -679,14 +735,14 @@ private fun HomePlaygroundSettingsPage(
                 SegmentedSwitchCard(
                     shape = middleSegmentShape(),
                     title = "Reloj y saludo minimalista",
-                    subtitle = "Mostrar hora y saludo en Inicio Frost",
+                    subtitle = "Mostrar hora y saludo en Inicio Kiri",
                     checked = settings.homeShowGreeting,
                     onCheckedChange = { settings.updateHomeShowGreeting(it) }
                 )
                 SegmentedSwitchCard(
                     shape = bottomSegmentShape(),
                     title = "Barra de búsqueda central",
-                    subtitle = "Mostrar píldora de búsqueda en Inicio Frost",
+                    subtitle = "Mostrar píldora de búsqueda en Inicio Kiri",
                     checked = settings.homeShowSearchBar,
                     onCheckedChange = { settings.updateHomeShowSearchBar(it) }
                 )
@@ -762,6 +818,34 @@ private fun HomePlaygroundSettingsPage(
                 }
                 SegmentedChoiceCard(
                     shape = middleSegmentShape(),
+                    title = "Posición de los Accesos Directos",
+                    subtitle = "Evita colisiones con el reloj o los stickers del Patio (${settings.shortcutsPosition.label})"
+                ) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        ShortcutsPosition.entries.forEach { pos ->
+                            FilterChip(
+                                selected = settings.shortcutsPosition == pos,
+                                onClick = { settings.updateShortcutsPosition(pos) },
+                                label = { Text(pos.label) }
+                            )
+                        }
+                    }
+                    if (settings.shortcutsPosition == ShortcutsPosition.CUSTOM) {
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            text = "Altura vertical: ${(settings.shortcutsVerticalBias * 100).roundToInt()}%",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Slider(
+                            value = settings.shortcutsVerticalBias,
+                            onValueChange = { settings.updateShortcutsVerticalBias(it) },
+                            valueRange = 0.05f..0.78f
+                        )
+                    }
+                }
+                SegmentedChoiceCard(
+                    shape = middleSegmentShape(),
                     title = "Sitios guardados",
                     subtitle = if (settings.homeShowShortcuts) "${settings.shortcuts.size} accesos activos" else "Ocultos"
                 ) {
@@ -811,7 +895,7 @@ private fun HomePlaygroundSettingsPage(
                     Spacer(modifier = Modifier.width(12.dp))
                     Column {
                         Text("Editar Patio de Juegos en Inicio", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimaryContainer)
-                        Text("Arrastra relojes, textos libres o stickers PNG sobre tu inicio (${settings.playgroundItems.size} elementos)", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f))
+                        Text("Arrastra libremente relojes, textos o stickers PNG (${settings.playgroundItems.size} elementos)", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f))
                     }
                 }
             }
@@ -847,10 +931,13 @@ private fun HomePlaygroundSettingsPage(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun SearchSettingsPage(settings: BrowserSettingsStore) {
+private fun SearchSettingsPage(
+    topContentOffset: Dp,
+    settings: BrowserSettingsStore
+) {
     LazyColumn(
         modifier = Modifier.fillMaxSize().navigationBarsPadding(),
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = topContentOffset + 6.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
@@ -877,6 +964,7 @@ private fun SearchSettingsPage(settings: BrowserSettingsStore) {
 
 @Composable
 private fun PrivacySettingsPage(
+    topContentOffset: Dp,
     settings: BrowserSettingsStore,
     onSettingsApplied: () -> Unit,
     onClearBrowsingData: () -> Unit
@@ -885,7 +973,7 @@ private fun PrivacySettingsPage(
 
     LazyColumn(
         modifier = Modifier.fillMaxSize().navigationBarsPadding(),
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = topContentOffset + 6.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
@@ -924,7 +1012,7 @@ private fun PrivacySettingsPage(
                 SegmentedSwitchCard(
                     shape = middleSegmentShape(),
                     title = "Limpiar datos al salir",
-                    subtitle = "Borra historial, caché y cookies al cerrar Frost",
+                    subtitle = "Borra historial, caché y cookies al cerrar Kiri",
                     checked = settings.clearDataOnExit,
                     onCheckedChange = { settings.updateClearDataOnExit(it) }
                 )
@@ -966,12 +1054,13 @@ private fun PrivacySettingsPage(
 
 @Composable
 private fun WebAccessibilitySettingsPage(
+    topContentOffset: Dp,
     settings: BrowserSettingsStore,
     onSettingsApplied: () -> Unit
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize().navigationBarsPadding(),
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = topContentOffset + 6.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {

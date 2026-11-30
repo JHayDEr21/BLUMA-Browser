@@ -471,7 +471,7 @@ private fun TabListCard(
     }
     val host = remember(tab.url) {
         if (tab.url == TabManager.FROST_HOME_URL) {
-            "Inicio Frost"
+            "Inicio Kiri"
         } else {
             runCatching { Uri.parse(tab.url).host ?: tab.url }.getOrDefault(tab.url)
         }

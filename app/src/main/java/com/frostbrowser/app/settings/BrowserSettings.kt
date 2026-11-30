@@ -47,7 +47,7 @@ enum class SearchEngine(val label: String, val searchUrlTemplate: String) {
 }
 
 enum class StartPageMode(val label: String) {
-    FROST_HOME("Inicio Frost (nativo)"),
+    FROST_HOME("Inicio Kiri (nativo)"),
     CUSTOM_URL("URL personalizada")
 }
 
@@ -59,7 +59,14 @@ enum class HomeBackgroundStyle(val label: String) {
 
 enum class ShortcutsDisplayMode(val label: String) {
     GRID("Cuadrícula clásica"),
-    CAROUSEL("Carrusel YouTube Music")
+    CAROUSEL("Acceso Directo")
+}
+
+enum class ShortcutsPosition(val label: String) {
+    TOP("Arriba"),
+    CENTER("Centro"),
+    BOTTOM("Abajo"),
+    CUSTOM("Ajustable")
 }
 
 enum class TabSwitcherLayout(val label: String) {
@@ -75,8 +82,8 @@ enum class PlaygroundItemType {
 
 enum class ClockVisualStyle(val label: String) {
     MINIMAL("Minimalista"),
-    LARGE("Grande"),
-    CUSTOM_FONT("Fuente importada")
+    FROST_CAPSULE("Cápsula Frosted"),
+    BOLD("Negrita")
 }
 
 @Immutable
@@ -93,9 +100,16 @@ data class PlaygroundItem(
     val xFraction: Float = 0.5f,
     val yFraction: Float = 0.25f,
     val scale: Float = 1f,
+    val rotation: Float = 0f,
+    val alpha: Float = 1f,
     val text: String = "",
     val colorArgb: Long = 0L,
-    val imagePath: String? = null
+    val imagePath: String? = null,
+    val hasPillBackground: Boolean = false,
+    val useCustomFont: Boolean = true,
+    val showDate: Boolean = true,
+    val is24Hour: Boolean = true,
+    val flippedHorizontally: Boolean = false
 )
 
 /**
@@ -159,7 +173,11 @@ class BrowserSettingsStore(context: Context) {
         private set
     var homeWallpaperBlurDp by mutableFloatStateOf(prefs.getFloat(KEY_HOME_WALLPAPER_BLUR, 0f).coerceIn(0f, 32f))
         private set
-    var shortcutsDisplayMode by mutableStateOf(readEnum(KEY_SHORTCUTS_MODE, ShortcutsDisplayMode.GRID))
+    var shortcutsDisplayMode by mutableStateOf(readEnum(KEY_SHORTCUTS_MODE, ShortcutsDisplayMode.CAROUSEL))
+        private set
+    var shortcutsPosition by mutableStateOf(readEnum(KEY_SHORTCUTS_POSITION, ShortcutsPosition.CENTER))
+        private set
+    var shortcutsVerticalBias by mutableFloatStateOf(prefs.getFloat(KEY_SHORTCUTS_BIAS, 0.45f).coerceIn(0.05f, 0.78f))
         private set
 
     val shortcuts = mutableStateListOf<QuickShortcut>().apply {
@@ -372,6 +390,17 @@ class BrowserSettingsStore(context: Context) {
         prefs.edit().putString(KEY_SHORTCUTS_MODE, value.name).apply()
     }
 
+    fun updateShortcutsPosition(value: ShortcutsPosition) {
+        shortcutsPosition = value
+        prefs.edit().putString(KEY_SHORTCUTS_POSITION, value.name).apply()
+    }
+
+    fun updateShortcutsVerticalBias(value: Float) {
+        val clamped = value.coerceIn(0.05f, 0.78f)
+        shortcutsVerticalBias = clamped
+        prefs.edit().putFloat(KEY_SHORTCUTS_BIAS, clamped).apply()
+    }
+
     fun addShortcut(title: String, rawUrl: String) {
         val cleanTitle = title.trim()
         val cleanUrl = rawUrl.trim()
@@ -394,55 +423,56 @@ class BrowserSettingsStore(context: Context) {
         }
     }
 
-    fun addPlaygroundClock(style: ClockVisualStyle = ClockVisualStyle.MINIMAL) {
-        playgroundItems.add(
-            PlaygroundItem(
-                type = PlaygroundItemType.CLOCK,
-                xFraction = 0.5f,
-                yFraction = 0.18f,
-                scale = 1f,
-                text = style.name
-            )
+    fun addPlaygroundClock(style: ClockVisualStyle = ClockVisualStyle.MINIMAL): PlaygroundItem {
+        val created = PlaygroundItem(
+            type = PlaygroundItemType.CLOCK,
+            xFraction = 0.5f,
+            yFraction = 0.18f,
+            scale = 1f,
+            text = style.name,
+            useCustomFont = customFontPath != null
         )
+        playgroundItems.add(created)
         savePlaygroundItems()
+        return created
     }
 
-    fun addPlaygroundText(text: String, colorArgb: Long = 0L) {
-        if (text.isBlank()) return
-        playgroundItems.add(
-            PlaygroundItem(
-                type = PlaygroundItemType.TEXT,
-                xFraction = 0.5f,
-                yFraction = 0.34f,
-                scale = 1f,
-                text = text.trim(),
-                colorArgb = colorArgb
-            )
+    fun addPlaygroundText(text: String, colorArgb: Long = 0L): PlaygroundItem? {
+        if (text.isBlank()) return null
+        val created = PlaygroundItem(
+            type = PlaygroundItemType.TEXT,
+            xFraction = 0.5f,
+            yFraction = 0.34f,
+            scale = 1f,
+            text = text.trim(),
+            colorArgb = colorArgb,
+            useCustomFont = customFontPath != null
         )
+        playgroundItems.add(created)
         savePlaygroundItems()
+        return created
     }
 
-    fun addPlaygroundSticker(uri: Uri): Boolean {
+    fun addPlaygroundSticker(uri: Uri): PlaygroundItem? {
         return runCatching {
             val dir = File(appContext.filesDir, "stickers").apply { mkdirs() }
             val id = UUID.randomUUID().toString()
             val dest = File(dir, "$id.png")
             appContext.contentResolver.openInputStream(uri)?.use { input ->
                 dest.outputStream().use { output -> input.copyTo(output) }
-            } ?: return false
-            playgroundItems.add(
-                PlaygroundItem(
-                    id = id,
-                    type = PlaygroundItemType.STICKER,
-                    xFraction = 0.5f,
-                    yFraction = 0.45f,
-                    scale = 1f,
-                    imagePath = dest.absolutePath
-                )
+            } ?: return null
+            val created = PlaygroundItem(
+                id = id,
+                type = PlaygroundItemType.STICKER,
+                xFraction = 0.5f,
+                yFraction = 0.44f,
+                scale = 1f,
+                imagePath = dest.absolutePath
             )
+            playgroundItems.add(created)
             savePlaygroundItems()
-            true
-        }.getOrDefault(false)
+            created
+        }.getOrNull()
     }
 
     fun updatePlaygroundItem(updated: PlaygroundItem) {
@@ -451,6 +481,37 @@ class BrowserSettingsStore(context: Context) {
             playgroundItems[index] = updated
             savePlaygroundItems()
         }
+    }
+
+    fun bringPlaygroundItemToFront(id: String) {
+        val idx = playgroundItems.indexOfFirst { it.id == id }
+        if (idx >= 0 && idx < playgroundItems.lastIndex) {
+            val item = playgroundItems.removeAt(idx)
+            playgroundItems.add(item)
+            savePlaygroundItems()
+        }
+    }
+
+    fun sendPlaygroundItemToBack(id: String) {
+        val idx = playgroundItems.indexOfFirst { it.id == id }
+        if (idx > 0) {
+            val item = playgroundItems.removeAt(idx)
+            playgroundItems.add(0, item)
+            savePlaygroundItems()
+        }
+    }
+
+    fun resetPlaygroundItemPosition(id: String) {
+        val item = playgroundItems.firstOrNull { it.id == id } ?: return
+        updatePlaygroundItem(
+            item.copy(
+                xFraction = 0.5f,
+                yFraction = 0.32f,
+                rotation = 0f,
+                scale = 1f,
+                flippedHorizontally = false
+            )
+        )
     }
 
     fun removePlaygroundItem(id: String) {
@@ -585,12 +646,19 @@ class BrowserSettingsStore(context: Context) {
                         PlaygroundItem(
                             id = obj.optString("id").ifBlank { UUID.randomUUID().toString() },
                             type = type,
-                            xFraction = obj.optDouble("xFraction", 0.5).toFloat().coerceIn(0.05f, 0.95f),
-                            yFraction = obj.optDouble("yFraction", 0.25).toFloat().coerceIn(0.05f, 0.90f),
-                            scale = obj.optDouble("scale", 1.0).toFloat().coerceIn(0.5f, 2.5f),
+                            xFraction = obj.optDouble("xFraction", 0.5).toFloat().coerceIn(0.04f, 0.96f),
+                            yFraction = obj.optDouble("yFraction", 0.25).toFloat().coerceIn(0.04f, 0.92f),
+                            scale = obj.optDouble("scale", 1.0).toFloat().coerceIn(0.30f, 2.50f),
+                            rotation = obj.optDouble("rotation", 0.0).toFloat().coerceIn(-180f, 180f),
+                            alpha = obj.optDouble("alpha", 1.0).toFloat().coerceIn(0.20f, 1.0f),
                             text = obj.optString("text"),
                             colorArgb = obj.optLong("colorArgb", 0L),
-                            imagePath = imagePath
+                            imagePath = imagePath,
+                            hasPillBackground = obj.optBoolean("hasPillBackground", false),
+                            useCustomFont = obj.optBoolean("useCustomFont", true),
+                            showDate = obj.optBoolean("showDate", true),
+                            is24Hour = obj.optBoolean("is24Hour", true),
+                            flippedHorizontally = obj.optBoolean("flippedHorizontally", false)
                         )
                     )
                 }
@@ -608,9 +676,16 @@ class BrowserSettingsStore(context: Context) {
                     put("xFraction", item.xFraction.toDouble())
                     put("yFraction", item.yFraction.toDouble())
                     put("scale", item.scale.toDouble())
+                    put("rotation", item.rotation.toDouble())
+                    put("alpha", item.alpha.toDouble())
                     put("text", item.text)
                     put("colorArgb", item.colorArgb)
                     put("imagePath", item.imagePath ?: "")
+                    put("hasPillBackground", item.hasPillBackground)
+                    put("useCustomFont", item.useCustomFont)
+                    put("showDate", item.showDate)
+                    put("is24Hour", item.is24Hour)
+                    put("flippedHorizontally", item.flippedHorizontally)
                 }
             )
         }
@@ -651,6 +726,8 @@ class BrowserSettingsStore(context: Context) {
         private const val KEY_HOME_WALLPAPER_DIM = "home_wallpaper_dim"
         private const val KEY_HOME_WALLPAPER_BLUR = "home_wallpaper_blur"
         private const val KEY_SHORTCUTS_MODE = "shortcuts_display_mode"
+        private const val KEY_SHORTCUTS_POSITION = "shortcuts_position"
+        private const val KEY_SHORTCUTS_BIAS = "shortcuts_vertical_bias"
         private const val KEY_SHORTCUTS = "home_shortcuts"
         private const val KEY_PLAYGROUND_ITEMS = "playground_items"
         private const val KEY_AD_BLOCKER = "ad_blocker"

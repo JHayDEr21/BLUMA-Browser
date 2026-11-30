@@ -109,7 +109,7 @@ class BrowserTab(
     val isPrivate: Boolean = false
 ) {
     var title by mutableStateOf(
-        if (isPrivate) "Pestaña privada" else "Inicio Frost"
+        if (isPrivate) "Pestaña privada" else "Inicio Kiri"
     )
     var url by mutableStateOf(initialUrl)
     var progress by mutableFloatStateOf(0f)
@@ -124,7 +124,6 @@ class BrowserTab(
     var previewBitmap by mutableStateOf<Bitmap?>(null)
         private set
 
-    // Estado de búsqueda dentro de la página
     var findActiveMatch by mutableIntStateOf(0)
     var findTotalMatches by mutableIntStateOf(0)
 
@@ -147,9 +146,6 @@ class BrowserTab(
         }
     }
 
-    /**
-     * Muestrea 1 sola fila de píxeles en el borde superior del WebView como respaldo camaleónico.
-     */
     fun sampleTopEdgePixelColor(): Color? {
         if (url == TabManager.FROST_HOME_URL || webView.width <= 0 || webView.height <= 0) {
             return null

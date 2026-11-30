@@ -1,18 +1,23 @@
-# ❄️ Frost Browser
+# 🌫️ Kiri
+
+> **Navega sin peso.**
 
 [![Compilar APK en la Nube](https://github.com/JHayDEr21/Frost-Browser/actions/workflows/build-apk.yml/badge.svg)](https://github.com/JHayDEr21/Frost-Browser/actions/workflows/build-apk.yml)
 
-Navegador web Android ultraligero diseñado con **Material 3 Expressive**, superficies **Frosted Glass** en tiempo real y el motor nativo **Android System WebView**, compilado automáticamente en la nube mediante GitHub Actions con un tamaño objetivo menor a **4 MB**.
+**Kiri** (*niebla* en japonés) es un navegador Android ultraligero (< 5 MB) construido sobre **Android System WebView** y **Jetpack Compose** con estética **Material 3 Expressive** y superficies **Frosted Glass** en tiempo real. Diseñado para sentirse rápido, limpio y fluido sin cargar motores pesados ni binarios redundantes.
 
 ---
 
-## ✨ Características
+## ✨ Características principales
 
-- **🎨 Material You Dinámico + Material 3 Expressive:** Usa `dynamicDarkColorScheme` y `dynamicLightColorScheme` en Android 12+ (`MaterialExpressiveTheme` con `MotionScheme.expressive()`) para adaptar la interfaz a los colores del sistema y transiciones con físicas de resorte (`spring()`).
-- **🧊 Superficies Frosted Glass en tiempo real:** Modo `enableEdgeToEdge()` a pantalla completa con barra flotante inferior tipo píldora y selector de pestañas desenfocados mediante `dev.chrisbanes.haze` (`blurRadius = 20.dp`, `surfaceContainerHigh` al `72%` y borde fino de `0.5.dp`).
-- **🛡️ Bloqueador nativo de anuncios y rastreadores ($O(1)$):** Intercepta peticiones de red en `shouldInterceptRequest` usando un `HashSet` en memoria (`AdBlocker`), con contador en vivo por pestaña e interruptor en el menú.
-- **📑 Multi-pestaña real sin fugas de RAM:** Mantiene las pestañas activas en memoria (`TabManager`) y libera cada `WebView` al cerrar la pestaña (`stopLoading()`, `removeAllViews()`, `destroy()`).
-- **⬇️ Descargas y controles esenciales:** Barra inteligente de URL/búsqueda (DuckDuckGo), botón Atrás/Adelante, Recargar/Detener, vista de escritorio/móvil, manejo nativo de gesto Atrás (`BackHandler`) y descargas integradas con `DownloadManager`.
+- **🎨 Material 3 Expressive + Material You:** Colores dinámicos en Android 12+, tipografía personalizable mediante archivos `.ttf` / `.otf`, y transiciones físicas basadas en resortes (`spring()`).
+- **🧊 Frosted Glass en tiempo real (`Haze`):** Barra de navegación, menú flotante, barra superior de Ajustes y gestor de pestañas con desenfoque ajustable (`0–40.dp`), opacidad granular (`10%–95%`) y difuminado progresivo (`HazeProgressive`).
+- **🦎 Blur Superior Camaleónico + Sistema Dual de Barra:**
+  - Margen superior inteligente en `scrollY == 0` teñido automáticamente con el color dominante de la web.
+  - Estilo **Píldora flotante** o **Clásica**, en posición **Inferior** o **Superior** (incluyendo **Mini-Isla bajo el notch** con contorno de progreso luminoso).
+- **🛡️ Bloqueador nativo $O(1)$ y Privacidad:** Interceptación de anuncios y rastreadores en `shouldInterceptRequest` mediante `HashSet` en memoria, modo **Solo HTTPS**, bloqueo de cookies de terceros, cabecera *Do Not Track*, pestañas privadas y limpieza rápida de datos.
+- **🎠 Inicio Kiri con Patio de Juegos y Acceso Directo:** Fondo de galería configurable, modo **Acceso Directo** con favicons HD en caché local y bordes difuminados, más **Patio de Juegos** interactivo para arrastrar, rotar y escalar relojes, textos y stickers PNG.
+- **🧭 Listo como Navegador Predeterminado:** Soporte de `ACTION_VIEW` (`http`/`https`), `ACTION_WEB_SEARCH`, `ACTION_PROCESS_TEXT` (*Buscar en Kiri*), manejo de esquemas externos (`intent://`, `mailto:`, `tel:`, `whatsapp://`), `DownloadManager` nativo y diálogos Frosted Glass para permisos web de cámara, micrófono y ubicación.
 
 ---
 
@@ -20,43 +25,48 @@ Navegador web Android ultraligero diseñado con **Material 3 Expressive**, super
 
 ```text
 ├── .github/workflows/
-│   └── build-apk.yml                  # Compilación automática en GitHub Actions (gradle assembleRelease)
-├── AGENTS.md                          # Reglas de arquitectura, diseño y entorno del proyecto
-├── gradle/libs.versions.toml          # Catálogo de dependencias (Kotlin, AGP, Compose, Haze)
+│   └── build-apk.yml                    # Compilación automática en GitHub Actions (Kiri-APK)
+├── AGENTS.md                            # Reglas de entorno, peso y arquitectura
+├── gradle/libs.versions.toml            # Catálogo de dependencias (Kotlin, AGP, Compose, Haze, WebKit)
 └── app/src/main/java/com/frostbrowser/app/
-    ├── MainActivity.kt                # Entrada Edge-to-Edge y gestor de descargas
-    ├── adblock/AdBlocker.kt           # Bloqueador O(1) con HashSet en memoria
+    ├── MainActivity.kt                  # Intents de navegador predeterminado, descargas y edge-to-edge
+    ├── adblock/AdBlocker.kt             # Bloqueador nativo O(1) en memoria
     ├── browser/
-    │   ├── BrowserTab.kt              # Estado reactivo por pestaña
-    │   └── TabManager.kt              # Ciclo de vida de WebView y multi-pestaña
+    │   ├── BrowserTab.kt                # ObservableWebView, pull-to-refresh y muestreo camaleónico
+    │   ├── FaviconLoader.kt             # Cargador nativo de favicons HD con caché en cacheDir
+    │   └── TabManager.kt                # Multi-pestaña, esquemas externos y permisos web
+    ├── settings/
+    │   └── BrowserSettings.kt           # Preferencias, fuentes .ttf y Patio de Juegos
     └── ui/
-        ├── BrowserScreen.kt           # Contenedor principal WebView + overlays
-        ├── theme/Theme.kt             # MaterialExpressiveTheme + Dynamic Color
+        ├── BrowserScreen.kt             # WebView, blur camaleónico y diálogos de permisos
+        ├── theme/Theme.kt               # MaterialExpressiveTheme + fuente personalizada
         └── components/
-            ├── FrostedFloatingToolbar.kt  # Barra flotante inferior Frosted Glass
-            ├── FrostedIcons.kt            # Iconos vectoriales minimalistas
-            └── TabSwitcherSheet.kt        # Selector de pestañas con animaciones spring()
+            ├── FrostHomePage.kt         # Inicio Kiri, Acceso Directo y Patio arrastrable
+            ├── FrostedFloatingToolbar.kt# Barra dual, Mini-Isla bajo notch y gestos hápticos
+            ├── FrostedPopupMenu.kt      # Menú flotante Frosted Glass
+            ├── SettingsScreen.kt        # Configuración jerárquica con blur superior Haze
+            └── TabSwitcherSheet.kt      # Gestor de pestañas Frosted Glass
 ```
 
 ---
 
-## ☁️ Compilación en la nube y descarga del APK
+## ☁️ Compilación en la nube (GitHub Actions)
 
-Este repositorio está configurado para compilar exclusivamente en GitHub Actions (sin necesidad de instalar Android SDK ni compilar localmente):
+Este repositorio compila exclusivamente en la nube (sin descargas locales del Android SDK):
 
-1. Cada `push` a `main` (o ejecución manual `workflow_dispatch`) dispara el workflow **`Compilar APK en la Nube`** en [`.github/workflows/build-apk.yml`](.github/workflows/build-apk.yml).
-2. GitHub Actions ejecuta `gradle assembleRelease` con **R8 (`isMinifyEnabled = true`)**, **`isShrinkResources = true`** y firma `debug` lista para instalar directamente en Android.
-3. Puedes descargar el APK desde la pestaña **[Actions](https://github.com/JHayDEr21/Frost-Browser/actions)** en el artifact **`FrostBrowser-APK`**.
+1. Cada `push` a `main` o disparo manual (`workflow_dispatch`) ejecuta `gradle assembleRelease` en `ubuntu-latest` con Java 21 y Gradle `8.11.1`.
+2. Con **R8 (`isMinifyEnabled = true`)**, **`isShrinkResources = true`** y firma `debug`, genera un APK ultraligero listo para instalar directamente en Android.
+3. Descarga el APK desde **[GitHub Actions](https://github.com/JHayDEr21/Frost-Browser/actions)** buscando el artifact **`Kiri-APK`**.
 
 ---
 
-## 🛠️ Stack tecnológico
+## 🛠️ Stack técnico
 
-| Componente | Versión / Tecnología |
+| Componente | Tecnología / Versión |
 | --- | --- |
 | Lenguaje | Kotlin `2.1.20` |
-| UI | Jetpack Compose (`BOM 2025.12.00`) + Material 3 `1.5.0-alpha04` |
+| Interfaz | Jetpack Compose (`BOM 2025.12.00`) + Material 3 `1.5.0-alpha04` |
 | Frosted Glass | `dev.chrisbanes.haze:haze:1.6.10` |
-| Motor Web | Android System WebView (`android.webkit.WebView`) |
-| Build | Gradle `8.11.1` + AGP `8.9.1` + R8 Full Mode |
+| Motor Web | Android System WebView + `androidx.webkit:webkit:1.12.1` |
+| Build & Minificación | Gradle `8.11.1` + AGP `8.9.1` + R8 Full Mode |
 | Compatibilidad | Android `8.0+` (`minSdk 26`, `targetSdk 35`) |

@@ -8,6 +8,8 @@ import android.net.Uri
 import android.view.ViewGroup
 import android.webkit.CookieManager
 import android.webkit.DownloadListener
+import android.webkit.GeolocationPermissions
+import android.webkit.PermissionRequest
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
@@ -35,9 +37,19 @@ data class PendingDownload(
     val mimeType: String
 )
 
+data class WebPermissionPrompt(
+    val origin: String,
+    val request: PermissionRequest
+)
+
+data class GeolocationPrompt(
+    val origin: String,
+    val callback: GeolocationPermissions.Callback
+)
+
 /**
- * Gestor multi-pestaña en memoria con soporte de Inicio Frost, pestañas privadas,
- * muestreo camaleónico superior, pull-to-refresh y liberación completa de RAM.
+ * Gestor multi-pestaña en memoria de Kiri con esquemas externos, permisos web,
+ * muestreo camaleónico superior y liberación completa de RAM.
  */
 @Stable
 class TabManager(
@@ -46,7 +58,9 @@ class TabManager(
     private val onDownloadRequested: (PendingDownload) -> Unit,
     private val onWebScrollDelta: (tab: BrowserTab, dy: Int, scrollY: Int) -> Unit,
     private val onPullProgress: (fraction: Float) -> Unit,
-    private val onPullRelease: (triggered: Boolean) -> Unit
+    private val onPullRelease: (triggered: Boolean) -> Unit,
+    private val onWebPermissionRequest: (WebPermissionPrompt) -> Unit,
+    private val onGeolocationPermissionRequest: (GeolocationPrompt) -> Unit
 ) {
     val tabs = mutableStateListOf<BrowserTab>()
     var activeTabId by mutableStateOf<String?>(null)
@@ -81,7 +95,7 @@ class TabManager(
         if (targetUrl != FROST_HOME_URL) {
             loadWithHeaders(tab.webView, targetUrl)
         } else {
-            tab.title = if (isPrivate) "Pestaña privada" else "Inicio Frost"
+            tab.title = if (isPrivate) "Pestaña privada" else "Inicio Kiri"
         }
         return tab
     }
@@ -152,7 +166,7 @@ class TabManager(
         tab.url = FROST_HOME_URL
         tab.currentScrollY = 0
         tab.chameleonTopColor = null
-        tab.title = if (tab.isPrivate) "Pestaña privada" else "Inicio Frost"
+        tab.title = if (tab.isPrivate) "Pestaña privada" else "Inicio Kiri"
         tab.canGoBack = false
         tab.canGoForward = tab.webView.url != null && tab.webView.url != "about:blank"
     }
@@ -310,6 +324,7 @@ class TabManager(
                 setSupportZoom(true)
                 mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
                 mediaPlaybackRequiresUserGesture = true
+                setGeolocationEnabled(true)
             }
         }
     }
@@ -346,7 +361,9 @@ class TabManager(
                 request: WebResourceRequest?
             ): Boolean {
                 val uri = request?.url ?: return false
+                val urlString = uri.toString()
                 val scheme = uri.scheme?.lowercase() ?: return false
+
                 if (scheme == "http" && settings.httpsOnlyMode && !isLocalHost(uri.host)) {
                     val upgraded = uri.buildUpon().scheme("https").build().toString()
                     loadWithHeaders(tab.webView, upgraded)
@@ -355,11 +372,41 @@ class TabManager(
                 if (scheme == "http" || scheme == "https" || scheme == "about" || scheme == "data" || scheme == "blob") {
                     return false
                 }
+
+                // Manejo de intent:// y esquemas externos (tel:, mailto:, market:, whatsapp:, etc.)
+                if (scheme == "intent") {
+                    runCatching {
+                        val parsedIntent = Intent.parseUri(urlString, Intent.URI_INTENT_SCHEME).apply {
+                            addCategory(Intent.CATEGORY_BROWSABLE)
+                            component = null
+                            selector = null
+                        }
+                        if (parsedIntent.resolveActivity(context.packageManager) != null) {
+                            parsedIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            context.startActivity(parsedIntent)
+                        } else {
+                            val fallbackUrl = parsedIntent.getStringExtra("browser_fallback_url")
+                            if (!fallbackUrl.isNullOrBlank()) {
+                                loadWithHeaders(tab.webView, fallbackUrl)
+                            }
+                        }
+                    }
+                    return true
+                }
+
                 runCatching {
-                    val intent = Intent(Intent.ACTION_VIEW, uri).apply {
+                    val externalIntent = Intent(Intent.ACTION_VIEW, uri).apply {
                         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                     }
-                    context.startActivity(intent)
+                    context.startActivity(externalIntent)
+                }.onFailure {
+                    runCatching {
+                        val chooser = Intent.createChooser(
+                            Intent(Intent.ACTION_VIEW, uri),
+                            "Abrir enlace con"
+                        ).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
+                        context.startActivity(chooser)
+                    }
                 }
                 return true
             }
@@ -407,6 +454,21 @@ class TabManager(
                     tab.title = title
                 }
             }
+
+            override fun onPermissionRequest(request: PermissionRequest?) {
+                if (request == null) return
+                val origin = request.origin?.host ?: request.origin?.toString() ?: "este sitio"
+                onWebPermissionRequest(WebPermissionPrompt(origin = origin, request = request))
+            }
+
+            override fun onGeolocationPermissionsShowPrompt(
+                origin: String?,
+                callback: GeolocationPermissions.Callback?
+            ) {
+                if (callback == null) return
+                val cleanOrigin = origin?.let { runCatching { Uri.parse(it).host ?: it }.getOrDefault(it) } ?: "este sitio"
+                onGeolocationPermissionRequest(GeolocationPrompt(origin = cleanOrigin, callback = callback))
+            }
         }
 
         tab.webView.setDownloadListener(
@@ -425,9 +487,6 @@ class TabManager(
         )
     }
 
-    /**
-     * Combina meta[name="theme-color"], getComputedStyle del borde superior y muestreo de 1 fila de píxeles.
-     */
     fun detectChameleonTopColor(tab: BrowserTab) {
         if (!settings.chameleonTopBarEnabled || tab.url == FROST_HOME_URL) return
         if (settings.javaScriptEnabled) {

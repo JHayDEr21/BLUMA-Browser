@@ -5,6 +5,7 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.view.ViewGroup
+import android.webkit.PermissionRequest
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
@@ -17,7 +18,11 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -25,8 +30,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsTopHeight
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshState
 import androidx.compose.runtime.Composable
@@ -38,13 +50,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import com.frostbrowser.app.browser.GeolocationPrompt
 import com.frostbrowser.app.browser.TabManager
+import com.frostbrowser.app.browser.WebPermissionPrompt
 import com.frostbrowser.app.settings.NavBarPosition
 import com.frostbrowser.app.settings.NavBarStyle
 import com.frostbrowser.app.settings.TabSwitcherLayout
@@ -55,6 +71,9 @@ import com.frostbrowser.app.ui.components.FrostedPopupMenu
 import com.frostbrowser.app.ui.components.SettingsScreen
 import com.frostbrowser.app.ui.components.TabSwitcherSheet
 import dev.chrisbanes.haze.HazeProgressive
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.HazeStyle
+import dev.chrisbanes.haze.HazeTint
 import dev.chrisbanes.haze.hazeEffect
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
@@ -66,6 +85,10 @@ fun BrowserScreen(
     isScrolledCompact: Boolean,
     pullToRefreshState: PullToRefreshState,
     isPullRefreshing: Boolean,
+    webPermissionPrompt: WebPermissionPrompt?,
+    geolocationPrompt: GeolocationPrompt?,
+    onResolveWebPermission: (Boolean) -> Unit,
+    onResolveGeolocation: (Boolean) -> Unit,
     onExpandCompactBar: () -> Unit,
     onExitApp: () -> Unit
 ) {
@@ -94,6 +117,8 @@ fun BrowserScreen(
 
     BackHandler {
         when {
+            webPermissionPrompt != null -> onResolveWebPermission(false)
+            geolocationPrompt != null -> onResolveGeolocation(false)
             showSettings -> showSettings = false
             showPopupMenu -> showPopupMenu = false
             showTabSwitcher -> showTabSwitcher = false
@@ -154,7 +179,6 @@ fun BrowserScreen(
             .fillMaxSize()
             .background(animatedChameleonColor)
     ) {
-        // Contenido Web / Inicio Frost capturado como fuente de desenfoque para Haze
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -195,7 +219,7 @@ fun BrowserScreen(
             }
         }
 
-        // Capa superior: Camaleónica en scrollY==0, Desenfoque progresivo al scrollear, o micro-blur bajo notch
+        // Blur Camaleónico / Progresivo superior
         if (!isHomePage && !showTabSwitcher && !showSettings) {
             val isClassicTop = isTopNav && settings.navBarStyle == NavBarStyle.CLASSIC
             val isMiniPillShrunk = isTopNav && settings.navBarStyle == NavBarStyle.PILL && isCompactNow
@@ -236,9 +260,15 @@ fun BrowserScreen(
                         )
                 )
             }
+        } else {
+            Spacer(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .windowInsetsTopHeight(WindowInsets.statusBars)
+                    .align(Alignment.TopCenter)
+            )
         }
 
-        // Indicador Pull-to-Refresh de Material 3 cuando se desliza en scrollY == 0
         if (!isHomePage && !showTabSwitcher && !showSettings &&
             (pullToRefreshState.distanceFraction > 0.02f || isPullRefreshing)
         ) {
@@ -253,7 +283,6 @@ fun BrowserScreen(
             )
         }
 
-        // Barra de Navegación Dual (Clásica o Píldora, Superior/Mini-Isla o Inferior)
         if (activeTab != null && !showTabSwitcher && !showSettings && !(isHomePage && isPlaygroundEditing)) {
             val showBottomBar = isHomePage || !isCompactNow
             FrostedFloatingToolbar(
@@ -328,7 +357,6 @@ fun BrowserScreen(
             )
         }
 
-        // Menú pop-up flotante Frosted Glass
         if (activeTab != null && !showTabSwitcher && !showSettings) {
             FrostedPopupMenu(
                 visible = showPopupMenu,
@@ -376,7 +404,6 @@ fun BrowserScreen(
             )
         }
 
-        // Gestor de pestañas Frosted Glass
         TabSwitcherSheet(
             visible = showTabSwitcher && !showSettings,
             hazeState = hazeState,
@@ -417,7 +444,6 @@ fun BrowserScreen(
             onDismiss = { showTabSwitcher = false }
         )
 
-        // Pantalla jerárquica de Configuración Material 3 Expressive
         AnimatedVisibility(
             visible = showSettings,
             enter = fadeIn() + slideInHorizontally(initialOffsetX = { it / 4 }),
@@ -437,6 +463,108 @@ fun BrowserScreen(
                 },
                 onBack = { showSettings = false }
             )
+        }
+
+        // Diálogos Frosted Glass para permisos web (Cámara/Micrófono y Ubicación)
+        webPermissionPrompt?.let { prompt ->
+            val labels = remember(prompt) {
+                prompt.request.resources.map {
+                    when (it) {
+                        PermissionRequest.RESOURCE_VIDEO_CAPTURE -> "Cámara"
+                        PermissionRequest.RESOURCE_AUDIO_CAPTURE -> "Micrófono"
+                        else -> "Recursos multimedia"
+                    }
+                }.distinct().joinToString(" y ")
+            }
+            FrostedPermissionDialog(
+                hazeState = hazeState,
+                blurRadius = settings.blurRadiusDp,
+                glassOpacity = settings.glassOpacity,
+                title = "Permiso de $labels",
+                message = "¿Permitir que ${prompt.origin} acceda a $labels?",
+                onAllow = { onResolveWebPermission(true) },
+                onDeny = { onResolveWebPermission(false) }
+            )
+        }
+
+        geolocationPrompt?.let { prompt ->
+            FrostedPermissionDialog(
+                hazeState = hazeState,
+                blurRadius = settings.blurRadiusDp,
+                glassOpacity = settings.glassOpacity,
+                title = "Permiso de Ubicación",
+                message = "¿Permitir que ${prompt.origin} conozca tu ubicación aproximada?",
+                onAllow = { onResolveGeolocation(true) },
+                onDeny = { onResolveGeolocation(false) }
+            )
+        }
+    }
+}
+
+@Composable
+private fun FrostedPermissionDialog(
+    hazeState: HazeState,
+    blurRadius: Float,
+    glassOpacity: Float,
+    title: String,
+    message: String,
+    onAllow: () -> Unit,
+    onDeny: () -> Unit
+) {
+    val glassColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(
+        alpha = (glassOpacity + 0.08f).coerceIn(0.45f, 0.96f)
+    )
+    val style = remember(glassColor, blurRadius) {
+        HazeStyle(
+            backgroundColor = glassColor,
+            tint = HazeTint(glassColor),
+            blurRadius = blurRadius.coerceAtLeast(14f).dp
+        )
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.Black.copy(alpha = 0.28f)),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 28.dp)
+                .clip(RoundedCornerShape(28.dp))
+                .hazeEffect(state = hazeState, style = style)
+                .border(
+                    width = 0.5.dp,
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f),
+                    shape = RoundedCornerShape(28.dp)
+                )
+                .padding(22.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Text(
+                text = message,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End
+            ) {
+                FilledTonalButton(onClick = onDeny, shape = CircleShape) {
+                    Text("Rechazar")
+                }
+                Spacer(modifier = Modifier.width(10.dp))
+                Button(onClick = onAllow, shape = CircleShape) {
+                    Text("Permitir")
+                }
+            }
         }
     }
 }

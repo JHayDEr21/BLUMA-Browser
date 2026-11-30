@@ -1,3 +1,4 @@
 <resources>
-    <string name="app_name">Frost Browser</string>
+    <string name="app_name">Kiri</string>
+    <string name="process_text_search">Buscar en Kiri</string>
 </resources>
