@@ -11,6 +11,7 @@ import android.webkit.DownloadListener
 import android.webkit.GeolocationPermissions
 import android.webkit.PermissionRequest
 import android.webkit.WebChromeClient
+import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
@@ -29,6 +30,7 @@ import androidx.webkit.WebSettingsCompat
 import androidx.webkit.WebViewFeature
 import com.frostbrowser.app.R
 import com.frostbrowser.app.adblock.UBOLiteEngine
+import com.frostbrowser.app.diagnostics.KiriLogger
 import com.frostbrowser.app.i18n.LocaleManager
 import com.frostbrowser.app.settings.BrowserSettingsStore
 import com.frostbrowser.app.settings.StartPageMode
@@ -688,6 +690,37 @@ class TabManager(
                             view?.evaluateJavascript(script, null)
                         }
                     }
+                }
+            }
+
+            override fun onReceivedError(
+                view: WebView?,
+                request: WebResourceRequest?,
+                error: WebResourceError?
+            ) {
+                super.onReceivedError(view, request, error)
+                if (request?.isForMainFrame == true) {
+                    KiriLogger.logWebError(
+                        url = request.url?.toString(),
+                        code = error?.errorCode ?: -1,
+                        description = error?.description?.toString()
+                    )
+                }
+            }
+
+            override fun onReceivedHttpError(
+                view: WebView?,
+                request: WebResourceRequest?,
+                errorResponse: WebResourceResponse?
+            ) {
+                super.onReceivedHttpError(view, request, errorResponse)
+                val status = errorResponse?.statusCode ?: return
+                if (status >= 400 && request?.isForMainFrame == true) {
+                    KiriLogger.logWebError(
+                        url = request.url?.toString(),
+                        code = status,
+                        description = errorResponse.reasonPhrase
+                    )
                 }
             }
         }

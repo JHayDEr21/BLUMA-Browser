@@ -1,8 +1,6 @@
 package com.frostbrowser.app.ui.components
 
 import android.widget.Toast
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -93,22 +91,7 @@ fun LanguageSettingsSection(
     val downloadStates = remember { mutableStateMapOf<String, LocaleDownloadState>() }
 
     val applySuccessMsg = kiriStr("lang_apply_success", R.string.lang_apply_success)
-    val importErrMsg = kiriStr("lang_import_error", R.string.lang_import_error)
     val downloadErrMsg = kiriStr("lang_error_download", R.string.lang_error_download)
-
-    val xmlPicker = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocument()
-    ) { uri ->
-        if (uri != null) {
-            localeManager.importFromUri(uri) { ok, _ ->
-                Toast.makeText(
-                    context,
-                    if (ok) applySuccessMsg else importErrMsg,
-                    Toast.LENGTH_SHORT
-                ).show()
-            }
-        }
-    }
 
     LaunchedEffect(Unit) {
         loadingManifest = true
@@ -133,58 +116,21 @@ fun LanguageSettingsSection(
     }
 
     Column(modifier = modifier.fillMaxWidth()) {
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+                .padding(horizontal = 16.dp, vertical = 8.dp)
         ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = kiriStr("lang_title", R.string.lang_title),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.primary
-                )
-                Text(
-                    text = kiriStr("lang_subtitle", R.string.lang_subtitle),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            OutlinedButton(
-                onClick = { xmlPicker.launch(arrayOf("text/xml", "application/xml", "*/*")) },
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
-            ) {
-                Text(
-                    text = kiriStr("lang_import_xml", R.string.lang_import_xml),
-                    fontSize = 12.sp
-                )
-            }
-        }
-
-        if (localeManager.isCached(LocaleManager.CUSTOM_LOCALE_CODE)) {
-            val isCustomActive = localeManager.activeLocale == LocaleManager.CUSTOM_LOCALE_CODE
-            LocaleRow(
-                title = localeManager.customLocaleName ?: kiriStr("lang_custom_imported", R.string.lang_custom_imported),
-                subtitle = kiriStr("lang_custom_imported", R.string.lang_custom_imported),
-                builtin = false,
-                isActive = isCustomActive,
-                isCached = true,
-                downloadState = LocaleDownloadState.IDLE,
-                onDownloadAndApply = {
-                    if (localeManager.applyCached(LocaleManager.CUSTOM_LOCALE_CODE)) {
-                        Toast.makeText(context, applySuccessMsg, Toast.LENGTH_SHORT).show()
-                    }
-                },
-                onApplyBuiltIn = {},
-                onDeleteCache = { localeManager.deleteCachedLocale(LocaleManager.CUSTOM_LOCALE_CODE) }
+            Text(
+                text = kiriStr("lang_title", R.string.lang_title),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.primary
             )
-            HorizontalDivider(
-                modifier = Modifier.padding(horizontal = 16.dp),
-                thickness = 0.5.dp,
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+            Text(
+                text = kiriStr("lang_subtitle", R.string.lang_subtitle),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
 

@@ -99,6 +99,7 @@
     <string name="menu_history">История</string>
     <string name="menu_bookmarks">Закладки</string>
     <string name="menu_ubo_shield">uBO Lite</string>
+    <string name="menu_logs">Логи</string>
     <string name="menu_settings">Настройки</string>
     <string name="menu_copied_link">Ссылка скопирована</string>
     <string name="menu_added_home">Добавлено на главную Kiri</string>
@@ -203,6 +204,12 @@
     <string name="settings_web">Веб и доступность</string>
     <string name="settings_web_sub">Тёмный режим сайтов, масштаб, JavaScript</string>
     <string name="settings_web_crumb">Настройки &gt; Веб</string>
+    <string name="settings_advanced">Дополнительно</string>
+    <string name="settings_advanced_sub">Режим разработчика и отчёты о сбоях</string>
+    <string name="settings_advanced_crumb">Настройки &gt; Дополнительно</string>
+    <string name="settings_contribute">Вклад в проект</string>
+    <string name="settings_contribute_sub">Идеи, баги, переводы и Pull Requests</string>
+    <string name="settings_contribute_crumb">Настройки &gt; Вклад</string>
     <string name="settings_about">О Kiri</string>
     <string name="settings_about_sub">Версия, автор, GitHub и лицензии</string>
     <string name="settings_about_crumb">Настройки &gt; О Kiri</string>
@@ -358,21 +365,39 @@
     <string name="web_block_popups_sub">Блокирует нежелательные окна</string>
 
     <string name="lang_title">Языки</string>
-    <string name="lang_subtitle">Встроенный английский или OTA / импорт .xml</string>
+    <string name="lang_subtitle">Встроенный английский или OTA-пакеты из GitHub</string>
     <string name="lang_builtin">Встроенный</string>
-    <string name="lang_custom_imported">Свой XML</string>
     <string name="lang_apply">Применить</string>
     <string name="lang_download">Скачать</string>
     <string name="lang_downloading">Загрузка…</string>
     <string name="lang_applied">Применён ✓</string>
     <string name="lang_delete">Удалить кэш</string>
-    <string name="lang_import_xml">Импортировать .xml</string>
     <string name="lang_error_download">Ошибка загрузки. Проверьте сеть.</string>
-    <string name="lang_import_error">Неверный файл перевода .xml.</string>
     <string name="lang_apply_success">Язык применён!</string>
 
+    <string name="dev_mode_title">Режим разработчика</string>
+    <string name="dev_mode_sub">Запись сбоев, ошибок WebView и сети</string>
+    <string name="logs_title">Логи и отчёты</string>
+    <string name="logs_sub">Просмотр, копирование и отправка на GitHub</string>
+    <string name="logs_crumb">Настройки &gt; Дополнительно &gt; Логи</string>
+    <string name="logs_empty">Записи диагностики пока отсутствуют.</string>
+    <string name="logs_copy">Копировать</string>
+    <string name="logs_copied">Логи скопированы</string>
+    <string name="logs_clear">Очистить</string>
+    <string name="logs_cleared">Логи очищены</string>
+    <string name="logs_report_github">Сообщить на GitHub</string>
+
+    <string name="contribute_feature_title">Предложить улучшение</string>
+    <string name="contribute_feature_sub">Создать запрос функции в GitHub Issues</string>
+    <string name="contribute_bug_title">Сообщить об ошибке</string>
+    <string name="contribute_bug_sub">Помогите исправить проблему через GitHub</string>
+    <string name="contribute_code_title">Переводы или код</string>
+    <string name="contribute_code_sub">Отправьте Pull Request или новый .xml в locales/</string>
+    <string name="contribute_open_prs">Pull Requests</string>
+    <string name="contribute_open_locales">Папка locales/</string>
+
     <string name="about_title">О Kiri</string>
-    <string name="about_version">Kiri v1.2.0</string>
+    <string name="about_version">Kiri v1.3.0</string>
     <string name="about_slogan">Лёгкий серфинг.</string>
     <string name="about_creator">Автор: Jhayder · @JHayDEr21</string>
     <string name="about_github_profile">Профиль GitHub</string>
@@ -402,8 +427,12 @@
     <string name="onboarding_p3_engine">Поисковый движок</string>
     <string name="onboarding_p3_adblock">Щит uBlock Lite</string>
     <string name="onboarding_p3_https">Только HTTPS</string>
-    <string name="onboarding_p4_title">Всё готово</string>
+    <string name="onboarding_p4_title">Готово и Участие</string>
     <string name="onboarding_p4_subtitle">Всё настроено. Наслаждайтесь лёгкостью.</string>
+    <string name="onboarding_contribute_title">Помогите развитию Kiri</string>
+    <string name="onboarding_contribute_sub">Открытый код на GitHub — сообщайте об ошибках или добавляйте языки.</string>
+    <string name="onboarding_contribute_issues">Issues</string>
+    <string name="onboarding_contribute_prs">Pull Requests</string>
 
     <string name="ok">ОК</string>
     <string name="cancel">Отмена</string>

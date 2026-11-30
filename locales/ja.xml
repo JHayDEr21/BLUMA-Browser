@@ -99,6 +99,7 @@
     <string name="menu_history">履歴</string>
     <string name="menu_bookmarks">ブックマーク</string>
     <string name="menu_ubo_shield">uBO Lite</string>
+    <string name="menu_logs">ログ</string>
     <string name="menu_settings">設定</string>
     <string name="menu_copied_link">リンクをコピーしました</string>
     <string name="menu_added_home">Kiriホームに追加しました</string>
@@ -203,6 +204,12 @@
     <string name="settings_web">ウェブとアクセシビリティ</string>
     <string name="settings_web_sub">ダークモード、文字サイズ、JavaScript</string>
     <string name="settings_web_crumb">設定 &gt; ウェブ</string>
+    <string name="settings_advanced">詳細設定</string>
+    <string name="settings_advanced_sub">開発者モードと診断クラッシュログ</string>
+    <string name="settings_advanced_crumb">設定 &gt; 詳細設定</string>
+    <string name="settings_contribute">貢献する</string>
+    <string name="settings_contribute_sub">機能提案、バグ報告、翻訳、PR</string>
+    <string name="settings_contribute_crumb">設定 &gt; 貢献</string>
     <string name="settings_about">Kiriについて</string>
     <string name="settings_about_sub">バージョン、作者、GitHub、ライセンス</string>
     <string name="settings_about_crumb">設定 &gt; Kiriについて</string>
@@ -358,21 +365,39 @@
     <string name="web_block_popups_sub">不要なポップアップを防止</string>
 
     <string name="lang_title">言語</string>
-    <string name="lang_subtitle">内蔵英語または OTA / .xml インポート</string>
+    <string name="lang_subtitle">内蔵英語または GitHub OTA パック</string>
     <string name="lang_builtin">組み込み</string>
-    <string name="lang_custom_imported">カスタムXML</string>
     <string name="lang_apply">適用</string>
     <string name="lang_download">ダウンロード</string>
     <string name="lang_downloading">取得中…</string>
     <string name="lang_applied">適用済み ✓</string>
     <string name="lang_delete">キャッシュ削除</string>
-    <string name="lang_import_xml">.xml をインポート</string>
     <string name="lang_error_download">取得に失敗しました。接続を確認してください。</string>
-    <string name="lang_import_error">無効な .xml 翻訳ファイルです。</string>
     <string name="lang_apply_success">言語を適用しました！</string>
 
+    <string name="dev_mode_title">開発者モード</string>
+    <string name="dev_mode_sub">クラッシュ、WebView、ネットワークエラーを記録</string>
+    <string name="logs_title">ログとクラッシュレポート</string>
+    <string name="logs_sub">診断ログの確認・コピー・GitHub報告</string>
+    <string name="logs_crumb">設定 &gt; 詳細 &gt; ログ</string>
+    <string name="logs_empty">記録された診断ログはまだありません。</string>
+    <string name="logs_copy">ログをコピー</string>
+    <string name="logs_copied">ログをコピーしました</string>
+    <string name="logs_clear">ログを消去</string>
+    <string name="logs_cleared">診断ログを消去しました</string>
+    <string name="logs_report_github">GitHubで報告</string>
+
+    <string name="contribute_feature_title">機能・改善を提案</string>
+    <string name="contribute_feature_sub">GitHub Issues でリクエストを作成</string>
+    <string name="contribute_bug_title">バグを報告</string>
+    <string name="contribute_bug_sub">不具合レポートの提出にご協力ください</string>
+    <string name="contribute_code_title">翻訳やコードに貢献</string>
+    <string name="contribute_code_sub">Pull Request または locales/ へ翻訳を追加</string>
+    <string name="contribute_open_prs">Pull Requests</string>
+    <string name="contribute_open_locales">locales/ フォルダ</string>
+
     <string name="about_title">Kiriについて</string>
-    <string name="about_version">Kiri v1.2.0</string>
+    <string name="about_version">Kiri v1.3.0</string>
     <string name="about_slogan">軽やかなブラウジング。</string>
     <string name="about_creator">作者: Jhayder · @JHayDEr21</string>
     <string name="about_github_profile">GitHubプロフィール</string>
@@ -402,8 +427,12 @@
     <string name="onboarding_p3_engine">デフォルト検索エンジン</string>
     <string name="onboarding_p3_adblock">uBlock Lite シールド</string>
     <string name="onboarding_p3_https">HTTPSのみモード</string>
-    <string name="onboarding_p4_title">準備完了</string>
+    <string name="onboarding_p4_title">準備完了と貢献</string>
     <string name="onboarding_p4_subtitle">設定が完了しました。快適な閲覧を！</string>
+    <string name="onboarding_contribute_title">Kiri を一緒に作る</string>
+    <string name="onboarding_contribute_sub">GitHub で公開中 — バグ報告や翻訳をお寄せください。</string>
+    <string name="onboarding_contribute_issues">Issues</string>
+    <string name="onboarding_contribute_prs">Pull Requests</string>
 
     <string name="ok">OK</string>
     <string name="cancel">キャンセル</string>

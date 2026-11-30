@@ -2,8 +2,6 @@ package com.frostbrowser.app.i18n
 
 import android.content.Context
 import android.content.SharedPreferences
-import android.net.Uri
-import android.provider.OpenableColumns
 import android.util.Xml
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
@@ -14,6 +12,7 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
+import com.frostbrowser.app.diagnostics.KiriLogger
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -48,16 +47,11 @@ class LocaleManager(context: Context) {
     var activeLocale: String by mutableStateOf(prefs.getString(KEY_ACTIVE_LOCALE, "en") ?: "en")
         private set
 
-    var customLocaleName: String? by mutableStateOf(prefs.getString(KEY_CUSTOM_LOCALE_NAME, null))
-        private set
-
     init {
         if (activeLocale != "en") {
             loadLocaleFromDisk(activeLocale)
         }
     }
-
-    fun str(key: String, fallback: String): String = strings[key] ?: fallback
 
     fun resolve(key: String, @StringRes fallbackRes: Int, vararg args: Any): String {
         val template = strings[key] ?: appContext.getString(fallbackRes)
@@ -87,6 +81,10 @@ class LocaleManager(context: Context) {
                     }
                     val ok = try {
                         if (conn.responseCode != 200) {
+                            KiriLogger.log(
+                                "LocaleManager",
+                                "Failed downloading locale '$code' from $rawUrl (HTTP ${conn.responseCode})"
+                            )
                             false
                         } else {
                             conn.inputStream.use { input ->
@@ -103,6 +101,7 @@ class LocaleManager(context: Context) {
                     }
                     val parsed = parseXmlFile(tempFile)
                     if (parsed.isEmpty()) {
+                        KiriLogger.log("LocaleManager", "Downloaded locale '$code' XML parsed empty")
                         tempFile.delete()
                         null
                     } else {
@@ -110,6 +109,8 @@ class LocaleManager(context: Context) {
                         tempFile.delete()
                         parsed
                     }
+                }.onFailure { err ->
+                    KiriLogger.log("LocaleManager", "Error fetching locale '$code'", err)
                 }.getOrNull()
             }
             if (result != null && result.isNotEmpty()) {
@@ -136,42 +137,6 @@ class LocaleManager(context: Context) {
         return true
     }
 
-    fun importFromUri(uri: Uri, onResult: (Boolean, String?) -> Unit) {
-        val outcome = runCatching {
-            val destDir = File(appContext.filesDir, "locales").apply { mkdirs() }
-            val destFile = File(destDir, "custom.xml")
-            val tempFile = File(destDir, "custom.xml.tmp")
-            appContext.contentResolver.openInputStream(uri)?.use { input ->
-                tempFile.outputStream().use { output -> input.copyTo(output) }
-            } ?: return@runCatching null
-
-            val parsed = parseXmlFile(tempFile)
-            if (parsed.isEmpty()) {
-                tempFile.delete()
-                return@runCatching null
-            }
-            tempFile.copyTo(destFile, overwrite = true)
-            tempFile.delete()
-            val displayName = resolveDisplayName(uri) ?: "custom.xml"
-            parsed to displayName
-        }.getOrNull()
-
-        if (outcome != null) {
-            val (parsed, displayName) = outcome
-            strings.clear()
-            strings.putAll(parsed)
-            activeLocale = CUSTOM_LOCALE_CODE
-            customLocaleName = displayName
-            prefs.edit()
-                .putString(KEY_ACTIVE_LOCALE, CUSTOM_LOCALE_CODE)
-                .putString(KEY_CUSTOM_LOCALE_NAME, displayName)
-                .apply()
-            onResult(true, displayName)
-        } else {
-            onResult(false, null)
-        }
-    }
-
     fun applyBuiltIn() {
         strings.clear()
         activeLocale = "en"
@@ -181,10 +146,6 @@ class LocaleManager(context: Context) {
     fun deleteCachedLocale(code: String) {
         runCatching {
             File(appContext.filesDir, "locales/$code.xml").delete()
-        }
-        if (code == CUSTOM_LOCALE_CODE) {
-            customLocaleName = null
-            prefs.edit().remove(KEY_CUSTOM_LOCALE_NAME).apply()
         }
         if (activeLocale == code) {
             applyBuiltIn()
@@ -206,15 +167,6 @@ class LocaleManager(context: Context) {
             strings.clear()
             strings.putAll(parsed)
         }
-    }
-
-    private fun resolveDisplayName(uri: Uri): String? {
-        return runCatching {
-            appContext.contentResolver.query(uri, null, null, null, null)?.use { cursor ->
-                val idx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
-                if (idx >= 0 && cursor.moveToFirst()) cursor.getString(idx) else null
-            }
-        }.getOrNull() ?: uri.lastPathSegment
     }
 
     private fun parseXmlFile(file: File): Map<String, String> =
@@ -262,9 +214,7 @@ class LocaleManager(context: Context) {
     }
 
     companion object {
-        const val CUSTOM_LOCALE_CODE = "custom"
         private const val KEY_ACTIVE_LOCALE = "active_locale"
-        private const val KEY_CUSTOM_LOCALE_NAME = "custom_locale_name"
         const val LOCALES_BASE_URL =
             "https://raw.githubusercontent.com/JHayDEr21/Frost-Browser/main/locales/"
         const val MANIFEST_URL = "${LOCALES_BASE_URL}manifest.json"

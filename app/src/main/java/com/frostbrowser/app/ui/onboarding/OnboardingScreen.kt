@@ -1,10 +1,8 @@
 package com.frostbrowser.app.ui.onboarding
 
 import android.content.Intent
+import android.net.Uri
 import android.provider.Settings
-import android.widget.Toast
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -110,13 +108,27 @@ import kotlin.math.sin
 fun OnboardingScreen(
     settings: BrowserSettingsStore,
     localeManager: LocaleManager,
-    onFinished: () -> Unit
+    onFinished: () -> Unit,
+    onOpenUrl: ((String) -> Unit)? = null
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val pagerState = rememberPagerState(pageCount = { 4 })
     val hazeState = remember { HazeState() }
     val fontFamily = LocalCustomFontFamily.current
+
+    val openExternalOrInApp: (String) -> Unit = { url ->
+        if (onOpenUrl != null) {
+            onOpenUrl(url)
+        } else {
+            runCatching {
+                context.startActivity(
+                    Intent(Intent.ACTION_VIEW, Uri.parse(url))
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                )
+            }
+        }
+    }
 
     Box(
         Modifier
@@ -138,6 +150,7 @@ fun OnboardingScreen(
                 1 -> OnboardingPage2(settings, hazeState)
                 2 -> OnboardingPage3(settings, hazeState)
                 3 -> OnboardingPage4(
+                    hazeState = hazeState,
                     onSetDefault = {
                         runCatching {
                             context.startActivity(
@@ -145,6 +158,12 @@ fun OnboardingScreen(
                                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                             )
                         }
+                    },
+                    onOpenIssues = {
+                        openExternalOrInApp("https://github.com/JHayDEr21/Frost-Browser/issues/new")
+                    },
+                    onOpenPullRequests = {
+                        openExternalOrInApp("https://github.com/JHayDEr21/Frost-Browser/pulls")
                     }
                 )
             }
@@ -307,24 +326,11 @@ private fun OnboardingPage1(
     localeManager: LocaleManager,
     hazeState: HazeState
 ) {
-    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var langEntries by remember { mutableStateOf<List<LocaleEntry>>(emptyList()) }
     var loadingManifest by remember { mutableStateOf(true) }
     val downloadStates = remember { mutableStateMapOf<String, LocaleDownloadState>() }
     val fontFamily = LocalCustomFontFamily.current
-
-    val applySuccessMsg = kiriStr("lang_apply_success", R.string.lang_apply_success)
-    val importErrMsg = kiriStr("lang_import_error", R.string.lang_import_error)
-    val xmlPicker = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocument()
-    ) { uri ->
-        if (uri != null) {
-            localeManager.importFromUri(uri) { ok, _ ->
-                Toast.makeText(context, if (ok) applySuccessMsg else importErrMsg, Toast.LENGTH_SHORT).show()
-            }
-        }
-    }
 
     LaunchedEffect(Unit) {
         langEntries = fetchLocaleManifest().ifEmpty {
@@ -392,25 +398,16 @@ private fun OnboardingPage1(
         FrostedOnboardingCard(hazeState) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Icon(FrostedIcons.Globe, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
-                        Text(
-                            kiriStr("onboarding_p1_choose_language", R.string.onboarding_p1_choose_language),
-                            style = MaterialTheme.typography.labelLarge,
-                            fontFamily = fontFamily,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
-                    OutlinedButton(
-                        onClick = { xmlPicker.launch(arrayOf("text/xml", "application/xml", "*/*")) },
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
-                    ) {
-                        Text(kiriStr("lang_import_xml", R.string.lang_import_xml), fontSize = 11.sp, fontFamily = fontFamily)
-                    }
+                    Icon(FrostedIcons.Globe, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
+                    Text(
+                        kiriStr("onboarding_p1_choose_language", R.string.onboarding_p1_choose_language),
+                        style = MaterialTheme.typography.labelLarge,
+                        fontFamily = fontFamily,
+                        fontWeight = FontWeight.SemiBold
+                    )
                 }
 
                 if (loadingManifest) {
@@ -644,13 +641,19 @@ private fun OnboardingPage3(settings: BrowserSettingsStore, hazeState: HazeState
 }
 
 @Composable
-private fun OnboardingPage4(onSetDefault: () -> Unit) {
+private fun OnboardingPage4(
+    hazeState: HazeState,
+    onSetDefault: () -> Unit,
+    onOpenIssues: () -> Unit,
+    onOpenPullRequests: () -> Unit
+) {
     val fontFamily = LocalCustomFontFamily.current
     Column(
         modifier = Modifier
             .fillMaxSize()
             .statusBarsPadding()
-            .padding(horizontal = 24.dp),
+            .padding(horizontal = 24.dp)
+            .verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
@@ -672,9 +675,9 @@ private fun OnboardingPage4(onSetDefault: () -> Unit) {
                 )
             }
         }
-        Spacer(Modifier.height(20.dp))
+        Spacer(Modifier.height(18.dp))
         AnimatedVisibility(visible, enter = slideInVertically(KiriSpring.standard()) { it / 2 } + fadeIn(tween(450))) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
                     kiriStr("onboarding_p4_title", R.string.onboarding_p4_title),
                     style = MaterialTheme.typography.headlineMedium,
@@ -689,7 +692,7 @@ private fun OnboardingPage4(onSetDefault: () -> Unit) {
                     fontFamily = fontFamily,
                     textAlign = TextAlign.Center
                 )
-                Spacer(Modifier.height(24.dp))
+                Spacer(Modifier.height(6.dp))
                 OutlinedButton(
                     onClick = onSetDefault,
                     shape = RoundedCornerShape(50),
@@ -697,6 +700,55 @@ private fun OnboardingPage4(onSetDefault: () -> Unit) {
                 ) {
                     Text(kiriStr("onboarding_set_default", R.string.onboarding_set_default), fontFamily = fontFamily)
                 }
+                Spacer(Modifier.height(6.dp))
+                FrostedOnboardingCard(hazeState) {
+                    Column(
+                        Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            kiriStr("onboarding_contribute_title", R.string.onboarding_contribute_title),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            fontFamily = fontFamily,
+                            textAlign = TextAlign.Center
+                        )
+                        Text(
+                            kiriStr("onboarding_contribute_sub", R.string.onboarding_contribute_sub),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontFamily = fontFamily,
+                            textAlign = TextAlign.Center
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            OutlinedButton(
+                                onClick = onOpenIssues,
+                                modifier = Modifier.weight(1f),
+                                shape = RoundedCornerShape(50)
+                            ) {
+                                Text(
+                                    kiriStr("onboarding_contribute_issues", R.string.onboarding_contribute_issues),
+                                    fontFamily = fontFamily
+                                )
+                            }
+                            FilledTonalButton(
+                                onClick = onOpenPullRequests,
+                                modifier = Modifier.weight(1f),
+                                shape = RoundedCornerShape(50)
+                            ) {
+                                Text(
+                                    kiriStr("onboarding_contribute_prs", R.string.onboarding_contribute_prs),
+                                    fontFamily = fontFamily
+                                )
+                            }
+                        }
+                    }
+                }
+                Spacer(Modifier.height(84.dp))
             }
         }
     }

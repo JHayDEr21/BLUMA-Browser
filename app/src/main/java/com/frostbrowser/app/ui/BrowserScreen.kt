@@ -163,6 +163,7 @@ fun BrowserScreen(
     var showTabSwitcher by remember { mutableStateOf(false) }
     var showPopupMenu by remember { mutableStateOf(false) }
     var showSettings by remember { mutableStateOf(false) }
+    var openLogsDirect by remember { mutableStateOf(false) }
     var showReaderMode by remember { mutableStateOf(false) }
     var showSiteInfo by remember { mutableStateOf(false) }
     var showHistory by remember { mutableStateOf(false) }
@@ -257,7 +258,10 @@ fun BrowserScreen(
             showHistory -> showHistory = false
             showBookmarks -> showBookmarks = false
             showReaderMode -> showReaderMode = false
-            showSettings -> showSettings = false
+            showSettings -> {
+                openLogsDirect = false
+                showSettings = false
+            }
             showPopupMenu -> showPopupMenu = false
             showTabSwitcher -> showTabSwitcher = false
             isFullscreen -> isFullscreen = false
@@ -296,7 +300,7 @@ fun BrowserScreen(
     )
 
     val scrollY = activeTab?.currentScrollY ?: 0
-    val classicTopExpandedHeight = if (measuredTopBarDp > 0.dp) measuredTopBarDp else statusBarHeightDp + 58.dp
+    val classicTopExpandedHeight = measuredTopBarDp.coerceAtLeast(statusBarHeightDp + 58.dp)
     val pillTopExpandedHeight = if (measuredTopBarDp > 0.dp) measuredTopBarDp + statusBarHeightDp + 6.dp else statusBarHeightDp + 68.dp
 
     val topContentPaddingDp by animateDpAsState(
@@ -824,7 +828,15 @@ fun BrowserScreen(
                     settings.updateAdBlockerEnabled(!settings.adBlockerEnabled)
                     if (!isHomePage) activeTab.webView.reload()
                 },
-                onOpenSettings = { showSettings = true }
+                developerMode = settings.developerMode,
+                onOpenLogs = {
+                    openLogsDirect = true
+                    showSettings = true
+                },
+                onOpenSettings = {
+                    openLogsDirect = false
+                    showSettings = true
+                }
             )
         }
 
@@ -1049,25 +1061,32 @@ fun BrowserScreen(
         ) {
             SettingsScreen(
                 settings = settings,
+                openLogsInitially = openLogsDirect,
                 onSettingsApplied = { tabManager.applySettingsToAllTabs() },
                 onClearBrowsingData = {
                     tabManager.clearBrowsingData()
                     Toast.makeText(context, dataClearedMsg, Toast.LENGTH_SHORT).show()
                 },
                 onOpenPlaygroundEdit = {
+                    openLogsDirect = false
                     showSettings = false
                     tabManager.loadUrlInActiveTab(TabManager.FROST_HOME_URL)
                     isPlaygroundEditing = true
                 },
                 onOpenUrlInBrowser = { targetUrl ->
+                    openLogsDirect = false
                     showSettings = false
                     tabManager.openNewTab(targetUrl, select = true)
                 },
                 onOpenOnboarding = {
+                    openLogsDirect = false
                     showSettings = false
                     onOpenOnboarding()
                 },
-                onBack = { showSettings = false }
+                onBack = {
+                    openLogsDirect = false
+                    showSettings = false
+                }
             )
         }
 

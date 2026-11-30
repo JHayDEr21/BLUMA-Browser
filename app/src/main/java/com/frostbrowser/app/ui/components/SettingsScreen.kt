@@ -1,5 +1,8 @@
 package com.frostbrowser.app.ui.components
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.graphics.Bitmap
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
@@ -38,6 +41,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
@@ -77,6 +81,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -85,6 +90,7 @@ import androidx.compose.ui.unit.sp
 import com.frostbrowser.app.R
 import com.frostbrowser.app.adblock.UBOLiteEngine
 import com.frostbrowser.app.browser.FaviconLoader
+import com.frostbrowser.app.diagnostics.KiriLogger
 import com.frostbrowser.app.i18n.LocalLocaleManager
 import com.frostbrowser.app.i18n.kiriFmt
 import com.frostbrowser.app.i18n.kiriStr
@@ -121,6 +127,9 @@ private enum class SettingsRoute(val titleKey: String, val titleRes: Int, val cr
     TABS_GENERAL("settings_tabs_general", R.string.settings_tabs_general, "settings_tabs_general_crumb", R.string.settings_tabs_general_crumb),
     PRIVACY("settings_privacy", R.string.settings_privacy, "settings_privacy_crumb", R.string.settings_privacy_crumb),
     WEB("settings_web", R.string.settings_web, "settings_web_crumb", R.string.settings_web_crumb),
+    ADVANCED("settings_advanced", R.string.settings_advanced, "settings_advanced_crumb", R.string.settings_advanced_crumb),
+    LOGS("logs_title", R.string.logs_title, "logs_crumb", R.string.logs_crumb),
+    CONTRIBUTE("settings_contribute", R.string.settings_contribute, "settings_contribute_crumb", R.string.settings_contribute_crumb),
     ABOUT("settings_about", R.string.settings_about, "settings_about_crumb", R.string.settings_about_crumb)
 }
 
@@ -134,6 +143,7 @@ private data class SettingsSearchEntry(
 @Composable
 fun SettingsScreen(
     settings: BrowserSettingsStore,
+    openLogsInitially: Boolean = false,
     onSettingsApplied: () -> Unit,
     onClearBrowsingData: () -> Unit,
     onOpenPlaygroundEdit: () -> Unit,
@@ -141,12 +151,18 @@ fun SettingsScreen(
     onOpenOnboarding: () -> Unit = {},
     onBack: () -> Unit
 ) {
-    var currentRoute by remember { mutableStateOf(SettingsRoute.HUB) }
+    var currentRoute by remember(openLogsInitially) {
+        mutableStateOf(if (openLogsInitially) SettingsRoute.LOGS else SettingsRoute.HUB)
+    }
     var searchQuery by remember { mutableStateOf("") }
     val settingsHazeState = rememberHazeState()
 
     BackHandler(enabled = currentRoute != SettingsRoute.HUB) {
-        currentRoute = SettingsRoute.HUB
+        currentRoute = if (currentRoute == SettingsRoute.LOGS && !openLogsInitially) {
+            SettingsRoute.ADVANCED
+        } else {
+            SettingsRoute.HUB
+        }
     }
 
     val density = LocalDensity.current
@@ -178,6 +194,7 @@ fun SettingsScreen(
             when (route) {
                 SettingsRoute.HUB -> SettingsHubContent(
                     topContentOffset = topBarContentOffset,
+                    developerMode = settings.developerMode,
                     searchQuery = searchQuery,
                     onSearchQueryChange = { searchQuery = it },
                     onNavigate = { target ->
@@ -192,6 +209,19 @@ fun SettingsScreen(
                 SettingsRoute.TABS_GENERAL -> TabsGeneralSettingsPage(topBarContentOffset, settings, onSettingsApplied)
                 SettingsRoute.PRIVACY -> PrivacySettingsPage(topBarContentOffset, settings, onSettingsApplied, onClearBrowsingData)
                 SettingsRoute.WEB -> WebAccessibilitySettingsPage(topBarContentOffset, settings, onSettingsApplied)
+                SettingsRoute.ADVANCED -> AdvancedSettingsPage(
+                    topContentOffset = topBarContentOffset,
+                    settings = settings,
+                    onOpenLogs = { currentRoute = SettingsRoute.LOGS }
+                )
+                SettingsRoute.LOGS -> LogsSettingsPage(
+                    topContentOffset = topBarContentOffset,
+                    onOpenUrlInBrowser = onOpenUrlInBrowser
+                )
+                SettingsRoute.CONTRIBUTE -> ContributeSettingsPage(
+                    topContentOffset = topBarContentOffset,
+                    onOpenUrlInBrowser = onOpenUrlInBrowser
+                )
                 SettingsRoute.ABOUT -> AboutKiriPage(topBarContentOffset, onOpenUrlInBrowser, onOpenOnboarding)
             }
         }
@@ -272,6 +302,7 @@ fun SettingsScreen(
 @Composable
 private fun SettingsHubContent(
     topContentOffset: Dp,
+    developerMode: Boolean,
     searchQuery: String,
     onSearchQueryChange: (String) -> Unit,
     onNavigate: (SettingsRoute) -> Unit
@@ -290,28 +321,38 @@ private fun SettingsHubContent(
     val labelPrivacy = kiriStr("settings_privacy", R.string.settings_privacy)
     val labelBackup = kiriStr("privacy_backup_section", R.string.privacy_backup_section)
     val labelWeb = kiriStr("settings_web", R.string.settings_web)
+    val labelDevMode = kiriStr("dev_mode_title", R.string.dev_mode_title)
+    val labelLogs = kiriStr("logs_title", R.string.logs_title)
+    val labelContribute = kiriStr("settings_contribute", R.string.settings_contribute)
     val labelAbout = kiriStr("settings_about", R.string.settings_about)
 
     val allSearchEntries = remember(
+        developerMode,
         labelAppearance, labelTheme, labelIcon, labelGlass, labelFont, labelLang,
-        labelNavbar, labelHome, labelSearch, labelTabs, labelUa, labelPrivacy, labelBackup, labelWeb, labelAbout
+        labelNavbar, labelHome, labelSearch, labelTabs, labelUa, labelPrivacy, labelBackup,
+        labelWeb, labelDevMode, labelLogs, labelContribute, labelAbout
     ) {
-        listOf(
-            SettingsSearchEntry(labelTheme, "theme amoled black dark light material you", SettingsRoute.APPEARANCE),
-            SettingsSearchEntry(labelIcon, "icon launcher mist ocean emerald sunset monolith", SettingsRoute.APPEARANCE),
-            SettingsSearchEntry(labelGlass, "blur glass haze opacity frosted", SettingsRoute.APPEARANCE),
-            SettingsSearchEntry(labelFont, "font typography ttf otf", SettingsRoute.APPEARANCE),
-            SettingsSearchEntry(labelLang, "language xml ota english spanish russian japanese portuguese", SettingsRoute.APPEARANCE),
-            SettingsSearchEntry(labelNavbar, "navbar pill classic top bottom gestures refresh", SettingsRoute.NAVIGATION),
-            SettingsSearchEntry(labelHome, "home wallpaper playground shortcuts carousel grid", SettingsRoute.HOME),
-            SettingsSearchEntry(labelSearch, "search duckduckgo google brave startpage ecosia suggestions", SettingsRoute.SEARCH),
-            SettingsSearchEntry(labelTabs, "tabs restore background close focus downloads", SettingsRoute.TABS_GENERAL),
-            SettingsSearchEntry(labelUa, "user agent chrome firefox desktop custom", SettingsRoute.TABS_GENERAL),
-            SettingsSearchEntry(labelPrivacy, "ublock ubo lite adblock https cookies dnt images", SettingsRoute.PRIVACY),
-            SettingsSearchEntry(labelBackup, "backup export import json clear data", SettingsRoute.PRIVACY),
-            SettingsSearchEntry(labelWeb, "dark mode text zoom javascript popups", SettingsRoute.WEB),
-            SettingsSearchEntry(labelAbout, "about kiri jhayder github credits version", SettingsRoute.ABOUT)
-        )
+        buildList {
+            add(SettingsSearchEntry(labelTheme, "theme amoled black dark light material you", SettingsRoute.APPEARANCE))
+            add(SettingsSearchEntry(labelIcon, "icon launcher mist ocean emerald sunset monolith", SettingsRoute.APPEARANCE))
+            add(SettingsSearchEntry(labelGlass, "blur glass haze opacity frosted", SettingsRoute.APPEARANCE))
+            add(SettingsSearchEntry(labelFont, "font typography ttf otf", SettingsRoute.APPEARANCE))
+            add(SettingsSearchEntry(labelLang, "language xml ota english spanish russian japanese portuguese", SettingsRoute.APPEARANCE))
+            add(SettingsSearchEntry(labelNavbar, "navbar pill classic top bottom gestures refresh", SettingsRoute.NAVIGATION))
+            add(SettingsSearchEntry(labelHome, "home wallpaper playground shortcuts carousel grid", SettingsRoute.HOME))
+            add(SettingsSearchEntry(labelSearch, "search duckduckgo google brave startpage ecosia suggestions", SettingsRoute.SEARCH))
+            add(SettingsSearchEntry(labelTabs, "tabs restore background close focus downloads", SettingsRoute.TABS_GENERAL))
+            add(SettingsSearchEntry(labelUa, "user agent chrome firefox desktop custom", SettingsRoute.TABS_GENERAL))
+            add(SettingsSearchEntry(labelPrivacy, "ublock ubo lite adblock https cookies dnt images", SettingsRoute.PRIVACY))
+            add(SettingsSearchEntry(labelBackup, "backup export import json clear data", SettingsRoute.PRIVACY))
+            add(SettingsSearchEntry(labelWeb, "dark mode text zoom javascript popups", SettingsRoute.WEB))
+            add(SettingsSearchEntry(labelDevMode, "developer mode advanced debug diagnostics", SettingsRoute.ADVANCED))
+            if (developerMode) {
+                add(SettingsSearchEntry(labelLogs, "logs crash report stacktrace error diagnostics", SettingsRoute.LOGS))
+            }
+            add(SettingsSearchEntry(labelContribute, "contribute feature bug github issues pull requests translations", SettingsRoute.CONTRIBUTE))
+            add(SettingsSearchEntry(labelAbout, "about kiri jhayder github credits version", SettingsRoute.ABOUT))
+        }
     }
 
     val filteredEntries = remember(searchQuery, allSearchEntries) {
@@ -458,6 +499,29 @@ private fun SettingsHubContent(
                         onClick = { onNavigate(SettingsRoute.WEB) }
                     )
                     SettingsCategoryRow(
+                        shape = middleSegmentShape(),
+                        icon = FrostedIcons.Code,
+                        title = kiriStr("settings_advanced", R.string.settings_advanced),
+                        subtitle = kiriStr("settings_advanced_sub", R.string.settings_advanced_sub),
+                        onClick = { onNavigate(SettingsRoute.ADVANCED) }
+                    )
+                    if (developerMode) {
+                        SettingsCategoryRow(
+                            shape = middleSegmentShape(),
+                            icon = FrostedIcons.Info,
+                            title = kiriStr("logs_title", R.string.logs_title),
+                            subtitle = kiriStr("logs_sub", R.string.logs_sub),
+                            onClick = { onNavigate(SettingsRoute.LOGS) }
+                        )
+                    }
+                    SettingsCategoryRow(
+                        shape = middleSegmentShape(),
+                        icon = FrostedIcons.Share,
+                        title = kiriStr("settings_contribute", R.string.settings_contribute),
+                        subtitle = kiriStr("settings_contribute_sub", R.string.settings_contribute_sub),
+                        onClick = { onNavigate(SettingsRoute.CONTRIBUTE) }
+                    )
+                    SettingsCategoryRow(
                         shape = bottomSegmentShape(),
                         icon = FrostedIcons.Info,
                         title = kiriStr("settings_about", R.string.settings_about),
@@ -478,6 +542,9 @@ private fun iconForRoute(route: SettingsRoute): ImageVector = when (route) {
     SettingsRoute.TABS_GENERAL -> FrostedIcons.Grid
     SettingsRoute.PRIVACY -> FrostedIcons.Shield
     SettingsRoute.WEB -> FrostedIcons.Accessibility
+    SettingsRoute.ADVANCED -> FrostedIcons.Code
+    SettingsRoute.LOGS -> FrostedIcons.Info
+    SettingsRoute.CONTRIBUTE -> FrostedIcons.Share
     SettingsRoute.ABOUT -> FrostedIcons.Info
 }
 
@@ -1457,6 +1524,177 @@ private fun AboutKiriPage(
                 CreditRow(middleSegmentShape(), "Haze (dev.chrisbanes.haze)", kiriStr("about_credit_haze", R.string.about_credit_haze))
                 CreditRow(middleSegmentShape(), "AndroidX WebKit", kiriStr("about_credit_webkit", R.string.about_credit_webkit))
                 CreditRow(bottomSegmentShape(), "Android System WebView", kiriStr("about_credit_webview", R.string.about_credit_webview))
+            }
+        }
+    }
+}
+
+@Composable
+private fun AdvancedSettingsPage(
+    topContentOffset: Dp,
+    settings: BrowserSettingsStore,
+    onOpenLogs: () -> Unit
+) {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize().navigationBarsPadding(),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = topContentOffset, bottom = 28.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        item {
+            SettingsSection(title = kiriStr("settings_advanced", R.string.settings_advanced)) {
+                SegmentedSwitchCard(
+                    shape = if (settings.developerMode) topSegmentShape() else RoundedCornerShape(22.dp),
+                    title = kiriStr("dev_mode_title", R.string.dev_mode_title),
+                    subtitle = kiriStr("dev_mode_sub", R.string.dev_mode_sub),
+                    checked = settings.developerMode,
+                    onCheckedChange = { settings.updateDeveloperMode(it) }
+                )
+                if (settings.developerMode) {
+                    SettingsCategoryRow(
+                        shape = bottomSegmentShape(),
+                        icon = FrostedIcons.Code,
+                        title = kiriStr("logs_title", R.string.logs_title),
+                        subtitle = kiriStr("logs_sub", R.string.logs_sub),
+                        onClick = onOpenLogs
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LogsSettingsPage(
+    topContentOffset: Dp,
+    onOpenUrlInBrowser: (String) -> Unit
+) {
+    val context = LocalContext.current
+    val logTick = KiriLogger.versionCounter
+    val logsText = remember(logTick) { KiriLogger.readLogs() }
+    val copiedMsg = kiriStr("logs_copied", R.string.logs_copied)
+    val clearedMsg = kiriStr("logs_cleared", R.string.logs_cleared)
+    val emptyMsg = kiriStr("logs_empty", R.string.logs_empty)
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize().navigationBarsPadding(),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = topContentOffset, bottom = 28.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                FilledTonalButton(
+                    onClick = {
+                        val content = logsText.ifBlank { emptyMsg }
+                        val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                        cm.setPrimaryClip(ClipData.newPlainText("Kiri Logs", content))
+                        Toast.makeText(context, copiedMsg, Toast.LENGTH_SHORT).show()
+                    },
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text(kiriStr("logs_copy", R.string.logs_copy), maxLines = 1)
+                }
+                OutlinedButton(
+                    onClick = {
+                        KiriLogger.clearLogs()
+                        Toast.makeText(context, clearedMsg, Toast.LENGTH_SHORT).show()
+                    },
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text(kiriStr("logs_clear", R.string.logs_clear), maxLines = 1)
+                }
+            }
+        }
+        item {
+            Button(
+                onClick = { onOpenUrlInBrowser(KiriLogger.buildGitHubIssueUrl()) },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(kiriStr("logs_report_github", R.string.logs_report_github))
+            }
+        }
+        item {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.78f))
+                    .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f), RoundedCornerShape(20.dp))
+                    .padding(14.dp)
+            ) {
+                SelectionContainer {
+                    Text(
+                        text = logsText.ifBlank { emptyMsg },
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 11.sp,
+                        lineHeight = 16.sp,
+                        color = if (logsText.isBlank()) {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        } else {
+                            MaterialTheme.colorScheme.onSurface
+                        }
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ContributeSettingsPage(
+    topContentOffset: Dp,
+    onOpenUrlInBrowser: (String) -> Unit
+) {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize().navigationBarsPadding(),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = topContentOffset, bottom = 28.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        item {
+            SettingsSection(title = kiriStr("settings_contribute", R.string.settings_contribute)) {
+                SettingsCategoryRow(
+                    shape = topSegmentShape(),
+                    icon = FrostedIcons.Info,
+                    title = kiriStr("contribute_feature_title", R.string.contribute_feature_title),
+                    subtitle = kiriStr("contribute_feature_sub", R.string.contribute_feature_sub),
+                    onClick = {
+                        onOpenUrlInBrowser("https://github.com/JHayDEr21/Frost-Browser/issues/new?labels=enhancement")
+                    }
+                )
+                SettingsCategoryRow(
+                    shape = middleSegmentShape(),
+                    icon = FrostedIcons.Shield,
+                    title = kiriStr("contribute_bug_title", R.string.contribute_bug_title),
+                    subtitle = kiriStr("contribute_bug_sub", R.string.contribute_bug_sub),
+                    onClick = {
+                        onOpenUrlInBrowser("https://github.com/JHayDEr21/Frost-Browser/issues/new?labels=bug")
+                    }
+                )
+                SegmentedChoiceCard(
+                    shape = bottomSegmentShape(),
+                    title = kiriStr("contribute_code_title", R.string.contribute_code_title),
+                    subtitle = kiriStr("contribute_code_sub", R.string.contribute_code_sub)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Button(
+                            onClick = { onOpenUrlInBrowser("https://github.com/JHayDEr21/Frost-Browser/pulls") },
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text(kiriStr("contribute_open_prs", R.string.contribute_open_prs), maxLines = 1)
+                        }
+                        FilledTonalButton(
+                            onClick = { onOpenUrlInBrowser("https://github.com/JHayDEr21/Frost-Browser/tree/main/locales") },
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text(kiriStr("contribute_open_locales", R.string.contribute_open_locales), maxLines = 1)
+                        }
+                    }
+                }
             }
         }
     }

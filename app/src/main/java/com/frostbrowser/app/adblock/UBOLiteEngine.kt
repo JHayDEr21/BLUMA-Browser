@@ -3,6 +3,7 @@ package com.frostbrowser.app.adblock
 import android.content.Context
 import android.net.Uri
 import android.webkit.WebResourceResponse
+import com.frostbrowser.app.diagnostics.KiriLogger
 import com.frostbrowser.app.settings.UboFilterLevel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -273,10 +274,14 @@ object UBOLiteEngine {
                                 }
                             }
                         }
+                    } else {
+                        KiriLogger.log("UBOLite", "Filter feed $filename returned HTTP ${conn.responseCode}")
                     }
                 } finally {
                     conn.disconnect()
                 }
+            }.onFailure { err ->
+                KiriLogger.log("UBOLite", "Failed refreshing filter feed $filename", err)
             }
         }
 

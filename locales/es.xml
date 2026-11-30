@@ -99,6 +99,7 @@
     <string name="menu_history">Historial</string>
     <string name="menu_bookmarks">Marcadores</string>
     <string name="menu_ubo_shield">uBO Lite</string>
+    <string name="menu_logs">Registros</string>
     <string name="menu_settings">Configuración</string>
     <string name="menu_copied_link">Enlace copiado</string>
     <string name="menu_added_home">Añadido al Inicio de Kiri</string>
@@ -203,6 +204,12 @@
     <string name="settings_web">Web y Accesibilidad</string>
     <string name="settings_web_sub">Modo oscuro algorítmico, zoom de texto, JavaScript y pop-ups</string>
     <string name="settings_web_crumb">Ajustes &gt; Web</string>
+    <string name="settings_advanced">Avanzado</string>
+    <string name="settings_advanced_sub">Modo desarrollador y registros de diagnóstico</string>
+    <string name="settings_advanced_crumb">Ajustes &gt; Avanzado</string>
+    <string name="settings_contribute">Contribuir</string>
+    <string name="settings_contribute_sub">Sugerir mejoras, reportar errores, traducciones y PRs</string>
+    <string name="settings_contribute_crumb">Ajustes &gt; Contribuir</string>
     <string name="settings_about">Acerca de Kiri</string>
     <string name="settings_about_sub">Versión, creador, GitHub y créditos de código abierto</string>
     <string name="settings_about_crumb">Ajustes &gt; Acerca de Kiri</string>
@@ -358,21 +365,39 @@
     <string name="web_block_popups_sub">Evita ventanas pop-up no deseadas</string>
 
     <string name="lang_title">Idiomas</string>
-    <string name="lang_subtitle">Inglés integrado o paquetes .xml OTA / manuales</string>
+    <string name="lang_subtitle">Inglés integrado o paquetes OTA desde GitHub</string>
     <string name="lang_builtin">Integrado</string>
-    <string name="lang_custom_imported">XML personalizado</string>
     <string name="lang_apply">Aplicar</string>
     <string name="lang_download">Descargar</string>
     <string name="lang_downloading">Descargando…</string>
     <string name="lang_applied">Aplicado ✓</string>
     <string name="lang_delete">Borrar caché</string>
-    <string name="lang_import_xml">Importar archivo .xml</string>
     <string name="lang_error_download">Error al descargar. Verifica tu conexión.</string>
-    <string name="lang_import_error">Archivo .xml de traducción inválido.</string>
     <string name="lang_apply_success">¡Idioma aplicado!</string>
 
+    <string name="dev_mode_title">Modo desarrollador</string>
+    <string name="dev_mode_sub">Captura excepciones, errores de WebView y red</string>
+    <string name="logs_title">Logs y Reportes de Fallos</string>
+    <string name="logs_sub">Ver diagnóstico, copiar o reportar en GitHub</string>
+    <string name="logs_crumb">Ajustes &gt; Avanzado &gt; Logs</string>
+    <string name="logs_empty">Aún no hay registros de diagnóstico.</string>
+    <string name="logs_copy">Copiar Logs</string>
+    <string name="logs_copied">Logs copiados al portapapeles</string>
+    <string name="logs_clear">Limpiar Logs</string>
+    <string name="logs_cleared">Registros de diagnóstico limpiados</string>
+    <string name="logs_report_github">Reportar en GitHub</string>
+
+    <string name="contribute_feature_title">Sugerir una Función / Mejora</string>
+    <string name="contribute_feature_sub">Abre una solicitud de mejora en GitHub Issues</string>
+    <string name="contribute_bug_title">Reportar un Error</string>
+    <string name="contribute_bug_sub">Ayúdanos a corregir fallos abriendo un reporte</string>
+    <string name="contribute_code_title">Contribuir Traducciones o Código</string>
+    <string name="contribute_code_sub">Envía Pull Requests o nuevos idiomas .xml en locales/</string>
+    <string name="contribute_open_prs">Pull Requests</string>
+    <string name="contribute_open_locales">Carpeta locales/</string>
+
     <string name="about_title">Acerca de Kiri</string>
-    <string name="about_version">Kiri v1.2.0</string>
+    <string name="about_version">Kiri v1.3.0</string>
     <string name="about_slogan">Navega sin peso.</string>
     <string name="about_creator">Creado por Jhayder · @JHayDEr21</string>
     <string name="about_github_profile">Perfil de GitHub</string>
@@ -402,8 +427,12 @@
     <string name="onboarding_p3_engine">Motor de búsqueda predeterminado</string>
     <string name="onboarding_p3_adblock">Escudo uBlock Lite</string>
     <string name="onboarding_p3_https">Modo solo HTTPS</string>
-    <string name="onboarding_p4_title">Listo para navegar</string>
+    <string name="onboarding_p4_title">Listo y Contribuir</string>
     <string name="onboarding_p4_subtitle">Todo configurado. Disfruta navegar sin peso.</string>
+    <string name="onboarding_contribute_title">Ayuda a mejorar Kiri</string>
+    <string name="onboarding_contribute_sub">Código abierto en GitHub — reporta fallos o envía traducciones.</string>
+    <string name="onboarding_contribute_issues">Issues</string>
+    <string name="onboarding_contribute_prs">Pull Requests</string>
 
     <string name="ok">Aceptar</string>
     <string name="cancel">Cancelar</string>

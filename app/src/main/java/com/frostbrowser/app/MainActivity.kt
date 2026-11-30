@@ -40,6 +40,7 @@ import com.frostbrowser.app.browser.PendingDownload
 import com.frostbrowser.app.browser.TabManager
 import com.frostbrowser.app.browser.TextSelectionInfo
 import com.frostbrowser.app.browser.WebPermissionPrompt
+import com.frostbrowser.app.diagnostics.KiriLogger
 import com.frostbrowser.app.i18n.LocalLocaleManager
 import com.frostbrowser.app.i18n.LocaleManager
 import com.frostbrowser.app.settings.BrowserSettingsStore
@@ -114,6 +115,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
 
         settingsStore = BrowserSettingsStore(this)
+        KiriLogger.init(this, settingsStore.developerMode)
         dataStore = BrowserDataStore(this)
         localeManager = LocaleManager(this)
         tabManager = TabManager(
@@ -213,6 +215,12 @@ class MainActivity : ComponentActivity() {
                                 getSharedPreferences("kiri_onboarding", MODE_PRIVATE)
                                     .edit().putBoolean("completed", true).apply()
                                 onboardingDone.value = true
+                            },
+                            onOpenUrl = { url ->
+                                getSharedPreferences("kiri_onboarding", MODE_PRIVATE)
+                                    .edit().putBoolean("completed", true).apply()
+                                onboardingDone.value = true
+                                tabManager.openNewTab(url, select = true)
                             }
                         )
                     } else {
@@ -343,7 +351,7 @@ class MainActivity : ComponentActivity() {
             if (isScrolledCompact) isScrolledCompact = false
             return
         }
-        if (scrollY <= 12) {
+        if (scrollY <= 4) {
             accumulatedScrollDy = 0
             isScrolledCompact = false
             return
@@ -352,10 +360,10 @@ class MainActivity : ComponentActivity() {
             accumulatedScrollDy = 0
         }
         accumulatedScrollDy += dy
-        if (accumulatedScrollDy > 28) {
+        if (accumulatedScrollDy > 10) {
             isScrolledCompact = true
             accumulatedScrollDy = 0
-        } else if (accumulatedScrollDy < -18) {
+        } else if (accumulatedScrollDy < -14) {
             isScrolledCompact = false
             accumulatedScrollDy = 0
         }

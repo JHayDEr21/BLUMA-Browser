@@ -16,6 +16,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.frostbrowser.app.R
+import com.frostbrowser.app.diagnostics.KiriLogger
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -296,6 +297,10 @@ class BrowserSettingsStore(context: Context) {
 
     // Tab Switcher
     var tabSwitcherLayout by mutableStateOf(readEnum(KEY_TAB_LAYOUT, TabSwitcherLayout.GRID))
+        private set
+
+    // Advanced / Diagnostics
+    var developerMode by mutableStateOf(prefs.getBoolean(KEY_DEV_MODE, false))
         private set
 
     fun updateThemeMode(value: AppThemeMode) {
@@ -760,6 +765,12 @@ class BrowserSettingsStore(context: Context) {
         prefs.edit().putString(KEY_TAB_LAYOUT, value.name).apply()
     }
 
+    fun updateDeveloperMode(value: Boolean) {
+        developerMode = value
+        prefs.edit().putBoolean(KEY_DEV_MODE, value).apply()
+        KiriLogger.setDeveloperMode(value)
+    }
+
     fun saveOpenTabsSession(urls: List<String>, activeIndex: Int) {
         if (!restoreTabsOnStartup) {
             prefs.edit().remove(KEY_SAVED_SESSION).apply()
@@ -856,6 +867,7 @@ class BrowserSettingsStore(context: Context) {
             put(KEY_READER_THEME, readerTheme.name)
             put(KEY_READER_FONT_SIZE, readerFontSizeSp.toDouble())
             put(KEY_TAB_LAYOUT, tabSwitcherLayout.name)
+            put(KEY_DEV_MODE, developerMode)
             put(KEY_SHORTCUTS, shortcutsToJsonArray())
             put(KEY_PLAYGROUND_ITEMS, playgroundToJsonArray())
         }
@@ -946,6 +958,7 @@ class BrowserSettingsStore(context: Context) {
         obj.optString(KEY_TAB_LAYOUT).takeIf { it.isNotBlank() }?.let {
             runCatching { updateTabSwitcherLayout(TabSwitcherLayout.valueOf(it)) }
         }
+        if (obj.has(KEY_DEV_MODE)) updateDeveloperMode(obj.optBoolean(KEY_DEV_MODE, false))
         obj.optJSONArray(KEY_SHORTCUTS)?.let { arr ->
             prefs.edit().putString(KEY_SHORTCUTS, arr.toString()).apply()
             shortcuts.clear()
@@ -1162,5 +1175,6 @@ class BrowserSettingsStore(context: Context) {
         private const val KEY_READER_THEME = "reader_theme"
         private const val KEY_READER_FONT_SIZE = "reader_font_size"
         private const val KEY_TAB_LAYOUT = "tab_layout"
+        private const val KEY_DEV_MODE = "developer_mode"
     }
 }

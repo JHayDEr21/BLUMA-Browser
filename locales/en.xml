@@ -104,6 +104,7 @@
     <string name="menu_history">History</string>
     <string name="menu_bookmarks">Bookmarks</string>
     <string name="menu_ubo_shield">uBO Lite</string>
+    <string name="menu_logs">Logs</string>
     <string name="menu_settings">Settings</string>
     <string name="menu_copied_link">Link copied</string>
     <string name="menu_added_home">Added to Kiri Home</string>
@@ -213,6 +214,12 @@
     <string name="settings_web">Web &amp; Accessibility</string>
     <string name="settings_web_sub">Algorithmic dark mode, text zoom, JavaScript &amp; pop-ups</string>
     <string name="settings_web_crumb">Settings &gt; Web</string>
+    <string name="settings_advanced">Advanced</string>
+    <string name="settings_advanced_sub">Developer mode and diagnostic crash logs</string>
+    <string name="settings_advanced_crumb">Settings &gt; Advanced</string>
+    <string name="settings_contribute">Contribute</string>
+    <string name="settings_contribute_sub">Suggest features, report bugs, translations &amp; PRs</string>
+    <string name="settings_contribute_crumb">Settings &gt; Contribute</string>
     <string name="settings_about">About Kiri</string>
     <string name="settings_about_sub">Version, creator, GitHub &amp; open-source credits</string>
     <string name="settings_about_crumb">Settings &gt; About</string>
@@ -376,22 +383,42 @@
 
     <!-- Languages Manager -->
     <string name="lang_title">Languages</string>
-    <string name="lang_subtitle">Built-in English or OTA / custom .xml packs</string>
+    <string name="lang_subtitle">Built-in English or OTA packs from GitHub</string>
     <string name="lang_builtin">Built-in</string>
-    <string name="lang_custom_imported">Custom XML</string>
     <string name="lang_apply">Apply</string>
     <string name="lang_download">Download</string>
     <string name="lang_downloading">Downloading…</string>
     <string name="lang_applied">Applied ✓</string>
     <string name="lang_delete">Delete cache</string>
-    <string name="lang_import_xml">Import .xml file</string>
     <string name="lang_error_download">Download failed. Check your connection.</string>
-    <string name="lang_import_error">Invalid .xml translation file.</string>
     <string name="lang_apply_success">Language applied!</string>
+
+    <!-- Developer Mode & Logs -->
+    <string name="dev_mode_title">Developer Mode</string>
+    <string name="dev_mode_sub">Capture crash stacktraces, WebView and network errors</string>
+    <string name="logs_title">Logs &amp; Crash Reports</string>
+    <string name="logs_sub">View diagnostics, copy or report on GitHub</string>
+    <string name="logs_crumb">Settings &gt; Advanced &gt; Logs</string>
+    <string name="logs_empty">No diagnostic logs recorded yet.</string>
+    <string name="logs_copy">Copy Logs</string>
+    <string name="logs_copied">Logs copied to clipboard</string>
+    <string name="logs_clear">Clear Logs</string>
+    <string name="logs_cleared">Diagnostic logs cleared</string>
+    <string name="logs_report_github">Report on GitHub</string>
+
+    <!-- Contribute -->
+    <string name="contribute_feature_title">Suggest a Feature / Improvement</string>
+    <string name="contribute_feature_sub">Open a feature request on GitHub Issues</string>
+    <string name="contribute_bug_title">Report a Bug</string>
+    <string name="contribute_bug_sub">Help us fix issues by opening a bug report</string>
+    <string name="contribute_code_title">Contribute Translations or Code</string>
+    <string name="contribute_code_sub">Submit Pull Requests or new XML packs in locales/</string>
+    <string name="contribute_open_prs">Pull Requests</string>
+    <string name="contribute_open_locales">locales/ folder</string>
 
     <!-- About Kiri -->
     <string name="about_title">About Kiri</string>
-    <string name="about_version">Kiri v1.2.0</string>
+    <string name="about_version">Kiri v1.3.0</string>
     <string name="about_slogan">Weightless browsing.</string>
     <string name="about_creator">Created by Jhayder · @JHayDEr21</string>
     <string name="about_github_profile">GitHub Profile</string>
@@ -422,8 +449,12 @@
     <string name="onboarding_p3_engine">Default search engine</string>
     <string name="onboarding_p3_adblock">uBlock Lite Shield</string>
     <string name="onboarding_p3_https">HTTPS-Only mode</string>
-    <string name="onboarding_p4_title">Ready to Browse</string>
+    <string name="onboarding_p4_title">Ready &amp; Contribute</string>
     <string name="onboarding_p4_subtitle">Everything is configured. Enjoy weightless browsing.</string>
+    <string name="onboarding_contribute_title">Help shape Kiri</string>
+    <string name="onboarding_contribute_sub">Open source on GitHub — report issues or send translations.</string>
+    <string name="onboarding_contribute_issues">Issues</string>
+    <string name="onboarding_contribute_prs">Pull Requests</string>
 
     <!-- Generic -->
     <string name="ok">OK</string>

@@ -100,6 +100,8 @@ fun FrostedPopupMenu(
     onOpenHistory: () -> Unit,
     onOpenBookmarks: () -> Unit,
     onToggleAdBlocker: () -> Unit,
+    developerMode: Boolean = false,
+    onOpenLogs: () -> Unit = {},
     onOpenSettings: () -> Unit
 ) {
     val surfaceHigh = MaterialTheme.colorScheme.surfaceContainerHigh
@@ -317,6 +319,13 @@ fun FrostedPopupMenu(
                             modifier = Modifier.weight(1f),
                             onClick = onToggleAdBlocker
                         )
+                    }
+
+                    if (developerMode) {
+                        FrostedMenuActionRow(FrostedIcons.Code, kiriStr("menu_logs", R.string.menu_logs)) {
+                            onDismiss()
+                            onOpenLogs()
+                        }
                     }
 
                     Spacer(modifier = Modifier.height(2.dp))
