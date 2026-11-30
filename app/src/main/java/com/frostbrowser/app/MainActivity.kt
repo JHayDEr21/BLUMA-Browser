@@ -32,8 +32,10 @@ import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
 import com.frostbrowser.app.browser.BrowserTab
 import com.frostbrowser.app.browser.GeolocationPrompt
+import com.frostbrowser.app.browser.LongPressContextTarget
 import com.frostbrowser.app.browser.PendingDownload
 import com.frostbrowser.app.browser.TabManager
+import com.frostbrowser.app.browser.TextSelectionInfo
 import com.frostbrowser.app.browser.WebPermissionPrompt
 import com.frostbrowser.app.settings.BrowserSettingsStore
 import com.frostbrowser.app.settings.ToolbarBehavior
@@ -55,6 +57,8 @@ class MainActivity : ComponentActivity() {
 
     private var activeWebPermissionPrompt by mutableStateOf<WebPermissionPrompt?>(null)
     private var activeGeolocationPrompt by mutableStateOf<GeolocationPrompt?>(null)
+    private var activeSelectionInfo by mutableStateOf<TextSelectionInfo?>(null)
+    private var activeLongPressTarget by mutableStateOf<LongPressContextTarget?>(null)
     private var pendingAndroidPermissionAction: ((Boolean) -> Unit)? = null
 
     private val pullAnim = Animatable(0f, Float.VectorConverter)
@@ -122,6 +126,18 @@ class MainActivity : ComponentActivity() {
             },
             onGeolocationPermissionRequest = { prompt ->
                 activeGeolocationPrompt = prompt
+            },
+            onSelectionChanged = { tab, active ->
+                if (!active) {
+                    activeSelectionInfo = null
+                } else {
+                    tabManager.querySelectionInfo(tab) { info ->
+                        activeSelectionInfo = info
+                    }
+                }
+            },
+            onLongPressContext = { target ->
+                activeLongPressTarget = target
             }
         )
 
@@ -176,6 +192,10 @@ class MainActivity : ComponentActivity() {
                     isPullRefreshing = isPullRefreshing,
                     webPermissionPrompt = activeWebPermissionPrompt,
                     geolocationPrompt = activeGeolocationPrompt,
+                    selectionInfo = activeSelectionInfo,
+                    longPressTarget = activeLongPressTarget,
+                    onDismissSelection = { activeSelectionInfo = null },
+                    onDismissLongPress = { activeLongPressTarget = null },
                     onResolveWebPermission = { allow ->
                         val prompt = activeWebPermissionPrompt
                         activeWebPermissionPrompt = null

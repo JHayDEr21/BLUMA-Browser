@@ -1,5 +1,6 @@
 package com.frostbrowser.app.ui.components
 
+import android.graphics.Bitmap
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -12,6 +13,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -62,6 +64,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -71,12 +74,15 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.frostbrowser.app.browser.FaviconLoader
 import com.frostbrowser.app.settings.AppThemeMode
 import com.frostbrowser.app.settings.BrowserSettingsStore
 import com.frostbrowser.app.settings.HomeBackgroundStyle
@@ -101,8 +107,9 @@ enum class SettingsRoute(val title: String, val breadcrumb: String) {
     NAVIGATION("Barra de Navegación y Gestos", "Ajustes > Barra de Navegación"),
     HOME("Página de Inicio (Patio de Juegos)", "Ajustes > Página de Inicio"),
     SEARCH("Búsqueda y Motor Web", "Ajustes > Búsqueda"),
-    PRIVACY("Privacidad y Escudos", "Ajustes > Privacidad"),
-    WEB("Web y Accesibilidad", "Ajustes > Web y Accesibilidad")
+    PRIVACY("Privacidad, Escudos y Backup", "Ajustes > Privacidad"),
+    WEB("Web y Accesibilidad", "Ajustes > Web y Accesibilidad"),
+    ABOUT("Acerca de Kiri", "Ajustes > Acerca de Kiri")
 }
 
 private data class SettingsSearchEntry(
@@ -112,7 +119,7 @@ private data class SettingsSearchEntry(
 )
 
 /**
- * Pantalla jerárquica de Configuración de Kiri con difuminado superior progresivo Haze en todas sus vistas.
+ * Pantalla jerárquica de Configuración de Kiri con backup JSON y sección Acerca de Kiri.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -121,6 +128,7 @@ fun SettingsScreen(
     onSettingsApplied: () -> Unit,
     onClearBrowsingData: () -> Unit,
     onOpenPlaygroundEdit: () -> Unit,
+    onOpenUrlInBrowser: (String) -> Unit,
     onBack: () -> Unit
 ) {
     var currentRoute by remember { mutableStateOf(SettingsRoute.HUB) }
@@ -176,10 +184,10 @@ fun SettingsScreen(
                 SettingsRoute.SEARCH -> SearchSettingsPage(topBarContentOffset, settings)
                 SettingsRoute.PRIVACY -> PrivacySettingsPage(topBarContentOffset, settings, onSettingsApplied, onClearBrowsingData)
                 SettingsRoute.WEB -> WebAccessibilitySettingsPage(topBarContentOffset, settings, onSettingsApplied)
+                SettingsRoute.ABOUT -> AboutKiriPage(topBarContentOffset, onOpenUrlInBrowser)
             }
         }
 
-        // Barra superior con desenfoque progresivo Haze en tiempo real (HazeProgressive.verticalGradient)
         val surfaceColor = MaterialTheme.colorScheme.surface
         Box(
             modifier = Modifier
@@ -210,7 +218,7 @@ fun SettingsScreen(
                         Column {
                             Text("Configuración", fontWeight = FontWeight.Bold)
                             Text(
-                                "Kiri · Navega sin peso",
+                                "Kiri v1.0.0 · Navega sin peso",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.primary
                             )
@@ -260,16 +268,17 @@ private fun SettingsHubContent(
             SettingsSearchEntry("Tema y colores dinámicos Material You", "tema claro oscuro sistema material you", SettingsRoute.APPEARANCE),
             SettingsSearchEntry("Desenfoque y opacidad Frosted Glass", "blur cristal radio opacidad haze", SettingsRoute.APPEARANCE),
             SettingsSearchEntry("Fuente personalizada (.ttf / .otf)", "fuente tipografia ttf otf letra", SettingsRoute.APPEARANCE),
-            SettingsSearchEntry("Estilo de barra (Clásica o Píldora)", "barra pildora clasica chrome mini isla notch", SettingsRoute.NAVIGATION),
-            SettingsSearchEntry("Posición superior o inferior y blur camaleónico", "superior inferior notch camaleon status bar", SettingsRoute.NAVIGATION),
-            SettingsSearchEntry("Deslizar para recargar y gestos táctiles", "pull to refresh gestos deslizar pestañas", SettingsRoute.NAVIGATION),
+            SettingsSearchEntry("Estilo de barra (Clásica o Píldora)", "barra pildora clasica chrome blur", SettingsRoute.NAVIGATION),
+            SettingsSearchEntry("Posición superior o inferior y blur camaleónico", "superior inferior camaleon status bar", SettingsRoute.NAVIGATION),
+            SettingsSearchEntry("Deslizar para recargar y gestos táctiles", "pull to refresh gestos deslizar pestañas borde", SettingsRoute.NAVIGATION),
             SettingsSearchEntry("Fondo de pantalla, Patio de Juegos y posición de accesos", "fondo galeria playground reloj stickers posicion", SettingsRoute.HOME),
             SettingsSearchEntry("Modo Acceso Directo (carrusel con bordes difuminados y favicons HD)", "acceso directo favicons carrusel cuadricula", SettingsRoute.HOME),
             SettingsSearchEntry("Motor de búsqueda predeterminado", "duckduckgo google brave startpage ecosia", SettingsRoute.SEARCH),
-            SettingsSearchEntry("Escudo AdBlock y Solo HTTPS", "anuncios rastreadores https cookies dnt", SettingsRoute.PRIVACY),
-            SettingsSearchEntry("Borrar datos de navegación", "borrar cache cookies historial salir", SettingsRoute.PRIVACY),
+            SettingsSearchEntry("Escudo AdBlock, Sin Imágenes y Solo HTTPS", "anuncios rastreadores sin imagenes ahorro datos https cookies", SettingsRoute.PRIVACY),
+            SettingsSearchEntry("Exportar e importar ajustes (.json) y borrar datos", "backup exportar importar json borrar cache cookies", SettingsRoute.PRIVACY),
             SettingsSearchEntry("Modo oscuro en páginas web", "oscuro web webkit darkening", SettingsRoute.WEB),
-            SettingsSearchEntry("Tamaño de texto web, JavaScript y pop-ups", "zoom texto fuente javascript ventanas emergentes", SettingsRoute.WEB)
+            SettingsSearchEntry("Tamaño de texto web, JavaScript y pop-ups", "zoom texto fuente javascript ventanas emergentes", SettingsRoute.WEB),
+            SettingsSearchEntry("Acerca de Kiri, Jhayder y GitHub", "acerca creditos jhayder github licencia version", SettingsRoute.ABOUT)
         )
     }
 
@@ -360,7 +369,7 @@ private fun SettingsHubContent(
                     CategoryNavRow(
                         shape = topSegmentShape(),
                         icon = FrostedIcons.NavBar,
-                        title = "Mini-Isla y Barra Dual",
+                        title = "Barra Dual y Gestos",
                         subtitle = SettingsRoute.NAVIGATION.breadcrumb,
                         onClick = { onNavigate(SettingsRoute.NAVIGATION) }
                     )
@@ -394,7 +403,7 @@ private fun SettingsHubContent(
                         shape = middleSegmentShape(),
                         icon = FrostedIcons.NavBar,
                         title = "Barra de Navegación y Gestos",
-                        subtitle = "Clásica o Píldora, Superior/Notch, Blur camaleónico y gestos",
+                        subtitle = "Clásica con blur o Píldora, Superior/Inferior y gestos",
                         onClick = { onNavigate(SettingsRoute.NAVIGATION) }
                     )
                     CategoryNavRow(
@@ -414,16 +423,23 @@ private fun SettingsHubContent(
                     CategoryNavRow(
                         shape = middleSegmentShape(),
                         icon = FrostedIcons.Shield,
-                        title = "Privacidad y Escudos",
-                        subtitle = "Bloqueador AdBlock, Solo HTTPS, cookies y limpieza",
+                        title = "Privacidad, Escudos y Backup",
+                        subtitle = "AdBlock, Sin Imágenes, Solo HTTPS y respaldo .json",
                         onClick = { onNavigate(SettingsRoute.PRIVACY) }
                     )
                     CategoryNavRow(
-                        shape = bottomSegmentShape(),
+                        shape = middleSegmentShape(),
                         icon = FrostedIcons.Accessibility,
                         title = "Web y Accesibilidad",
                         subtitle = "Modo oscuro web, zoom de texto (75–150%), JS y pop-ups",
                         onClick = { onNavigate(SettingsRoute.WEB) }
+                    )
+                    CategoryNavRow(
+                        shape = bottomSegmentShape(),
+                        icon = FrostedIcons.Info,
+                        title = "Acerca de Kiri",
+                        subtitle = "Créditos, Jhayder (@JHayDEr21), GitHub y licencias",
+                        onClick = { onNavigate(SettingsRoute.ABOUT) }
                     )
                 }
             }
@@ -671,7 +687,7 @@ private fun NavigationSettingsPage(
                 SegmentedSwitchCard(
                     shape = bottomSegmentShape(),
                     title = "Deslizar en la barra para cambiar pestaña",
-                    subtitle = "Desliza horizontalmente (36.dp) sobre la barra o mini-píldora con respuesta háptica",
+                    subtitle = "Desliza horizontalmente (36.dp) sobre la barra o píldora con respuesta háptica",
                     checked = settings.swipeBarToSwitchTabs,
                     onCheckedChange = { settings.updateSwipeBarToSwitchTabs(it) }
                 )
@@ -969,7 +985,35 @@ private fun PrivacySettingsPage(
     onSettingsApplied: () -> Unit,
     onClearBrowsingData: () -> Unit
 ) {
+    val context = LocalContext.current
     var showClearConfirm by remember { mutableStateOf(false) }
+
+    val exportBackupLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/json")
+    ) { uri ->
+        if (uri != null) {
+            val ok = settings.exportBackupToUri(uri)
+            Toast.makeText(
+                context,
+                if (ok) "Ajustes exportados correctamente" else "Error al exportar respaldo",
+                Toast.LENGTH_SHORT
+            ).show()
+        }
+    }
+
+    val importBackupLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            val ok = settings.importBackupFromUri(uri)
+            if (ok) onSettingsApplied()
+            Toast.makeText(
+                context,
+                if (ok) "Respaldo importado y aplicado" else "Archivo JSON inválido",
+                Toast.LENGTH_SHORT
+            ).show()
+        }
+    }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize().navigationBarsPadding(),
@@ -977,13 +1021,23 @@ private fun PrivacySettingsPage(
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
-            SettingsSection(title = "Escudos y Privacidad") {
+            SettingsSection(title = "Escudos, Privacidad y Ahorro") {
                 SegmentedSwitchCard(
                     shape = topSegmentShape(),
                     title = "Bloqueador de anuncios y rastreadores",
                     subtitle = "Total bloqueados: ${settings.totalBlockedCount} peticiones",
                     checked = settings.adBlockerEnabled,
                     onCheckedChange = { settings.updateAdBlockerEnabled(it) }
+                )
+                SegmentedSwitchCard(
+                    shape = middleSegmentShape(),
+                    title = "Modo Sin Imágenes",
+                    subtitle = "Ahorra datos bloqueando carga de imágenes en sitios web",
+                    checked = settings.blockImagesMode,
+                    onCheckedChange = {
+                        settings.updateBlockImagesMode(it)
+                        onSettingsApplied()
+                    }
                 )
                 SegmentedSwitchCard(
                     shape = middleSegmentShape(),
@@ -1030,6 +1084,25 @@ private fun PrivacySettingsPage(
                     Column {
                         Text("Borrar datos de navegación", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.error)
                         Text("Elimina historial, caché, almacenamiento web y cookies ahora", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+        }
+
+        item {
+            SettingsSection(title = "Backup de Configuración (.json)") {
+                SegmentedChoiceCard(
+                    shape = RoundedCornerShape(24.dp),
+                    title = "Respaldar o restaurar ajustes",
+                    subtitle = "Guarda e importa cristal, barra, Patio de Juegos y accesos en formato JSON"
+                ) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Button(onClick = { exportBackupLauncher.launch("kiri-backup.json") }) {
+                            Text("Exportar .json")
+                        }
+                        FilledTonalButton(onClick = { importBackupLauncher.launch(arrayOf("application/json", "*/*")) }) {
+                            Text("Importar .json")
+                        }
                     }
                 }
             }
@@ -1112,6 +1185,113 @@ private fun WebAccessibilitySettingsPage(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun AboutKiriPage(
+    topContentOffset: Dp,
+    onOpenUrlInBrowser: (String) -> Unit
+) {
+    val context = LocalContext.current
+    val avatarBitmap by produceState<Bitmap?>(initialValue = null) {
+        value = FaviconLoader.loadGithubAvatar(context, "JHayDEr21")
+    }
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize().navigationBarsPadding(),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = topContentOffset + 6.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        item {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(28.dp))
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.78f))
+                    .padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(84.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.primaryContainer)
+                        .border(1.5.dp, MaterialTheme.colorScheme.primary, CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    val bmp = avatarBitmap
+                    if (bmp != null && !bmp.isRecycled) {
+                        Image(
+                            bitmap = bmp.asImageBitmap(),
+                            contentDescription = "Avatar JHayDEr21",
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    } else {
+                        Text(
+                            text = "J",
+                            style = MaterialTheme.typography.headlineMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.height(14.dp))
+                Text(
+                    text = "Kiri v1.0.0",
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = "Navega sin peso",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = "Creado por Jhayder (@JHayDEr21)",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(modifier = Modifier.height(16.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Button(onClick = { onOpenUrlInBrowser("https://github.com/JHayDEr21") }) {
+                        Text("Perfil GitHub")
+                    }
+                    FilledTonalButton(onClick = { onOpenUrlInBrowser("https://github.com/JHayDEr21/Frost-Browser") }) {
+                        Text("Repositorio")
+                    }
+                }
+            }
+        }
+
+        item {
+            SettingsSection(title = "Tecnologías Open-Source") {
+                CreditRow(topSegmentShape(), "Jetpack Compose + Material 3 Expressive", "Google AndroidX")
+                CreditRow(middleSegmentShape(), "Haze (Frosted Glass & Progressive Blur)", "Chris Banes (dev.chrisbanes.haze)")
+                CreditRow(middleSegmentShape(), "AndroidX WebKit", "Oscurecimiento algorítmico WebView")
+                CreditRow(bottomSegmentShape(), "Android System WebView", "Motor web nativo del sistema")
+            }
+        }
+    }
+}
+
+@Composable
+private fun CreditRow(
+    shape: Shape,
+    title: String,
+    subtitle: String
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.72f))
+            .padding(horizontal = 18.dp, vertical = 14.dp)
+    ) {
+        Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+        Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

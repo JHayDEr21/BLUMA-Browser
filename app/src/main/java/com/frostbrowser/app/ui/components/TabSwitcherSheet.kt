@@ -68,16 +68,18 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.frostbrowser.app.browser.BrowserTab
+import com.frostbrowser.app.browser.ClosedTabSnapshot
 import com.frostbrowser.app.browser.TabManager
 import com.frostbrowser.app.settings.TabSwitcherLayout
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.HazeStyle
 import dev.chrisbanes.haze.HazeTint
 import dev.chrisbanes.haze.hazeEffect
+import kotlinx.coroutines.delay
 
 /**
- * Gestor de pestañas Frosted Glass con desenfoque completo (24.dp), miniaturas ligeras,
- * selector Cuadrícula/Lista, pestañas privadas y cierre por deslizamiento.
+ * Gestor de pestañas Frosted Glass con fusión total en la barra de estado,
+ * miniaturas ligeras, cierre por deslizamiento y píldora Deshacer durante 4 segundos.
  */
 @Composable
 fun TabSwitcherSheet(
@@ -85,10 +87,13 @@ fun TabSwitcherSheet(
     hazeState: HazeState,
     tabs: List<BrowserTab>,
     activeTabId: String?,
+    lastClosedTab: ClosedTabSnapshot?,
     layout: TabSwitcherLayout,
     onToggleLayout: () -> Unit,
     onSelectTab: (String) -> Unit,
     onCloseTab: (String) -> Unit,
+    onUndoCloseTab: () -> Unit,
+    onDismissUndo: () -> Unit,
     onCloseAllTabs: () -> Unit,
     onNewTab: () -> Unit,
     onNewPrivateTab: () -> Unit,
@@ -102,6 +107,13 @@ fun TabSwitcherSheet(
             tint = HazeTint(glassColor),
             blurRadius = 24.dp
         )
+    }
+
+    LaunchedEffect(lastClosedTab) {
+        if (lastClosedTab != null) {
+            delay(4000L)
+            onDismissUndo()
+        }
     }
 
     AnimatedVisibility(
@@ -126,11 +138,11 @@ fun TabSwitcherSheet(
             scaleOut(targetScale = 0.95f)
     ) {
         CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
+            // Fondo y desenfoque extendido de borde a borde hasta la barra de notificaciones
             Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .hazeEffect(state = hazeState, style = backdropStyle)
-                    .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.40f))
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
@@ -140,12 +152,15 @@ fun TabSwitcherSheet(
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
-                        .statusBarsPadding()
                         .navigationBarsPadding()
-                        .padding(horizontal = 16.dp, vertical = 12.dp)
+                        .padding(horizontal = 16.dp)
                 ) {
+                    // Solo el encabezado aplica statusBarsPadding() para fusión limpia sin franja superior
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .statusBarsPadding()
+                            .padding(top = 10.dp, bottom = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
@@ -195,12 +210,10 @@ fun TabSwitcherSheet(
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(12.dp))
-
                     if (layout == TabSwitcherLayout.GRID) {
                         LazyVerticalGrid(
                             columns = GridCells.Adaptive(minSize = 156.dp),
-                            contentPadding = PaddingValues(bottom = 90.dp),
+                            contentPadding = PaddingValues(bottom = 148.dp),
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp),
                             modifier = Modifier.weight(1f)
@@ -220,7 +233,7 @@ fun TabSwitcherSheet(
                         }
                     } else {
                         LazyColumn(
-                            contentPadding = PaddingValues(bottom = 90.dp),
+                            contentPadding = PaddingValues(bottom = 148.dp),
                             verticalArrangement = Arrangement.spacedBy(10.dp),
                             modifier = Modifier.weight(1f)
                         ) {
@@ -240,7 +253,48 @@ fun TabSwitcherSheet(
                     }
                 }
 
-                // Botones flotantes inferiores para Nueva pestaña y Privada
+                // Píldora Frosted "Deshacer" durante 4 segundos tras cerrar una pestaña
+                AnimatedVisibility(
+                    visible = lastClosedTab != null,
+                    enter = fadeIn() + slideInVertically(initialOffsetY = { it / 2 }),
+                    exit = fadeOut() + slideOutVertically(targetOffsetY = { it / 2 }),
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .navigationBarsPadding()
+                        .padding(bottom = 80.dp, start = 20.dp, end = 20.dp)
+                ) {
+                    val closed = lastClosedTab
+                    Row(
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .hazeEffect(state = hazeState, style = backdropStyle)
+                            .border(
+                                width = 0.5.dp,
+                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f),
+                                shape = CircleShape
+                            )
+                            .padding(start = 16.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Cerrada: ${closed?.title ?: "pestaña"}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        TextButton(onClick = onUndoCloseTab) {
+                            Text(
+                                text = "Deshacer",
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    }
+                }
+
                 Row(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
@@ -352,7 +406,6 @@ private fun TabGridCard(
             )
             .clickable(onClick = onSelect)
     ) {
-        // Encabezado de tarjeta
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -390,7 +443,6 @@ private fun TabGridCard(
             }
         }
 
-        // Vista previa ligera o placeholder Frost Home
         Box(
             modifier = Modifier
                 .weight(1f)
@@ -441,7 +493,7 @@ private fun TabGridCard(
 
         val host = remember(tab.url) {
             if (tab.url == TabManager.FROST_HOME_URL) {
-                "frost://home"
+                "kiri://home"
             } else {
                 runCatching { Uri.parse(tab.url).host ?: tab.url }.getOrDefault(tab.url)
             }

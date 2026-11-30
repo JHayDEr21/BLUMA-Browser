@@ -25,8 +25,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.HorizontalDivider
@@ -54,7 +56,7 @@ import dev.chrisbanes.haze.HazeTint
 import dev.chrisbanes.haze.hazeEffect
 
 /**
- * Menú pop-up flotante con efecto Frosted Glass adaptado a barra superior o inferior.
+ * Menú pop-up flotante con efecto Frosted Glass, Modo Lectura y Sin Imágenes.
  */
 @Composable
 fun FrostedPopupMenu(
@@ -65,13 +67,16 @@ fun FrostedPopupMenu(
     navBarPosition: NavBarPosition,
     adBlockerEnabled: Boolean,
     blockedAdsCount: Int,
+    blockImagesMode: Boolean,
     desktopMode: Boolean,
     canFindInPage: Boolean,
     onDismiss: () -> Unit,
     onNewTab: () -> Unit,
     onNewPrivateTab: () -> Unit,
     onToggleAdBlocker: () -> Unit,
+    onToggleBlockImages: () -> Unit,
     onToggleDesktopMode: () -> Unit,
+    onReaderMode: () -> Unit,
     onFindInPage: () -> Unit,
     onShareUrl: () -> Unit,
     onCopyUrl: () -> Unit,
@@ -129,7 +134,7 @@ fun FrostedPopupMenu(
             CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
                 Column(
                     modifier = anchorModifier
-                        .widthIn(min = 264.dp, max = 304.dp)
+                        .widthIn(min = 268.dp, max = 308.dp)
                         .clip(RoundedCornerShape(26.dp))
                         .hazeEffect(state = hazeState, style = glassStyle)
                         .border(
@@ -142,6 +147,7 @@ fun FrostedPopupMenu(
                             indication = null,
                             onClick = {}
                         )
+                        .verticalScroll(rememberScrollState())
                         .padding(10.dp),
                     verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
@@ -170,13 +176,17 @@ fun FrostedPopupMenu(
                     FrostedMenuSwitchRow(
                         icon = FrostedIcons.Shield,
                         title = "Escudo AdBlock",
-                        subtitle = if (adBlockerEnabled) {
-                            "$blockedAdsCount bloqueados en esta pestaña"
-                        } else {
-                            "Desactivado"
-                        },
+                        subtitle = if (adBlockerEnabled) "$blockedAdsCount bloqueados" else "Desactivado",
                         checked = adBlockerEnabled,
                         onToggle = onToggleAdBlocker
+                    )
+
+                    FrostedMenuSwitchRow(
+                        icon = FrostedIcons.ImageOff,
+                        title = "Sin Imágenes",
+                        subtitle = "Ahorro de datos y carga rápida",
+                        checked = blockImagesMode,
+                        onToggle = onToggleBlockImages
                     )
 
                     FrostedMenuSwitchRow(
@@ -196,6 +206,14 @@ fun FrostedPopupMenu(
                     )
 
                     if (canFindInPage) {
+                        FrostedMenuActionRow(
+                            icon = FrostedIcons.Book,
+                            title = "Modo Lectura",
+                            onClick = {
+                                onDismiss()
+                                onReaderMode()
+                            }
+                        )
                         FrostedMenuActionRow(
                             icon = FrostedIcons.FindInPage,
                             title = "Buscar en la página",

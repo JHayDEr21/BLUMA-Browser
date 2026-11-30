@@ -1,12 +1,49 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+    <!-- Zona segura: 21..87 (66dp centrados en 108dp) -->
+    <!-- Orbe luminoso suave de cristal -->
+    <path android:pathData="M54,44m-15,0a15,15 0,1 1,30 0a15,15 0,1 1,-30 0">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="66"
+                android:endY="58"
+                android:startX="42"
+                android:startY="30"
+                android:type="linear">
+                <item
+                    android:color="#E0F2FE"
+                    android:offset="0.0" />
+                <item
+                    android:color="#7DD3FC"
+                    android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Capa posterior de bruma translúcida -->
     <path
-        android:fillColor="#AEE6FF"
-        android:pathData="M54,24 L61,44 L82,38 L66,54 L82,70 L61,64 L54,84 L47,64 L26,70 L42,54 L26,38 L47,44 Z" />
+        android:fillAlpha="0.55"
+        android:fillColor="#93C5FD"
+        android:pathData="M29,57 C29,52.58 32.58,49 37,49 L67,49 C72.52,49 77,53.48 77,59 C77,64.52 72.52,69 67,69 L37,69 C32.58,69 29,65.42 29,61 Z" />
+
+    <!-- Capa media de niebla cristalina -->
+    <path
+        android:fillAlpha="0.82"
+        android:fillColor="#BAE6FD"
+        android:pathData="M25,62 C25,58.13 28.13,55 32,55 L74,55 C78.42,55 82,58.58 82,63 C82,67.42 78.42,71 74,71 L32,71 C28.13,71 25,67.87 25,64 Z" />
+
+    <!-- Franja frontal luminosa de ligereza (Kiri) -->
     <path
         android:fillColor="#FFFFFF"
-        android:pathData="M54,44 A10,10 0 1,1 53.99,44 Z" />
+        android:pathData="M31,66.5 C31,64.01 33.01,62 35.5,62 L72.5,62 C74.99,62 77,64.01 77,66.5 C77,68.99 74.99,71 72.5,71 L35.5,71 C33.01,71 31,68.99 31,66.5 Z" />
+
+    <!-- Trazo fino inferior tipo bruma flotante -->
+    <path
+        android:fillAlpha="0.72"
+        android:fillColor="#E0F2FE"
+        android:pathData="M40,75.5 C40,74.12 41.12,73 42.5,73 L65.5,73 C66.88,73 68,74.12 68,75.5 C68,76.88 66.88,78 65.5,78 L42.5,78 C41.12,78 40,76.88 40,75.5 Z" />
 </vector>

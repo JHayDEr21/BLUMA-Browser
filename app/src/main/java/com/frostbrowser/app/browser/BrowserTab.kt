@@ -3,9 +3,14 @@ package com.frostbrowser.app.browser
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.view.ActionMode
+import android.view.Menu
+import android.view.MenuInflater
 import android.view.MotionEvent
+import android.view.View
 import android.view.ViewConfiguration
 import android.webkit.WebView
+import android.widget.PopupMenu
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -17,13 +22,15 @@ import java.util.UUID
 import kotlin.math.abs
 
 /**
- * WebView ligero con observación de scroll vertical y Pull-to-Refresh coordinado solo cuando scrollY == 0.
+ * WebView ligero que observa scroll vertical, coordina Pull-to-Refresh en scrollY == 0
+ * y reemplaza la barra flotante blanca de selección de texto de Android por la de Kiri.
  */
 class ObservableWebView(context: Context) : WebView(context) {
     var onScrollDelta: ((dy: Int, scrollY: Int) -> Unit)? = null
     var pullToRefreshEnabled: Boolean = true
     var onPullProgress: ((fraction: Float) -> Unit)? = null
     var onPullRelease: ((triggered: Boolean) -> Unit)? = null
+    var onSelectionActionModeChange: ((active: Boolean) -> Unit)? = null
 
     private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop.toFloat()
     private val refreshThresholdPx = 190f * resources.displayMetrics.density / 2.5f
@@ -32,13 +39,61 @@ class ObservableWebView(context: Context) : WebView(context) {
     private var isCandidate = false
     private var isPullingDown = false
     private var lastPullPx = 0f
+    private var activeSilentActionMode: ActionMode? = null
+    private val dummyMenu: Menu by lazy { PopupMenu(context, this).menu }
+
+    override fun startActionMode(callback: ActionMode.Callback?): ActionMode? {
+        return startKiriSilentActionMode()
+    }
+
+    override fun startActionMode(callback: ActionMode.Callback?, type: Int): ActionMode? {
+        return startKiriSilentActionMode()
+    }
+
+    private fun startKiriSilentActionMode(): ActionMode {
+        val mode = object : ActionMode() {
+            override fun setTitle(title: CharSequence?) {}
+            override fun setTitle(resId: Int) {}
+            override fun setSubtitle(subtitle: CharSequence?) {}
+            override fun setSubtitle(resId: Int) {}
+            override fun setCustomView(view: View?) {}
+            override fun invalidate() {}
+            override fun finish() {
+                if (activeSilentActionMode === this) {
+                    activeSilentActionMode = null
+                    onSelectionActionModeChange?.invoke(false)
+                }
+            }
+            override fun getMenu(): Menu = dummyMenu
+            override fun getTitle(): CharSequence? = null
+            override fun getSubtitle(): CharSequence? = null
+            override fun getCustomView(): View? = null
+            override fun getMenuInflater(): MenuInflater = MenuInflater(context)
+        }
+        activeSilentActionMode = mode
+        onSelectionActionModeChange?.invoke(true)
+        return mode
+    }
+
+    fun clearSelectionAndActionMode() {
+        activeSilentActionMode?.finish()
+        activeSilentActionMode = null
+        evaluateJavascript("try{window.getSelection().removeAllRanges();}catch(e){}", null)
+        onSelectionActionModeChange?.invoke(false)
+    }
 
     override fun onScrollChanged(l: Int, t: Int, oldl: Int, oldt: Int) {
         super.onScrollChanged(l, t, oldl, oldt)
         onScrollDelta?.invoke(t - oldt, t)
+        if (activeSilentActionMode != null) {
+            onSelectionActionModeChange?.invoke(true)
+        }
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
+        if (event.actionMasked == MotionEvent.ACTION_UP && activeSilentActionMode != null) {
+            post { onSelectionActionModeChange?.invoke(true) }
+        }
         if (!pullToRefreshEnabled) {
             return super.onTouchEvent(event)
         }

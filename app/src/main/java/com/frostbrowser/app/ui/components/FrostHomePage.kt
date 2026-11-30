@@ -317,16 +317,19 @@ fun FrostHomePage(
                     .padding(top = topPaddingDp, start = 18.dp, end = 18.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
+                val homeFont = LocalCustomFontFamily.current
                 if (settings.homeShowGreeting) {
                     Text(
                         text = headerTime,
                         fontSize = 42.sp,
+                        fontFamily = homeFont,
                         fontWeight = FontWeight.Light,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
                         text = if (isPrivate) "Kiri Privado · Navega sin peso" else "$greeting · Kiri",
                         style = MaterialTheme.typography.titleMedium,
+                        fontFamily = homeFont,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Spacer(modifier = Modifier.height(18.dp))
@@ -358,6 +361,7 @@ fun FrostHomePage(
                         Text(
                             text = "Buscar en ${settings.searchEngine.label} o escribir URL",
                             style = MaterialTheme.typography.bodyMedium,
+                            fontFamily = homeFont,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -403,6 +407,7 @@ fun FrostHomePage(
                                     Text(
                                         text = shortcut.title,
                                         style = MaterialTheme.typography.labelMedium,
+                                        fontFamily = homeFont,
                                         color = MaterialTheme.colorScheme.onSurface,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
@@ -799,22 +804,23 @@ private fun AccesoDirectoCarousel(
 ) {
     val totalPages = shortcuts.size + 1
     val pagerState = rememberPagerState(pageCount = { totalPages })
+    val customFont = LocalCustomFontFamily.current
 
     HorizontalPager(
         state = pagerState,
-        contentPadding = PaddingValues(horizontal = 92.dp),
+        contentPadding = PaddingValues(horizontal = 92.dp, vertical = 20.dp),
         pageSpacing = 12.dp,
         modifier = Modifier
             .fillMaxWidth()
-            .height(178.dp)
+            .height(216.dp)
             .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
             .drawWithContent {
                 drawContent()
                 drawRect(
                     brush = Brush.horizontalGradient(
                         0f to Color.Transparent,
-                        0.10f to Color.Black,
-                        0.90f to Color.Black,
+                        0.12f to Color.Black,
+                        0.88f to Color.Black,
                         1f to Color.Transparent
                     ),
                     blendMode = BlendMode.DstIn
@@ -860,6 +866,7 @@ private fun AccesoDirectoCarousel(
                 Text(
                     text = shortcut.title,
                     style = MaterialTheme.typography.titleMedium,
+                    fontFamily = customFont,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
@@ -868,6 +875,7 @@ private fun AccesoDirectoCarousel(
                 Text(
                     text = FaviconLoader.extractHost(shortcut.url) ?: shortcut.url,
                     style = MaterialTheme.typography.labelSmall,
+                    fontFamily = customFont,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis

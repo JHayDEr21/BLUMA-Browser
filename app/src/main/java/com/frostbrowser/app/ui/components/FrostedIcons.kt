@@ -14,22 +14,12 @@ object FrostedIcons {
     val Shield: ImageVector by lazy {
         vector("Shield") {
             path(fill = SolidColor(Color.Black), pathFillType = PathFillType.NonZero) {
-                moveTo(12f, 2f)
-                lineTo(4f, 5f)
-                verticalLineTo(11.09f)
+                moveTo(12f, 2f); lineTo(4f, 5f); verticalLineTo(11.09f)
                 curveTo(4f, 16.14f, 7.41f, 20.85f, 12f, 22f)
                 curveTo(16.59f, 20.85f, 20f, 16.14f, 20f, 11.09f)
-                verticalLineTo(5f)
-                lineTo(12f, 2f)
-                close()
-                moveTo(10.9f, 15.54f)
-                lineTo(7.4f, 12.04f)
-                lineTo(8.81f, 10.63f)
-                lineTo(10.9f, 12.71f)
-                lineTo(15.19f, 8.42f)
-                lineTo(16.6f, 9.83f)
-                lineTo(10.9f, 15.54f)
-                close()
+                verticalLineTo(5f); lineTo(12f, 2f); close()
+                moveTo(10.9f, 15.54f); lineTo(7.4f, 12.04f); lineTo(8.81f, 10.63f)
+                lineTo(10.9f, 12.71f); lineTo(15.19f, 8.42f); lineTo(16.6f, 9.83f); lineTo(10.9f, 15.54f); close()
             }
         }
     }
@@ -37,28 +27,11 @@ object FrostedIcons {
     val Desktop: ImageVector by lazy {
         vector("Desktop") {
             path(fill = SolidColor(Color.Black)) {
-                moveTo(21f, 2f)
-                horizontalLineTo(3f)
-                curveTo(1.9f, 2f, 1f, 2.9f, 1f, 4f)
-                verticalLineTo(16f)
-                curveTo(1f, 17.1f, 1.9f, 18f, 3f, 18f)
-                horizontalLineTo(10f)
-                lineTo(8f, 21f)
-                verticalLineTo(22f)
-                horizontalLineTo(16f)
-                verticalLineTo(21f)
-                lineTo(14f, 18f)
-                horizontalLineTo(21f)
-                curveTo(22.1f, 18f, 23f, 17.1f, 23f, 16f)
-                verticalLineTo(4f)
-                curveTo(23f, 2.9f, 22.1f, 2f, 21f, 2f)
-                close()
-                moveTo(21f, 16f)
-                horizontalLineTo(3f)
-                verticalLineTo(4f)
-                horizontalLineTo(21f)
-                verticalLineTo(16f)
-                close()
+                moveTo(21f, 2f); horizontalLineTo(3f); curveTo(1.9f, 2f, 1f, 2.9f, 1f, 4f); verticalLineTo(16f)
+                curveTo(1f, 17.1f, 1.9f, 18f, 3f, 18f); horizontalLineTo(10f); lineTo(8f, 21f); verticalLineTo(22f)
+                horizontalLineTo(16f); verticalLineTo(21f); lineTo(14f, 18f); horizontalLineTo(21f)
+                curveTo(22.1f, 18f, 23f, 17.1f, 23f, 16f); verticalLineTo(4f); curveTo(23f, 2.9f, 22.1f, 2f, 21f, 2f); close()
+                moveTo(21f, 16f); horizontalLineTo(3f); verticalLineTo(4f); horizontalLineTo(21f); verticalLineTo(16f); close()
             }
         }
     }
@@ -66,30 +39,15 @@ object FrostedIcons {
     val Incognito: ImageVector by lazy {
         vector("Incognito") {
             path(fill = SolidColor(Color.Black)) {
-                moveTo(12f, 4f)
-                curveTo(9.5f, 4f, 8.2f, 5.2f, 7.6f, 7f)
-                lineTo(6.2f, 10.5f)
-                horizontalLineTo(17.8f)
-                lineTo(16.4f, 7f)
-                curveTo(15.8f, 5.2f, 14.5f, 4f, 12f, 4f)
-                close()
-                moveTo(3f, 12f)
-                horizontalLineTo(21f)
-                verticalLineTo(13.8f)
-                horizontalLineTo(3f)
-                close()
-                moveTo(7.5f, 15.2f)
-                curveTo(5.8f, 15.2f, 4.5f, 16.5f, 4.5f, 18.2f)
-                curveTo(4.5f, 19.9f, 5.8f, 21.2f, 7.5f, 21.2f)
-                curveTo(9.1f, 21.2f, 10.4f, 20f, 10.5f, 18.5f)
-                horizontalLineTo(13.5f)
-                curveTo(13.6f, 20f, 14.9f, 21.2f, 16.5f, 21.2f)
-                curveTo(18.2f, 21.2f, 19.5f, 19.9f, 19.5f, 18.2f)
-                curveTo(19.5f, 16.5f, 18.2f, 15.2f, 16.5f, 15.2f)
-                curveTo(15f, 15.2f, 13.8f, 16.2f, 13.5f, 17.5f)
-                horizontalLineTo(10.5f)
-                curveTo(10.2f, 16.2f, 9f, 15.2f, 7.5f, 15.2f)
-                close()
+                moveTo(12f, 4f); curveTo(9.5f, 4f, 8.2f, 5.2f, 7.6f, 7f); lineTo(6.2f, 10.5f)
+                horizontalLineTo(17.8f); lineTo(16.4f, 7f); curveTo(15.8f, 5.2f, 14.5f, 4f, 12f, 4f); close()
+                moveTo(3f, 12f); horizontalLineTo(21f); verticalLineTo(13.8f); horizontalLineTo(3f); close()
+                moveTo(7.5f, 15.2f); curveTo(5.8f, 15.2f, 4.5f, 16.5f, 4.5f, 18.2f)
+                curveTo(4.5f, 19.9f, 5.8f, 21.2f, 7.5f, 21.2f); curveTo(9.1f, 21.2f, 10.4f, 20f, 10.5f, 18.5f)
+                horizontalLineTo(13.5f); curveTo(13.6f, 20f, 14.9f, 21.2f, 16.5f, 21.2f)
+                curveTo(18.2f, 21.2f, 19.5f, 19.9f, 19.5f, 18.2f); curveTo(19.5f, 16.5f, 18.2f, 15.2f, 16.5f, 15.2f)
+                curveTo(15f, 15.2f, 13.8f, 16.2f, 13.5f, 17.5f); horizontalLineTo(10.5f)
+                curveTo(10.2f, 16.2f, 9f, 15.2f, 7.5f, 15.2f); close()
             }
         }
     }
@@ -97,28 +55,16 @@ object FrostedIcons {
     val Share: ImageVector by lazy {
         vector("Share") {
             path(fill = SolidColor(Color.Black)) {
-                moveTo(18f, 16.08f)
-                curveTo(17.24f, 16.08f, 16.56f, 16.38f, 16.04f, 16.85f)
-                lineTo(8.91f, 12.7f)
-                curveTo(8.96f, 12.47f, 9f, 12.24f, 9f, 12f)
-                curveTo(9f, 11.76f, 8.96f, 11.53f, 8.91f, 11.3f)
-                lineTo(15.96f, 7.19f)
-                curveTo(16.5f, 7.69f, 17.21f, 8f, 18f, 8f)
-                curveTo(19.66f, 8f, 21f, 6.66f, 21f, 5f)
-                curveTo(21f, 3.34f, 19.66f, 2f, 18f, 2f)
-                curveTo(16.34f, 2f, 15f, 3.34f, 15f, 5f)
-                curveTo(15f, 5.24f, 15.04f, 5.47f, 15.09f, 5.7f)
-                lineTo(8.04f, 9.81f)
-                curveTo(7.5f, 9.31f, 6.79f, 9f, 6f, 9f)
-                curveTo(4.34f, 9f, 3f, 10.34f, 3f, 12f)
-                curveTo(3f, 13.66f, 4.34f, 15f, 6f, 15f)
-                curveTo(6.79f, 15f, 7.5f, 14.69f, 8.04f, 14.19f)
-                lineTo(15.16f, 18.35f)
-                curveTo(15.11f, 18.56f, 15.08f, 18.78f, 15.08f, 19f)
-                curveTo(15.08f, 20.61f, 16.39f, 21.92f, 18f, 21.92f)
-                curveTo(19.61f, 21.92f, 20.92f, 20.61f, 20.92f, 19f)
-                curveTo(20.92f, 17.39f, 19.61f, 16.08f, 18f, 16.08f)
-                close()
+                moveTo(18f, 16.08f); curveTo(17.24f, 16.08f, 16.56f, 16.38f, 16.04f, 16.85f); lineTo(8.91f, 12.7f)
+                curveTo(8.96f, 12.47f, 9f, 12.24f, 9f, 12f); curveTo(9f, 11.76f, 8.96f, 11.53f, 8.91f, 11.3f)
+                lineTo(15.96f, 7.19f); curveTo(16.5f, 7.69f, 17.21f, 8f, 18f, 8f); curveTo(19.66f, 8f, 21f, 6.66f, 21f, 5f)
+                curveTo(21f, 3.34f, 19.66f, 2f, 18f, 2f); curveTo(16.34f, 2f, 15f, 3.34f, 15f, 5f)
+                curveTo(15f, 5.24f, 15.04f, 5.47f, 15.09f, 5.7f); lineTo(8.04f, 9.81f)
+                curveTo(7.5f, 9.31f, 6.79f, 9f, 6f, 9f); curveTo(4.34f, 9f, 3f, 10.34f, 3f, 12f)
+                curveTo(3f, 13.66f, 4.34f, 15f, 6f, 15f); curveTo(6.79f, 15f, 7.5f, 14.69f, 8.04f, 14.19f)
+                lineTo(15.16f, 18.35f); curveTo(15.11f, 18.56f, 15.08f, 18.78f, 15.08f, 19f)
+                curveTo(15.08f, 20.61f, 16.39f, 21.92f, 18f, 21.92f); curveTo(19.61f, 21.92f, 20.92f, 20.61f, 20.92f, 19f)
+                curveTo(20.92f, 17.39f, 19.61f, 16.08f, 18f, 16.08f); close()
             }
         }
     }
@@ -126,31 +72,12 @@ object FrostedIcons {
     val Copy: ImageVector by lazy {
         vector("Copy") {
             path(fill = SolidColor(Color.Black)) {
-                moveTo(16f, 1f)
-                horizontalLineTo(4f)
-                curveTo(2.9f, 1f, 2f, 1.9f, 2f, 3f)
-                verticalLineTo(17f)
-                horizontalLineTo(4f)
-                verticalLineTo(3f)
-                horizontalLineTo(16f)
-                verticalLineTo(1f)
-                close()
-                moveTo(19f, 5f)
-                horizontalLineTo(8f)
-                curveTo(6.9f, 5f, 6f, 5.9f, 6f, 7f)
-                verticalLineTo(21f)
-                curveTo(6f, 22.1f, 6.9f, 23f, 8f, 23f)
-                horizontalLineTo(19f)
-                curveTo(20.1f, 23f, 21f, 22.1f, 21f, 21f)
-                verticalLineTo(7f)
-                curveTo(21f, 5.9f, 20.1f, 5f, 19f, 5f)
-                close()
-                moveTo(19f, 21f)
-                horizontalLineTo(8f)
-                verticalLineTo(7f)
-                horizontalLineTo(19f)
-                verticalLineTo(21f)
-                close()
+                moveTo(16f, 1f); horizontalLineTo(4f); curveTo(2.9f, 1f, 2f, 1.9f, 2f, 3f); verticalLineTo(17f)
+                horizontalLineTo(4f); verticalLineTo(3f); horizontalLineTo(16f); verticalLineTo(1f); close()
+                moveTo(19f, 5f); horizontalLineTo(8f); curveTo(6.9f, 5f, 6f, 5.9f, 6f, 7f); verticalLineTo(21f)
+                curveTo(6f, 22.1f, 6.9f, 23f, 8f, 23f); horizontalLineTo(19f); curveTo(20.1f, 23f, 21f, 22.1f, 21f, 21f)
+                verticalLineTo(7f); curveTo(21f, 5.9f, 20.1f, 5f, 19f, 5f); close()
+                moveTo(19f, 21f); horizontalLineTo(8f); verticalLineTo(7f); horizontalLineTo(19f); verticalLineTo(21f); close()
             }
         }
     }
@@ -158,52 +85,28 @@ object FrostedIcons {
     val Settings: ImageVector by lazy {
         vector("Settings") {
             path(fill = SolidColor(Color.Black)) {
-                moveTo(19.14f, 12.94f)
-                curveTo(19.18f, 12.64f, 19.2f, 12.33f, 19.2f, 12f)
-                curveTo(19.2f, 11.68f, 19.18f, 11.36f, 19.13f, 11.06f)
-                lineTo(21.16f, 9.48f)
-                curveTo(21.34f, 9.34f, 21.39f, 9.07f, 21.28f, 8.87f)
-                lineTo(19.36f, 5.55f)
-                curveTo(19.24f, 5.33f, 18.99f, 5.26f, 18.77f, 5.33f)
-                lineTo(16.38f, 6.29f)
-                curveTo(15.88f, 5.91f, 15.35f, 5.59f, 14.76f, 5.35f)
-                lineTo(14.4f, 2.81f)
-                curveTo(14.36f, 2.57f, 14.16f, 2.4f, 13.92f, 2.4f)
-                horizontalLineTo(10.08f)
-                curveTo(9.84f, 2.4f, 9.64f, 2.57f, 9.6f, 2.81f)
-                lineTo(9.24f, 5.35f)
-                curveTo(8.65f, 5.59f, 8.12f, 5.92f, 7.62f, 6.29f)
-                lineTo(5.23f, 5.33f)
-                curveTo(5.01f, 5.25f, 4.76f, 5.33f, 4.64f, 5.55f)
-                lineTo(2.72f, 8.87f)
-                curveTo(2.6f, 9.08f, 2.66f, 9.34f, 2.84f, 9.48f)
-                lineTo(4.87f, 11.06f)
-                curveTo(4.82f, 11.36f, 4.8f, 11.69f, 4.8f, 12f)
-                curveTo(4.8f, 12.31f, 4.82f, 12.64f, 4.87f, 12.94f)
-                lineTo(2.84f, 14.52f)
-                curveTo(2.66f, 14.66f, 2.61f, 14.93f, 2.72f, 15.13f)
-                lineTo(4.64f, 18.45f)
-                curveTo(4.76f, 18.67f, 5.01f, 18.74f, 5.23f, 18.67f)
-                lineTo(7.62f, 17.71f)
-                curveTo(8.12f, 18.09f, 8.65f, 18.41f, 9.24f, 18.65f)
-                lineTo(9.6f, 21.19f)
-                curveTo(9.64f, 21.43f, 9.84f, 21.6f, 10.08f, 21.6f)
-                horizontalLineTo(13.92f)
-                curveTo(14.16f, 21.6f, 14.36f, 21.43f, 14.4f, 21.19f)
-                lineTo(14.76f, 18.65f)
-                curveTo(15.35f, 18.41f, 15.88f, 18.09f, 16.38f, 17.71f)
-                lineTo(18.77f, 18.67f)
-                curveTo(18.99f, 18.75f, 19.24f, 18.67f, 19.36f, 18.45f)
-                lineTo(21.28f, 15.13f)
-                curveTo(21.4f, 14.91f, 21.34f, 14.66f, 21.16f, 14.52f)
-                lineTo(19.14f, 12.94f)
-                close()
-                moveTo(12f, 15.6f)
-                curveTo(10.01f, 15.6f, 8.4f, 13.99f, 8.4f, 12f)
-                curveTo(8.4f, 10.01f, 10.01f, 8.4f, 12f, 8.4f)
-                curveTo(13.99f, 8.4f, 15.6f, 10.01f, 15.6f, 12f)
-                curveTo(15.6f, 13.99f, 13.99f, 15.6f, 12f, 15.6f)
-                close()
+                moveTo(19.14f, 12.94f); curveTo(19.18f, 12.64f, 19.2f, 12.33f, 19.2f, 12f)
+                curveTo(19.2f, 11.68f, 19.18f, 11.36f, 19.13f, 11.06f); lineTo(21.16f, 9.48f)
+                curveTo(21.34f, 9.34f, 21.39f, 9.07f, 21.28f, 8.87f); lineTo(19.36f, 5.55f)
+                curveTo(19.24f, 5.33f, 18.99f, 5.26f, 18.77f, 5.33f); lineTo(16.38f, 6.29f)
+                curveTo(15.88f, 5.91f, 15.35f, 5.59f, 14.76f, 5.35f); lineTo(14.4f, 2.81f)
+                curveTo(14.36f, 2.57f, 14.16f, 2.4f, 13.92f, 2.4f); horizontalLineTo(10.08f)
+                curveTo(9.84f, 2.4f, 9.64f, 2.57f, 9.6f, 2.81f); lineTo(9.24f, 5.35f)
+                curveTo(8.65f, 5.59f, 8.12f, 5.92f, 7.62f, 6.29f); lineTo(5.23f, 5.33f)
+                curveTo(5.01f, 5.25f, 4.76f, 5.33f, 4.64f, 5.55f); lineTo(2.72f, 8.87f)
+                curveTo(2.6f, 9.08f, 2.66f, 9.34f, 2.84f, 9.48f); lineTo(4.87f, 11.06f)
+                curveTo(4.82f, 11.36f, 4.8f, 11.69f, 4.8f, 12f); curveTo(4.8f, 12.31f, 4.82f, 12.64f, 4.87f, 12.94f)
+                lineTo(2.84f, 14.52f); curveTo(2.66f, 14.66f, 2.61f, 14.93f, 2.72f, 15.13f); lineTo(4.64f, 18.45f)
+                curveTo(4.76f, 18.67f, 5.01f, 18.74f, 5.23f, 18.67f); lineTo(7.62f, 17.71f)
+                curveTo(8.12f, 18.09f, 8.65f, 18.41f, 9.24f, 18.65f); lineTo(9.6f, 21.19f)
+                curveTo(9.64f, 21.43f, 9.84f, 21.6f, 10.08f, 21.6f); horizontalLineTo(13.92f)
+                curveTo(14.16f, 21.6f, 14.36f, 21.43f, 14.4f, 21.19f); lineTo(14.76f, 18.65f)
+                curveTo(15.35f, 18.41f, 15.88f, 18.09f, 16.38f, 17.71f); lineTo(18.77f, 18.67f)
+                curveTo(18.99f, 18.75f, 19.24f, 18.67f, 19.36f, 18.45f); lineTo(21.28f, 15.13f)
+                curveTo(21.4f, 14.91f, 21.34f, 14.66f, 21.16f, 14.52f); lineTo(19.14f, 12.94f); close()
+                moveTo(12f, 15.6f); curveTo(10.01f, 15.6f, 8.4f, 13.99f, 8.4f, 12f)
+                curveTo(8.4f, 10.01f, 10.01f, 8.4f, 12f, 8.4f); curveTo(13.99f, 8.4f, 15.6f, 10.01f, 15.6f, 12f)
+                curveTo(15.6f, 13.99f, 13.99f, 15.6f, 12f, 15.6f); close()
             }
         }
     }
@@ -211,29 +114,14 @@ object FrostedIcons {
     val FindInPage: ImageVector by lazy {
         vector("FindInPage") {
             path(fill = SolidColor(Color.Black)) {
-                moveTo(20f, 19.59f)
-                verticalLineTo(8f)
-                lineTo(14f, 2f)
-                horizontalLineTo(6f)
-                curveTo(4.9f, 2f, 4f, 2.9f, 4f, 4f)
-                verticalLineTo(20f)
-                curveTo(4f, 21.1f, 4.9f, 22f, 6f, 22f)
-                horizontalLineTo(18f)
-                curveTo(18.45f, 22f, 18.85f, 21.85f, 19.19f, 21.6f)
-                lineTo(14.76f, 17.17f)
-                curveTo(13.96f, 17.69f, 13.02f, 18f, 12f, 18f)
-                curveTo(9.24f, 18f, 7f, 15.76f, 7f, 13f)
-                curveTo(7f, 10.24f, 9.24f, 8f, 12f, 8f)
-                curveTo(14.76f, 8f, 17f, 10.24f, 17f, 13f)
-                curveTo(17f, 14.02f, 16.69f, 14.96f, 16.17f, 15.75f)
-                lineTo(20f, 19.59f)
-                close()
-                moveTo(9f, 13f)
-                curveTo(9f, 14.66f, 10.34f, 16f, 12f, 16f)
-                curveTo(13.66f, 16f, 15f, 14.66f, 15f, 13f)
-                curveTo(15f, 11.34f, 13.66f, 10f, 12f, 10f)
-                curveTo(10.34f, 10f, 9f, 11.34f, 9f, 13f)
-                close()
+                moveTo(20f, 19.59f); verticalLineTo(8f); lineTo(14f, 2f); horizontalLineTo(6f)
+                curveTo(4.9f, 2f, 4f, 2.9f, 4f, 4f); verticalLineTo(20f); curveTo(4f, 21.1f, 4.9f, 22f, 6f, 22f)
+                horizontalLineTo(18f); curveTo(18.45f, 22f, 18.85f, 21.85f, 19.19f, 21.6f); lineTo(14.76f, 17.17f)
+                curveTo(13.96f, 17.69f, 13.02f, 18f, 12f, 18f); curveTo(9.24f, 18f, 7f, 15.76f, 7f, 13f)
+                curveTo(7f, 10.24f, 9.24f, 8f, 12f, 8f); curveTo(14.76f, 8f, 17f, 10.24f, 17f, 13f)
+                curveTo(17f, 14.02f, 16.69f, 14.96f, 16.17f, 15.75f); lineTo(20f, 19.59f); close()
+                moveTo(9f, 13f); curveTo(9f, 14.66f, 10.34f, 16f, 12f, 16f); curveTo(13.66f, 16f, 15f, 14.66f, 15f, 13f)
+                curveTo(15f, 11.34f, 13.66f, 10f, 12f, 10f); curveTo(10.34f, 10f, 9f, 11.34f, 9f, 13f); close()
             }
         }
     }
@@ -241,18 +129,9 @@ object FrostedIcons {
     val Home: ImageVector by lazy {
         vector("Home") {
             path(fill = SolidColor(Color.Black)) {
-                moveTo(10f, 20f)
-                verticalLineTo(14f)
-                horizontalLineTo(14f)
-                verticalLineTo(20f)
-                horizontalLineTo(19f)
-                verticalLineTo(12f)
-                horizontalLineTo(22f)
-                lineTo(12f, 3f)
-                lineTo(2f, 12f)
-                horizontalLineTo(5f)
-                verticalLineTo(20f)
-                close()
+                moveTo(10f, 20f); verticalLineTo(14f); horizontalLineTo(14f); verticalLineTo(20f)
+                horizontalLineTo(19f); verticalLineTo(12f); horizontalLineTo(22f); lineTo(12f, 3f)
+                lineTo(2f, 12f); horizontalLineTo(5f); verticalLineTo(20f); close()
             }
         }
     }
@@ -305,24 +184,10 @@ object FrostedIcons {
     val Delete: ImageVector by lazy {
         vector("Delete") {
             path(fill = SolidColor(Color.Black)) {
-                moveTo(6f, 19f)
-                curveTo(6f, 20.1f, 6.9f, 21f, 8f, 21f)
-                horizontalLineTo(16f)
-                curveTo(17.1f, 21f, 18f, 20.1f, 18f, 19f)
-                verticalLineTo(7f)
-                horizontalLineTo(6f)
-                verticalLineTo(19f)
-                close()
-                moveTo(19f, 4f)
-                horizontalLineTo(15.5f)
-                lineTo(14.5f, 3f)
-                horizontalLineTo(9.5f)
-                lineTo(8.5f, 4f)
-                horizontalLineTo(5f)
-                verticalLineTo(6f)
-                horizontalLineTo(19f)
-                verticalLineTo(4f)
-                close()
+                moveTo(6f, 19f); curveTo(6f, 20.1f, 6.9f, 21f, 8f, 21f); horizontalLineTo(16f)
+                curveTo(17.1f, 21f, 18f, 20.1f, 18f, 19f); verticalLineTo(7f); horizontalLineTo(6f); verticalLineTo(19f); close()
+                moveTo(19f, 4f); horizontalLineTo(15.5f); lineTo(14.5f, 3f); horizontalLineTo(9.5f)
+                lineTo(8.5f, 4f); horizontalLineTo(5f); verticalLineTo(6f); horizontalLineTo(19f); verticalLineTo(4f); close()
             }
         }
     }
@@ -330,17 +195,10 @@ object FrostedIcons {
     val Palette: ImageVector by lazy {
         vector("Palette") {
             path(fill = SolidColor(Color.Black)) {
-                moveTo(12f, 3f)
-                curveTo(7.03f, 3f, 3f, 7.03f, 3f, 12f)
-                curveTo(3f, 16.97f, 7.03f, 21f, 12f, 21f)
-                curveTo(12.83f, 21f, 13.5f, 20.33f, 13.5f, 19.5f)
-                curveTo(13.5f, 19.11f, 13.35f, 18.76f, 13.11f, 18.49f)
-                curveTo(12.88f, 18.23f, 12.73f, 17.88f, 12.73f, 17.5f)
-                curveTo(12.73f, 16.67f, 13.4f, 16f, 14.23f, 16f)
-                horizontalLineTo(16f)
-                curveTo(18.76f, 16f, 21f, 13.76f, 21f, 11f)
-                curveTo(21f, 6.58f, 16.97f, 3f, 12f, 3f)
-                close()
+                moveTo(12f, 3f); curveTo(7.03f, 3f, 3f, 7.03f, 3f, 12f); curveTo(3f, 16.97f, 7.03f, 21f, 12f, 21f)
+                curveTo(12.83f, 21f, 13.5f, 20.33f, 13.5f, 19.5f); curveTo(13.5f, 19.11f, 13.35f, 18.76f, 13.11f, 18.49f)
+                curveTo(12.88f, 18.23f, 12.73f, 17.88f, 12.73f, 17.5f); curveTo(12.73f, 16.67f, 13.4f, 16f, 14.23f, 16f)
+                horizontalLineTo(16f); curveTo(18.76f, 16f, 21f, 13.76f, 21f, 11f); curveTo(21f, 6.58f, 16.97f, 3f, 12f, 3f); close()
                 moveTo(6.5f, 12f); curveTo(5.67f, 12f, 5f, 11.33f, 5f, 10.5f); curveTo(5f, 9.67f, 5.67f, 9f, 6.5f, 9f); curveTo(7.33f, 9f, 8f, 9.67f, 8f, 10.5f); curveTo(8f, 11.33f, 7.33f, 12f, 6.5f, 12f); close()
                 moveTo(9.5f, 8f); curveTo(8.67f, 8f, 8f, 7.33f, 8f, 6.5f); curveTo(8f, 5.67f, 8.67f, 5f, 9.5f, 5f); curveTo(10.33f, 5f, 11f, 5.67f, 11f, 6.5f); curveTo(11f, 7.33f, 10.33f, 8f, 9.5f, 8f); close()
                 moveTo(14.5f, 8f); curveTo(13.67f, 8f, 13f, 7.33f, 13f, 6.5f); curveTo(13f, 5.67f, 13.67f, 5f, 14.5f, 5f); curveTo(15.33f, 5f, 16f, 5.67f, 16f, 6.5f); curveTo(16f, 7.33f, 15.33f, 8f, 14.5f, 8f); close()
@@ -412,6 +270,79 @@ object FrostedIcons {
                 curveTo(16.42f, 4f, 20f, 7.58f, 20f, 12f); curveTo(20f, 16.42f, 16.42f, 20f, 12f, 20f); close()
                 moveTo(12.5f, 7f); horizontalLineTo(11f); verticalLineTo(13f); lineTo(16.25f, 16.15f); lineTo(17f, 14.92f)
                 lineTo(12.5f, 12.25f); close()
+            }
+        }
+    }
+
+    val Book: ImageVector by lazy {
+        vector("Book") {
+            path(fill = SolidColor(Color.Black)) {
+                moveTo(18f, 2f); horizontalLineTo(6f); curveTo(4.9f, 2f, 4f, 2.9f, 4f, 4f); verticalLineTo(20f)
+                curveTo(4f, 21.1f, 4.9f, 22f, 6f, 22f); horizontalLineTo(18f); curveTo(19.1f, 22f, 20f, 21.1f, 20f, 20f)
+                verticalLineTo(4f); curveTo(20f, 2.9f, 19.1f, 2f, 18f, 2f); close()
+                moveTo(6f, 4f); horizontalLineTo(11f); verticalLineTo(12f); lineTo(8.5f, 10.5f); lineTo(6f, 12f); verticalLineTo(4f); close()
+            }
+        }
+    }
+
+    val ImageOff: ImageVector by lazy {
+        vector("ImageOff") {
+            path(fill = SolidColor(Color.Black)) {
+                moveTo(21f, 5f); verticalLineTo(17.59f); lineTo(19f, 15.59f); verticalLineTo(5f); horizontalLineTo(8.41f)
+                lineTo(6.41f, 3f); horizontalLineTo(19f); curveTo(20.1f, 3f, 21f, 3.9f, 21f, 5f); close()
+                moveTo(2.81f, 2.81f); lineTo(1.39f, 4.22f); lineTo(3f, 5.83f); verticalLineTo(19f)
+                curveTo(3f, 20.1f, 3.9f, 21f, 5f, 21f); horizontalLineTo(18.17f); lineTo(19.78f, 22.61f)
+                lineTo(21.19f, 21.19f); lineTo(2.81f, 2.81f); close()
+                moveTo(5f, 19f); verticalLineTo(7.83f); lineTo(11.17f, 14f); lineTo(9.5f, 16f); lineTo(7.5f, 13.5f)
+                lineTo(5f, 16.5f); verticalLineTo(19f); close()
+            }
+        }
+    }
+
+    val Info: ImageVector by lazy {
+        vector("Info") {
+            path(fill = SolidColor(Color.Black)) {
+                moveTo(12f, 2f); curveTo(6.48f, 2f, 2f, 6.48f, 2f, 12f); curveTo(2f, 17.52f, 6.48f, 22f, 12f, 22f)
+                curveTo(17.52f, 22f, 22f, 17.52f, 22f, 12f); curveTo(22f, 6.48f, 17.52f, 2f, 12f, 2f); close()
+                moveTo(13f, 17f); horizontalLineTo(11f); verticalLineTo(11f); horizontalLineTo(13f); verticalLineTo(17f); close()
+                moveTo(13f, 9f); horizontalLineTo(11f); verticalLineTo(7f); horizontalLineTo(13f); verticalLineTo(9f); close()
+            }
+        }
+    }
+
+    val VolumeUp: ImageVector by lazy {
+        vector("VolumeUp") {
+            path(fill = SolidColor(Color.Black)) {
+                moveTo(3f, 9f); verticalLineTo(15f); horizontalLineTo(7f); lineTo(12f, 20f); verticalLineTo(4f); lineTo(7f, 9f); horizontalLineTo(3f); close()
+                moveTo(16.5f, 12f); curveTo(16.5f, 10.23f, 15.48f, 8.71f, 14f, 7.97f); verticalLineTo(16.02f)
+                curveTo(15.48f, 15.29f, 16.5f, 13.77f, 16.5f, 12f); close()
+                moveTo(14f, 3.23f); verticalLineTo(5.29f); curveTo(16.89f, 6.15f, 19f, 8.83f, 19f, 12f)
+                curveTo(19f, 15.17f, 16.89f, 17.85f, 14f, 18.71f); verticalLineTo(20.77f)
+                curveTo(18.01f, 19.86f, 21f, 16.28f, 21f, 12f); curveTo(21f, 7.72f, 18.01f, 4.14f, 14f, 3.23f); close()
+            }
+        }
+    }
+
+    val SelectAll: ImageVector by lazy {
+        vector("SelectAll") {
+            path(fill = SolidColor(Color.Black)) {
+                moveTo(3f, 5f); horizontalLineTo(5f); verticalLineTo(3f); curveTo(3.9f, 3f, 3f, 3.9f, 3f, 5f); close()
+                moveTo(3f, 13f); horizontalLineTo(5f); verticalLineTo(11f); horizontalLineTo(3f); verticalLineTo(13f); close()
+                moveTo(7f, 21f); horizontalLineTo(9f); verticalLineTo(19f); horizontalLineTo(7f); verticalLineTo(21f); close()
+                moveTo(3f, 9f); horizontalLineTo(5f); verticalLineTo(7f); horizontalLineTo(3f); verticalLineTo(9f); close()
+                moveTo(13f, 3f); horizontalLineTo(11f); verticalLineTo(5f); horizontalLineTo(13f); verticalLineTo(3f); close()
+                moveTo(19f, 3f); verticalLineTo(5f); horizontalLineTo(21f); curveTo(21f, 3.9f, 20.1f, 3f, 19f, 3f); close()
+                moveTo(5f, 21f); verticalLineTo(19f); horizontalLineTo(3f); curveTo(3f, 20.1f, 3.9f, 21f, 5f, 21f); close()
+                moveTo(3f, 17f); horizontalLineTo(5f); verticalLineTo(15f); horizontalLineTo(3f); verticalLineTo(17f); close()
+                moveTo(9f, 3f); horizontalLineTo(7f); verticalLineTo(5f); horizontalLineTo(9f); verticalLineTo(3f); close()
+                moveTo(11f, 21f); horizontalLineTo(13f); verticalLineTo(19f); horizontalLineTo(11f); verticalLineTo(21f); close()
+                moveTo(19f, 13f); horizontalLineTo(21f); verticalLineTo(11f); horizontalLineTo(19f); verticalLineTo(13f); close()
+                moveTo(19f, 21f); curveTo(20.1f, 21f, 21f, 20.1f, 21f, 19f); horizontalLineTo(19f); verticalLineTo(21f); close()
+                moveTo(19f, 9f); horizontalLineTo(21f); verticalLineTo(7f); horizontalLineTo(19f); verticalLineTo(9f); close()
+                moveTo(19f, 17f); horizontalLineTo(21f); verticalLineTo(15f); horizontalLineTo(19f); verticalLineTo(17f); close()
+                moveTo(15f, 21f); horizontalLineTo(17f); verticalLineTo(19f); horizontalLineTo(15f); verticalLineTo(21f); close()
+                moveTo(15f, 5f); horizontalLineTo(17f); verticalLineTo(3f); horizontalLineTo(15f); verticalLineTo(5f); close()
+                moveTo(7f, 17f); horizontalLineTo(17f); verticalLineTo(7f); horizontalLineTo(7f); verticalLineTo(17f); close()
             }
         }
     }

@@ -12,7 +12,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 /**
- * Cargador ligero de favicons HD en caché de memoria y disco (cacheDir/favicons) sin librerías externas.
+ * Cargador ligero de favicons HD y avatares en caché de memoria y disco (cacheDir) sin librerías externas.
  */
 object FaviconLoader {
     private val memoryCache = LruCache<String, Bitmap>(48)
@@ -65,13 +65,40 @@ object FaviconLoader {
         }
     }
 
+    suspend fun loadGithubAvatar(context: Context, username: String): Bitmap? {
+        val key = "avatar_$username"
+        memoryCache.get(key)?.let { if (!it.isRecycled) return it }
+
+        return withContext(Dispatchers.IO) {
+            val cacheDir = File(context.cacheDir, "avatars").apply { mkdirs() }
+            val diskFile = File(cacheDir, "$username.png")
+            if (diskFile.exists() && diskFile.length() > 0L) {
+                val decoded = runCatching { BitmapFactory.decodeFile(diskFile.absolutePath) }.getOrNull()
+                if (decoded != null) {
+                    memoryCache.put(key, decoded)
+                    return@withContext decoded
+                }
+            }
+            val downloaded = downloadBitmap("https://github.com/$username.png")
+            if (downloaded != null) {
+                runCatching {
+                    diskFile.outputStream().use { out ->
+                        downloaded.compress(Bitmap.CompressFormat.PNG, 100, out)
+                    }
+                }
+                memoryCache.put(key, downloaded)
+            }
+            downloaded
+        }
+    }
+
     private fun downloadBitmap(endpoint: String): Bitmap? {
         return runCatching {
             val connection = (URL(endpoint).openConnection() as HttpURLConnection).apply {
                 connectTimeout = 5000
                 readTimeout = 5000
                 instanceFollowRedirects = true
-                setRequestProperty("User-Agent", "Kiri/1.2 Android")
+                setRequestProperty("User-Agent", "Kiri/1.0.0 Android")
             }
             connection.inputStream.use { stream ->
                 BitmapFactory.decodeStream(stream)

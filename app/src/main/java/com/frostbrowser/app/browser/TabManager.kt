@@ -18,6 +18,7 @@ import android.webkit.WebStorage
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.webkit.WebViewDatabase
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -29,6 +30,7 @@ import androidx.webkit.WebViewFeature
 import com.frostbrowser.app.adblock.AdBlocker
 import com.frostbrowser.app.settings.BrowserSettingsStore
 import com.frostbrowser.app.settings.StartPageMode
+import org.json.JSONObject
 
 data class PendingDownload(
     val url: String,
@@ -47,9 +49,29 @@ data class GeolocationPrompt(
     val callback: GeolocationPermissions.Callback
 )
 
+@Immutable
+data class TextSelectionInfo(
+    val text: String,
+    val topDp: Float,
+    val centerXFraction: Float
+)
+
+@Immutable
+data class LongPressContextTarget(
+    val linkUrl: String?,
+    val imageUrl: String?
+)
+
+@Immutable
+data class ClosedTabSnapshot(
+    val url: String,
+    val title: String,
+    val isPrivate: Boolean
+)
+
 /**
- * Gestor multi-pestaña en memoria de Kiri con esquemas externos, permisos web,
- * muestreo camaleónico superior y liberación completa de RAM.
+ * Gestor multi-pestaña en memoria de Kiri con esquemas externos, ahorro de imágenes,
+ * menú de selección, long-press, Modo Lectura y deshacer cierre de pestaña.
  */
 @Stable
 class TabManager(
@@ -60,10 +82,14 @@ class TabManager(
     private val onPullProgress: (fraction: Float) -> Unit,
     private val onPullRelease: (triggered: Boolean) -> Unit,
     private val onWebPermissionRequest: (WebPermissionPrompt) -> Unit,
-    private val onGeolocationPermissionRequest: (GeolocationPrompt) -> Unit
+    private val onGeolocationPermissionRequest: (GeolocationPrompt) -> Unit,
+    private val onSelectionChanged: (tab: BrowserTab, active: Boolean) -> Unit,
+    private val onLongPressContext: (LongPressContextTarget) -> Unit
 ) {
     val tabs = mutableStateListOf<BrowserTab>()
     var activeTabId by mutableStateOf<String?>(null)
+    var lastClosedTab by mutableStateOf<ClosedTabSnapshot?>(null)
+        private set
 
     val activeTab: BrowserTab?
         get() = tabs.firstOrNull { it.id == activeTabId } ?: tabs.firstOrNull()
@@ -200,6 +226,7 @@ class TabManager(
         webView.settings.apply {
             javaScriptEnabled = settings.javaScriptEnabled
             textZoom = settings.webTextZoom
+            loadsImagesAutomatically = !settings.blockImagesMode
             javaScriptCanOpenWindowsAutomatically = !settings.blockPopups
             setSupportMultipleWindows(settings.blockPopups)
             if (tab.isPrivate) {
@@ -234,6 +261,65 @@ class TabManager(
         tab.findTotalMatches = 0
     }
 
+    fun querySelectionInfo(tab: BrowserTab, onResult: (TextSelectionInfo?) -> Unit) {
+        tab.webView.evaluateJavascript(SELECTION_BOUNDS_JS) { raw ->
+            val parsed = runCatching {
+                val clean = raw?.takeIf { it != "null" && it.isNotBlank() } ?: return@runCatching null
+                val jsonString = if (clean.startsWith("\"")) JSONObject("{\"v\":$clean}").getString("v") else clean
+                val obj = JSONObject(jsonString)
+                val text = obj.optString("text").trim()
+                if (text.isEmpty()) return@runCatching null
+                TextSelectionInfo(
+                    text = text,
+                    topDp = obj.optDouble("top", 120.0).toFloat(),
+                    centerXFraction = obj.optDouble("cx", 0.5).toFloat().coerceIn(0.15f, 0.85f)
+                )
+            }.getOrNull()
+            onResult(parsed)
+        }
+    }
+
+    fun selectAllInActiveTab() {
+        activeTab?.webView?.evaluateJavascript(
+            "try{document.execCommand('selectAll');}catch(e){}",
+            null
+        )
+    }
+
+    fun extractReaderArticle(tab: BrowserTab, onResult: (title: String, paragraphs: List<String>) -> Unit) {
+        tab.webView.evaluateJavascript(READER_EXTRACT_JS) { raw ->
+            val result = runCatching {
+                val clean = raw?.takeIf { it != "null" && it.isNotBlank() } ?: return@runCatching null
+                val jsonString = if (clean.startsWith("\"")) JSONObject("{\"v\":$clean}").getString("v") else clean
+                val obj = JSONObject(jsonString)
+                val title = obj.optString("title").ifBlank { tab.title }
+                val arr = obj.optJSONArray("paragraphs")
+                val list = buildList {
+                    if (arr != null) {
+                        for (i in 0 until arr.length()) {
+                            val p = arr.optString(i).trim()
+                            if (p.isNotEmpty()) add(p)
+                        }
+                    }
+                }
+                title to list
+            }.getOrNull()
+            onResult(result?.first ?: tab.title, result?.second ?: emptyList())
+        }
+    }
+
+    fun triggerDirectDownload(url: String, mimeTypeHint: String = "image/jpeg") {
+        if (url.isBlank()) return
+        onDownloadRequested(
+            PendingDownload(
+                url = url,
+                userAgent = "Kiri/1.0.0 Android",
+                contentDisposition = "",
+                mimeType = mimeTypeHint
+            )
+        )
+    }
+
     fun clearBrowsingData() {
         runCatching {
             WebStorage.getInstance().deleteAllData()
@@ -255,6 +341,13 @@ class TabManager(
         if (index < 0) return
 
         val tab = tabs.removeAt(index)
+        if (tab.url != FROST_HOME_URL || tabs.isNotEmpty()) {
+            lastClosedTab = ClosedTabSnapshot(
+                url = tab.url,
+                title = tab.title,
+                isPrivate = tab.isPrivate
+            )
+        }
         releaseTabResources(tab)
 
         if (tabs.isEmpty()) {
@@ -265,11 +358,22 @@ class TabManager(
         }
     }
 
+    fun undoCloseTab() {
+        val snapshot = lastClosedTab ?: return
+        lastClosedTab = null
+        openNewTab(initialInput = snapshot.url, isPrivate = snapshot.isPrivate, select = true)
+    }
+
+    fun dismissUndoClose() {
+        lastClosedTab = null
+    }
+
     fun closeAllTabs() {
         val snapshot = tabs.toList()
         tabs.clear()
         snapshot.forEach { releaseTabResources(it) }
         activeTabId = null
+        lastClosedTab = null
         openNewTab(defaultStartUrl(), select = true)
     }
 
@@ -295,6 +399,8 @@ class TabManager(
         webView.onScrollDelta = null
         webView.onPullProgress = null
         webView.onPullRelease = null
+        webView.onSelectionActionModeChange = null
+        webView.setOnLongClickListener(null)
         webView.stopLoading()
         (webView.parent as? ViewGroup)?.removeView(webView)
         webView.removeAllViews()
@@ -335,6 +441,48 @@ class TabManager(
             onWebScrollDelta(tab, dy, scrollY)
         }
 
+        tab.webView.onSelectionActionModeChange = { active ->
+            onSelectionChanged(tab, active)
+        }
+
+        tab.webView.setOnLongClickListener { view ->
+            val webView = view as? WebView ?: return@setOnLongClickListener false
+            val hit = webView.hitTestResult
+            when (hit.type) {
+                WebView.HitTestResult.SRC_ANCHOR_TYPE,
+                WebView.HitTestResult.ANCHOR_TYPE -> {
+                    val url = hit.extra
+                    if (!url.isNullOrBlank()) {
+                        onLongPressContext(LongPressContextTarget(linkUrl = url, imageUrl = null))
+                        return@setOnLongClickListener true
+                    }
+                }
+                WebView.HitTestResult.IMAGE_TYPE -> {
+                    val img = hit.extra
+                    if (!img.isNullOrBlank()) {
+                        onLongPressContext(LongPressContextTarget(linkUrl = null, imageUrl = img))
+                        return@setOnLongClickListener true
+                    }
+                }
+                WebView.HitTestResult.SRC_IMAGE_ANCHOR_TYPE -> {
+                    val msg = webView.handler?.obtainMessage()
+                    if (msg != null) {
+                        webView.requestFocusNodeHref(msg)
+                        val link = msg.data?.getString("url")
+                        val img = msg.data?.getString("src") ?: hit.extra
+                        if (!link.isNullOrBlank() || !img.isNullOrBlank()) {
+                            onLongPressContext(LongPressContextTarget(linkUrl = link, imageUrl = img))
+                            return@setOnLongClickListener true
+                        }
+                    } else if (!hit.extra.isNullOrBlank()) {
+                        onLongPressContext(LongPressContextTarget(linkUrl = null, imageUrl = hit.extra))
+                        return@setOnLongClickListener true
+                    }
+                }
+            }
+            false
+        }
+
         tab.webView.setFindListener { activeMatchOrdinal, numberOfMatches, _ ->
             tab.findTotalMatches = numberOfMatches
             tab.findActiveMatch = if (numberOfMatches > 0) activeMatchOrdinal + 1 else 0
@@ -351,6 +499,9 @@ class TabManager(
                         tab.blockedAdsCount++
                         settings.incrementTotalBlockedCount()
                     }
+                    return AdBlocker.emptyResponse()
+                }
+                if (settings.blockImagesMode && request != null && !request.isForMainFrame && isImageRequest(request, requestUrl)) {
                     return AdBlocker.emptyResponse()
                 }
                 return super.shouldInterceptRequest(view, request)
@@ -373,7 +524,6 @@ class TabManager(
                     return false
                 }
 
-                // Manejo de intent:// y esquemas externos (tel:, mailto:, market:, whatsapp:, etc.)
                 if (scheme == "intent") {
                     runCatching {
                         val parsedIntent = Intent.parseUri(urlString, Intent.URI_INTENT_SCHEME).apply {
@@ -419,6 +569,7 @@ class TabManager(
                 tab.progress = 0.12f
                 tab.blockedAdsCount = 0
                 tab.currentScrollY = view?.scrollY ?: 0
+                onSelectionChanged(tab, false)
                 syncNavFlags(tab)
             }
 
@@ -549,6 +700,54 @@ class TabManager(
         const val FROST_HOME_URL = "frost://home"
         private const val DESKTOP_USER_AGENT =
             "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+
+        private val IMAGE_EXTENSIONS = setOf("jpg", "jpeg", "png", "gif", "webp", "svg", "avif", "ico", "bmp")
+
+        private fun isImageRequest(request: WebResourceRequest, url: String?): Boolean {
+            val accept = request.requestHeaders?.get("Accept") ?: ""
+            if (accept.startsWith("image/") && !accept.contains("text/html")) return true
+            val path = runCatching { Uri.parse(url).path?.lowercase() }.getOrNull() ?: return false
+            val ext = path.substringAfterLast('.', "")
+            return ext in IMAGE_EXTENSIONS
+        }
+
+        private val SELECTION_BOUNDS_JS = """
+            (function() {
+              try {
+                var sel = window.getSelection();
+                if (!sel || sel.rangeCount === 0) return null;
+                var txt = sel.toString().trim();
+                if (!txt) return null;
+                var rect = sel.getRangeAt(0).getBoundingClientRect();
+                var w = window.innerWidth || 1;
+                return JSON.stringify({
+                  text: txt,
+                  top: rect.top,
+                  cx: (rect.left + rect.right) / (2 * w)
+                });
+              } catch (e) { return null; }
+            })();
+        """.trimIndent()
+
+        private val READER_EXTRACT_JS = """
+            (function() {
+              try {
+                var title = document.title || '';
+                var root = document.querySelector('article') || document.querySelector('main') || document.body;
+                var nodes = root ? root.querySelectorAll('h1, h2, h3, p, blockquote, li') : [];
+                var out = [];
+                var seen = {};
+                for (var i = 0; i < nodes.length && out.length < 180; i++) {
+                  var t = (nodes[i].innerText || '').trim();
+                  if (t.length >= 25 && !seen[t]) {
+                    seen[t] = true;
+                    out.push(t);
+                  }
+                }
+                return JSON.stringify({ title: title, paragraphs: out });
+              } catch (e) { return null; }
+            })();
+        """.trimIndent()
 
         private val CHAMELEON_JS = """
             (function() {

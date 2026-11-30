@@ -74,6 +74,12 @@ enum class TabSwitcherLayout(val label: String) {
     LIST("Lista compacta")
 }
 
+enum class ReaderTheme(val label: String) {
+    GLASS("Cristal"),
+    AMOLED("Oscuro AMOLED"),
+    SEPIA("Sepia")
+}
+
 enum class PlaygroundItemType {
     CLOCK,
     TEXT,
@@ -113,7 +119,8 @@ data class PlaygroundItem(
 )
 
 /**
- * Almacenamiento reactivo y ligero de preferencias, fuentes .ttf, fondos y elementos del Patio de Juegos.
+ * Almacenamiento reactivo de preferencias, fuentes .ttf, Patio de Juegos, Modo Lectura,
+ * ahorro de datos y respaldo JSON de Kiri.
  */
 @Stable
 class BrowserSettingsStore(context: Context) {
@@ -129,7 +136,7 @@ class BrowserSettingsStore(context: Context) {
         private set
     var blurRadiusDp by mutableFloatStateOf(prefs.getFloat(KEY_BLUR_RADIUS, 20f).coerceIn(0f, 40f))
         private set
-    var glassOpacity by mutableFloatStateOf(prefs.getFloat(KEY_GLASS_OPACITY, 0.76f).coerceIn(0.10f, 0.95f))
+    var glassOpacity by mutableFloatStateOf(prefs.getFloat(KEY_GLASS_OPACITY, 0.72f).coerceIn(0.10f, 0.95f))
         private set
     var topFadeIntensity by mutableFloatStateOf(prefs.getFloat(KEY_TOP_FADE, 0.65f).coerceIn(0.10f, 1.0f))
         private set
@@ -191,7 +198,7 @@ class BrowserSettingsStore(context: Context) {
     var searchEngine by mutableStateOf(readEnum(KEY_SEARCH_ENGINE, SearchEngine.DUCKDUCKGO))
         private set
 
-    // Privacidad y Escudos
+    // Privacidad, Escudos y Ahorro de Datos
     var adBlockerEnabled by mutableStateOf(prefs.getBoolean(KEY_AD_BLOCKER, true))
         private set
     var totalBlockedCount by mutableIntStateOf(prefs.getInt(KEY_TOTAL_BLOCKED, 0))
@@ -204,8 +211,10 @@ class BrowserSettingsStore(context: Context) {
         private set
     var clearDataOnExit by mutableStateOf(prefs.getBoolean(KEY_CLEAR_ON_EXIT, false))
         private set
+    var blockImagesMode by mutableStateOf(prefs.getBoolean(KEY_BLOCK_IMAGES, false))
+        private set
 
-    // Web y Accesibilidad
+    // Web y Accesibilidad + Modo Lectura
     var webDarkeningEnabled by mutableStateOf(prefs.getBoolean(KEY_WEB_DARKENING, true))
         private set
     var webTextZoom by mutableIntStateOf(prefs.getInt(KEY_WEB_TEXT_ZOOM, 100).coerceIn(75, 150))
@@ -213,6 +222,10 @@ class BrowserSettingsStore(context: Context) {
     var javaScriptEnabled by mutableStateOf(prefs.getBoolean(KEY_JS_ENABLED, true))
         private set
     var blockPopups by mutableStateOf(prefs.getBoolean(KEY_BLOCK_POPUPS, true))
+        private set
+    var readerTheme by mutableStateOf(readEnum(KEY_READER_THEME, ReaderTheme.GLASS))
+        private set
+    var readerFontSizeSp by mutableFloatStateOf(prefs.getFloat(KEY_READER_FONT_SIZE, 18f).coerceIn(14f, 26f))
         private set
 
     // Gestor de pestanas
@@ -266,15 +279,10 @@ class BrowserSettingsStore(context: Context) {
     }
 
     fun resetCustomFont() {
-        runCatching {
-            customFontPath?.let { File(it).delete() }
-        }
+        runCatching { customFontPath?.let { File(it).delete() } }
         customFontPath = null
         customFontName = null
-        prefs.edit()
-            .remove(KEY_CUSTOM_FONT_PATH)
-            .remove(KEY_CUSTOM_FONT_NAME)
-            .apply()
+        prefs.edit().remove(KEY_CUSTOM_FONT_PATH).remove(KEY_CUSTOM_FONT_NAME).apply()
     }
 
     fun updateNavBarStyle(value: NavBarStyle) {
@@ -551,6 +559,11 @@ class BrowserSettingsStore(context: Context) {
         prefs.edit().putBoolean(KEY_CLEAR_ON_EXIT, value).apply()
     }
 
+    fun updateBlockImagesMode(value: Boolean) {
+        blockImagesMode = value
+        prefs.edit().putBoolean(KEY_BLOCK_IMAGES, value).apply()
+    }
+
     fun updateWebDarkeningEnabled(value: Boolean) {
         webDarkeningEnabled = value
         prefs.edit().putBoolean(KEY_WEB_DARKENING, value).apply()
@@ -572,9 +585,160 @@ class BrowserSettingsStore(context: Context) {
         prefs.edit().putBoolean(KEY_BLOCK_POPUPS, value).apply()
     }
 
+    fun updateReaderTheme(value: ReaderTheme) {
+        readerTheme = value
+        prefs.edit().putString(KEY_READER_THEME, value.name).apply()
+    }
+
+    fun updateReaderFontSizeSp(value: Float) {
+        val clamped = value.coerceIn(14f, 26f)
+        readerFontSizeSp = clamped
+        prefs.edit().putFloat(KEY_READER_FONT_SIZE, clamped).apply()
+    }
+
     fun updateTabSwitcherLayout(value: TabSwitcherLayout) {
         tabSwitcherLayout = value
         prefs.edit().putString(KEY_TAB_LAYOUT, value.name).apply()
+    }
+
+    fun exportBackupToUri(uri: Uri): Boolean {
+        return runCatching {
+            val json = exportBackupJson()
+            appContext.contentResolver.openOutputStream(uri)?.use { out ->
+                out.write(json.toByteArray(Charsets.UTF_8))
+            } ?: return false
+            true
+        }.getOrDefault(false)
+    }
+
+    fun importBackupFromUri(uri: Uri): Boolean {
+        return runCatching {
+            val json = appContext.contentResolver.openInputStream(uri)?.use { input ->
+                input.readBytes().toString(Charsets.UTF_8)
+            } ?: return false
+            importBackupJson(json)
+        }.getOrDefault(false)
+    }
+
+    private fun exportBackupJson(): String {
+        val root = JSONObject().apply {
+            put("app", "Kiri")
+            put("version", 1)
+            put(KEY_THEME_MODE, themeMode.name)
+            put(KEY_DYNAMIC_COLORS, dynamicColors)
+            put(KEY_BLUR_RADIUS, blurRadiusDp.toDouble())
+            put(KEY_GLASS_OPACITY, glassOpacity.toDouble())
+            put(KEY_TOP_FADE, topFadeIntensity.toDouble())
+            put(KEY_NAV_STYLE, navBarStyle.name)
+            put(KEY_NAV_POSITION, navBarPosition.name)
+            put(KEY_TOOLBAR_BEHAVIOR, toolbarBehavior.name)
+            put(KEY_CHAMELEON_TOP, chameleonTopBarEnabled)
+            put(KEY_PULL_TO_REFRESH, pullToRefreshEnabled)
+            put(KEY_SWIPE_BAR_TABS, swipeBarToSwitchTabs)
+            put(KEY_SEARCH_ENGINE, searchEngine.name)
+            put(KEY_START_PAGE_MODE, startPageMode.name)
+            put(KEY_CUSTOM_HOME_URL, customHomeUrl)
+            put(KEY_HOME_SHOW_GREETING, homeShowGreeting)
+            put(KEY_HOME_SHOW_SEARCH, homeShowSearchBar)
+            put(KEY_HOME_SHOW_SHORTCUTS, homeShowShortcuts)
+            put(KEY_HOME_BG_STYLE, homeBackgroundStyle.name)
+            put(KEY_HOME_WALLPAPER_DIM, homeWallpaperDim.toDouble())
+            put(KEY_HOME_WALLPAPER_BLUR, homeWallpaperBlurDp.toDouble())
+            put(KEY_SHORTCUTS_MODE, shortcutsDisplayMode.name)
+            put(KEY_SHORTCUTS_POSITION, shortcutsPosition.name)
+            put(KEY_SHORTCUTS_BIAS, shortcutsVerticalBias.toDouble())
+            put(KEY_AD_BLOCKER, adBlockerEnabled)
+            put(KEY_HTTPS_ONLY, httpsOnlyMode)
+            put(KEY_BLOCK_THIRD_PARTY_COOKIES, blockThirdPartyCookies)
+            put(KEY_SEND_DNT, sendDoNotTrack)
+            put(KEY_CLEAR_ON_EXIT, clearDataOnExit)
+            put(KEY_BLOCK_IMAGES, blockImagesMode)
+            put(KEY_WEB_DARKENING, webDarkeningEnabled)
+            put(KEY_WEB_TEXT_ZOOM, webTextZoom)
+            put(KEY_JS_ENABLED, javaScriptEnabled)
+            put(KEY_BLOCK_POPUPS, blockPopups)
+            put(KEY_READER_THEME, readerTheme.name)
+            put(KEY_READER_FONT_SIZE, readerFontSizeSp.toDouble())
+            put(KEY_TAB_LAYOUT, tabSwitcherLayout.name)
+            put(KEY_SHORTCUTS, shortcutsToJsonArray())
+            put(KEY_PLAYGROUND_ITEMS, playgroundToJsonArray())
+        }
+        return root.toString(2)
+    }
+
+    private fun importBackupJson(raw: String): Boolean {
+        val obj = JSONObject(raw)
+        if (obj.optString("app") != "Kiri" && !obj.has(KEY_THEME_MODE)) return false
+
+        obj.optString(KEY_THEME_MODE).takeIf { it.isNotBlank() }?.let {
+            runCatching { updateThemeMode(AppThemeMode.valueOf(it)) }
+        }
+        if (obj.has(KEY_DYNAMIC_COLORS)) updateDynamicColors(obj.optBoolean(KEY_DYNAMIC_COLORS, true))
+        if (obj.has(KEY_BLUR_RADIUS)) updateBlurRadiusDp(obj.optDouble(KEY_BLUR_RADIUS, 20.0).toFloat())
+        if (obj.has(KEY_GLASS_OPACITY)) updateGlassOpacity(obj.optDouble(KEY_GLASS_OPACITY, 0.72).toFloat())
+        if (obj.has(KEY_TOP_FADE)) updateTopFadeIntensity(obj.optDouble(KEY_TOP_FADE, 0.65).toFloat())
+        obj.optString(KEY_NAV_STYLE).takeIf { it.isNotBlank() }?.let {
+            runCatching { updateNavBarStyle(NavBarStyle.valueOf(it)) }
+        }
+        obj.optString(KEY_NAV_POSITION).takeIf { it.isNotBlank() }?.let {
+            runCatching { updateNavBarPosition(NavBarPosition.valueOf(it)) }
+        }
+        obj.optString(KEY_TOOLBAR_BEHAVIOR).takeIf { it.isNotBlank() }?.let {
+            runCatching { updateToolbarBehavior(ToolbarBehavior.valueOf(it)) }
+        }
+        if (obj.has(KEY_CHAMELEON_TOP)) updateChameleonTopBarEnabled(obj.optBoolean(KEY_CHAMELEON_TOP, true))
+        if (obj.has(KEY_PULL_TO_REFRESH)) updatePullToRefreshEnabled(obj.optBoolean(KEY_PULL_TO_REFRESH, true))
+        if (obj.has(KEY_SWIPE_BAR_TABS)) updateSwipeBarToSwitchTabs(obj.optBoolean(KEY_SWIPE_BAR_TABS, true))
+        obj.optString(KEY_SEARCH_ENGINE).takeIf { it.isNotBlank() }?.let {
+            runCatching { updateSearchEngine(SearchEngine.valueOf(it)) }
+        }
+        obj.optString(KEY_START_PAGE_MODE).takeIf { it.isNotBlank() }?.let {
+            runCatching { updateStartPageMode(StartPageMode.valueOf(it)) }
+        }
+        obj.optString(KEY_CUSTOM_HOME_URL).takeIf { it.isNotBlank() }?.let { updateCustomHomeUrl(it) }
+        if (obj.has(KEY_HOME_SHOW_GREETING)) updateHomeShowGreeting(obj.optBoolean(KEY_HOME_SHOW_GREETING, true))
+        if (obj.has(KEY_HOME_SHOW_SEARCH)) updateHomeShowSearchBar(obj.optBoolean(KEY_HOME_SHOW_SEARCH, true))
+        if (obj.has(KEY_HOME_SHOW_SHORTCUTS)) updateHomeShowShortcuts(obj.optBoolean(KEY_HOME_SHOW_SHORTCUTS, true))
+        obj.optString(KEY_HOME_BG_STYLE).takeIf { it.isNotBlank() }?.let {
+            runCatching { updateHomeBackgroundStyle(HomeBackgroundStyle.valueOf(it)) }
+        }
+        if (obj.has(KEY_HOME_WALLPAPER_DIM)) updateHomeWallpaperDim(obj.optDouble(KEY_HOME_WALLPAPER_DIM, 0.35).toFloat())
+        if (obj.has(KEY_HOME_WALLPAPER_BLUR)) updateHomeWallpaperBlurDp(obj.optDouble(KEY_HOME_WALLPAPER_BLUR, 0.0).toFloat())
+        obj.optString(KEY_SHORTCUTS_MODE).takeIf { it.isNotBlank() }?.let {
+            runCatching { updateShortcutsDisplayMode(ShortcutsDisplayMode.valueOf(it)) }
+        }
+        obj.optString(KEY_SHORTCUTS_POSITION).takeIf { it.isNotBlank() }?.let {
+            runCatching { updateShortcutsPosition(ShortcutsPosition.valueOf(it)) }
+        }
+        if (obj.has(KEY_SHORTCUTS_BIAS)) updateShortcutsVerticalBias(obj.optDouble(KEY_SHORTCUTS_BIAS, 0.45).toFloat())
+        if (obj.has(KEY_AD_BLOCKER)) updateAdBlockerEnabled(obj.optBoolean(KEY_AD_BLOCKER, true))
+        if (obj.has(KEY_HTTPS_ONLY)) updateHttpsOnlyMode(obj.optBoolean(KEY_HTTPS_ONLY, true))
+        if (obj.has(KEY_BLOCK_THIRD_PARTY_COOKIES)) updateBlockThirdPartyCookies(obj.optBoolean(KEY_BLOCK_THIRD_PARTY_COOKIES, true))
+        if (obj.has(KEY_SEND_DNT)) updateSendDoNotTrack(obj.optBoolean(KEY_SEND_DNT, true))
+        if (obj.has(KEY_CLEAR_ON_EXIT)) updateClearDataOnExit(obj.optBoolean(KEY_CLEAR_ON_EXIT, false))
+        if (obj.has(KEY_BLOCK_IMAGES)) updateBlockImagesMode(obj.optBoolean(KEY_BLOCK_IMAGES, false))
+        if (obj.has(KEY_WEB_DARKENING)) updateWebDarkeningEnabled(obj.optBoolean(KEY_WEB_DARKENING, true))
+        if (obj.has(KEY_WEB_TEXT_ZOOM)) updateWebTextZoom(obj.optInt(KEY_WEB_TEXT_ZOOM, 100))
+        if (obj.has(KEY_JS_ENABLED)) updateJavaScriptEnabled(obj.optBoolean(KEY_JS_ENABLED, true))
+        if (obj.has(KEY_BLOCK_POPUPS)) updateBlockPopups(obj.optBoolean(KEY_BLOCK_POPUPS, true))
+        obj.optString(KEY_READER_THEME).takeIf { it.isNotBlank() }?.let {
+            runCatching { updateReaderTheme(ReaderTheme.valueOf(it)) }
+        }
+        if (obj.has(KEY_READER_FONT_SIZE)) updateReaderFontSizeSp(obj.optDouble(KEY_READER_FONT_SIZE, 18.0).toFloat())
+        obj.optString(KEY_TAB_LAYOUT).takeIf { it.isNotBlank() }?.let {
+            runCatching { updateTabSwitcherLayout(TabSwitcherLayout.valueOf(it)) }
+        }
+        obj.optJSONArray(KEY_SHORTCUTS)?.let { arr ->
+            prefs.edit().putString(KEY_SHORTCUTS, arr.toString()).apply()
+            shortcuts.clear()
+            shortcuts.addAll(loadShortcuts())
+        }
+        obj.optJSONArray(KEY_PLAYGROUND_ITEMS)?.let { arr ->
+            prefs.edit().putString(KEY_PLAYGROUND_ITEMS, arr.toString()).apply()
+            playgroundItems.clear()
+            playgroundItems.addAll(loadPlaygroundItems())
+        }
+        return true
     }
 
     private fun resolveDisplayName(uri: Uri): String? {
@@ -614,7 +778,7 @@ class BrowserSettingsStore(context: Context) {
         }.getOrElse { defaultShortcuts() }
     }
 
-    private fun saveShortcuts() {
+    private fun shortcutsToJsonArray(): JSONArray {
         val array = JSONArray()
         shortcuts.forEach { item ->
             array.put(
@@ -625,7 +789,11 @@ class BrowserSettingsStore(context: Context) {
                 }
             )
         }
-        prefs.edit().putString(KEY_SHORTCUTS, array.toString()).apply()
+        return array
+    }
+
+    private fun saveShortcuts() {
+        prefs.edit().putString(KEY_SHORTCUTS, shortcutsToJsonArray().toString()).apply()
     }
 
     private fun loadPlaygroundItems(): List<PlaygroundItem> {
@@ -666,7 +834,7 @@ class BrowserSettingsStore(context: Context) {
         }.getOrDefault(emptyList())
     }
 
-    private fun savePlaygroundItems() {
+    private fun playgroundToJsonArray(): JSONArray {
         val array = JSONArray()
         playgroundItems.forEach { item ->
             array.put(
@@ -689,7 +857,11 @@ class BrowserSettingsStore(context: Context) {
                 }
             )
         }
-        prefs.edit().putString(KEY_PLAYGROUND_ITEMS, array.toString()).apply()
+        return array
+    }
+
+    private fun savePlaygroundItems() {
+        prefs.edit().putString(KEY_PLAYGROUND_ITEMS, playgroundToJsonArray().toString()).apply()
     }
 
     private fun defaultShortcuts(): List<QuickShortcut> = listOf(
@@ -736,10 +908,13 @@ class BrowserSettingsStore(context: Context) {
         private const val KEY_BLOCK_THIRD_PARTY_COOKIES = "block_third_party_cookies"
         private const val KEY_SEND_DNT = "send_dnt"
         private const val KEY_CLEAR_ON_EXIT = "clear_on_exit"
+        private const val KEY_BLOCK_IMAGES = "block_images_mode"
         private const val KEY_WEB_DARKENING = "web_darkening"
         private const val KEY_WEB_TEXT_ZOOM = "web_text_zoom"
         private const val KEY_JS_ENABLED = "js_enabled"
         private const val KEY_BLOCK_POPUPS = "block_popups"
+        private const val KEY_READER_THEME = "reader_theme"
+        private const val KEY_READER_FONT_SIZE = "reader_font_size"
         private const val KEY_TAB_LAYOUT = "tab_layout"
     }
 }
