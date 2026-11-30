@@ -344,10 +344,8 @@ fun FrostedFloatingToolbar(
                         )
                     }
                 }
-                return@CompositionLocalProvider
-            }
-
-            // Contenedor estándar para Píldora completa o Barra Clásica
+            } else {
+                // Contenedor estándar para Píldora completa o Barra Clásica
             val outerModifier = when {
                 navBarStyle == NavBarStyle.CLASSIC && isTop -> Modifier.fillMaxWidth()
                 navBarStyle == NavBarStyle.CLASSIC && !isTop -> Modifier
@@ -698,6 +696,7 @@ fun FrostedFloatingToolbar(
                         onClose = onCloseFindInPage
                     )
                 }
+            }
             }
         }
     }

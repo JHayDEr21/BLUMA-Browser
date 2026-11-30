@@ -55,8 +55,6 @@ import com.frostbrowser.app.ui.components.FrostedPopupMenu
 import com.frostbrowser.app.ui.components.SettingsScreen
 import com.frostbrowser.app.ui.components.TabSwitcherSheet
 import dev.chrisbanes.haze.HazeProgressive
-import dev.chrisbanes.haze.HazeStyle
-import dev.chrisbanes.haze.HazeTint
 import dev.chrisbanes.haze.hazeEffect
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
@@ -203,16 +201,10 @@ fun BrowserScreen(
             val isMiniPillShrunk = isTopNav && settings.navBarStyle == NavBarStyle.PILL && isCompactNow
 
             if (!isClassicTop) {
-                val blurStyle = remember(settings.blurRadiusDp, animatedChameleonColor, isMiniPillShrunk) {
-                    HazeStyle(
-                        backgroundColor = Color.Transparent,
-                        tint = HazeTint(Color.Transparent),
-                        blurRadius = if (isMiniPillShrunk) {
-                            (settings.blurRadiusDp * 0.7f).coerceAtLeast(10f).dp
-                        } else {
-                            settings.blurRadiusDp.dp
-                        }
-                    )
+                val topBlurRadius = if (isMiniPillShrunk) {
+                    (settings.blurRadiusDp * 0.7f).coerceAtLeast(10f).dp
+                } else {
+                    settings.blurRadiusDp.dp
                 }
                 val overlayHeight = when {
                     isMiniPillShrunk -> statusBarHeightDp + 6.dp
@@ -226,7 +218,9 @@ fun BrowserScreen(
                         .fillMaxWidth()
                         .height(overlayHeight)
                         .align(Alignment.TopCenter)
-                        .hazeEffect(state = hazeState, style = blurStyle) {
+                        .hazeEffect(state = hazeState) {
+                            backgroundColor = Color.Transparent
+                            blurRadius = topBlurRadius
                             progressive = HazeProgressive.verticalGradient(
                                 startIntensity = 1f,
                                 endIntensity = 0f
