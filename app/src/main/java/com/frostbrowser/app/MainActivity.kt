@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.DownloadManager
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Color as AndroidColor
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -12,19 +13,30 @@ import android.webkit.CookieManager
 import android.webkit.URLUtil
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
 import com.frostbrowser.app.browser.PendingDownload
 import com.frostbrowser.app.browser.TabManager
+import com.frostbrowser.app.settings.BrowserSettingsStore
+import com.frostbrowser.app.settings.ToolbarBehavior
 import com.frostbrowser.app.ui.BrowserScreen
 import com.frostbrowser.app.ui.theme.FrostBrowserTheme
+import com.frostbrowser.app.ui.theme.resolveDarkTheme
 
 class MainActivity : ComponentActivity() {
 
+    private lateinit var settingsStore: BrowserSettingsStore
     private lateinit var tabManager: TabManager
     private var deferredDownload: PendingDownload? = null
+    private var isToolbarVisible by mutableStateOf(true)
+    private var accumulatedScrollDy = 0
 
     private val storagePermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -42,18 +54,43 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
+        settingsStore = BrowserSettingsStore(this)
         tabManager = TabManager(
             context = this,
-            onDownloadRequested = ::handleDownload
+            settings = settingsStore,
+            onDownloadRequested = ::handleDownload,
+            onWebScrollDelta = ::handleWebScrollDelta
         )
 
-        val initialUrl = intent?.dataString ?: TabManager.DEFAULT_HOME_URL
-        tabManager.openNewTab(initialUrl, select = true)
+        val initialUrl = intent?.dataString
+        if (!initialUrl.isNullOrBlank()) {
+            tabManager.openNewTab(initialUrl, select = true)
+        } else {
+            tabManager.openNewTab(select = true)
+        }
 
         setContent {
-            FrostBrowserTheme {
+            val isDark = resolveDarkTheme(settingsStore.themeMode)
+            LaunchedEffect(isDark) {
+                val barStyle = if (isDark) {
+                    SystemBarStyle.dark(AndroidColor.TRANSPARENT)
+                } else {
+                    SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT)
+                }
+                enableEdgeToEdge(statusBarStyle = barStyle, navigationBarStyle = barStyle)
+            }
+
+            FrostBrowserTheme(
+                themeMode = settingsStore.themeMode,
+                dynamicColors = settingsStore.dynamicColors
+            ) {
                 BrowserScreen(
                     tabManager = tabManager,
+                    isToolbarVisible = isToolbarVisible,
+                    onShowToolbar = {
+                        accumulatedScrollDy = 0
+                        isToolbarVisible = true
+                    },
                     onExitApp = { moveTaskToBack(true) }
                 )
             }
@@ -64,6 +101,7 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         val url = intent.dataString
         if (!url.isNullOrBlank()) {
+            isToolbarVisible = true
             tabManager.openNewTab(url, select = true)
         }
     }
@@ -73,6 +111,29 @@ class MainActivity : ComponentActivity() {
             tabManager.destroyAll()
         }
         super.onDestroy()
+    }
+
+    private fun handleWebScrollDelta(dy: Int, scrollY: Int) {
+        if (settingsStore.toolbarBehavior == ToolbarBehavior.FIXED) {
+            if (!isToolbarVisible) isToolbarVisible = true
+            return
+        }
+        if (scrollY <= 12) {
+            accumulatedScrollDy = 0
+            isToolbarVisible = true
+            return
+        }
+        if ((dy > 0 && accumulatedScrollDy < 0) || (dy < 0 && accumulatedScrollDy > 0)) {
+            accumulatedScrollDy = 0
+        }
+        accumulatedScrollDy += dy
+        if (accumulatedScrollDy > 28) {
+            isToolbarVisible = false
+            accumulatedScrollDy = 0
+        } else if (accumulatedScrollDy < -18) {
+            isToolbarVisible = true
+            accumulatedScrollDy = 0
+        }
     }
 
     private fun handleDownload(download: PendingDownload) {

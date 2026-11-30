@@ -2,6 +2,7 @@ package com.frostbrowser.app.ui.components
 
 import android.net.Uri
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
@@ -10,6 +11,7 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -28,9 +30,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -38,26 +42,42 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.frostbrowser.app.browser.BrowserTab
+import com.frostbrowser.app.browser.TabManager
+import com.frostbrowser.app.settings.TabSwitcherLayout
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.HazeStyle
 import dev.chrisbanes.haze.HazeTint
 import dev.chrisbanes.haze.hazeEffect
 
 /**
- * Selector de pestanas Frosted Glass con animaciones de resorte Material 3 Expressive.
+ * Gestor de pestañas Frosted Glass con desenfoque completo (24.dp), miniaturas ligeras,
+ * selector Cuadrícula/Lista, pestañas privadas y cierre por deslizamiento.
  */
 @Composable
 fun TabSwitcherSheet(
@@ -65,18 +85,22 @@ fun TabSwitcherSheet(
     hazeState: HazeState,
     tabs: List<BrowserTab>,
     activeTabId: String?,
+    layout: TabSwitcherLayout,
+    onToggleLayout: () -> Unit,
     onSelectTab: (String) -> Unit,
     onCloseTab: (String) -> Unit,
+    onCloseAllTabs: () -> Unit,
     onNewTab: () -> Unit,
+    onNewPrivateTab: () -> Unit,
     onDismiss: () -> Unit
 ) {
     val surfaceHigh = MaterialTheme.colorScheme.surfaceContainerHigh
     val glassColor = surfaceHigh.copy(alpha = 0.72f)
-    val panelStyle = remember(glassColor) {
+    val backdropStyle = remember(glassColor) {
         HazeStyle(
             backgroundColor = glassColor,
             tint = HazeTint(glassColor),
-            blurRadius = 20.dp
+            blurRadius = 24.dp
         )
     }
 
@@ -84,7 +108,7 @@ fun TabSwitcherSheet(
         visible = visible,
         enter = fadeIn(spring(stiffness = Spring.StiffnessMediumLow)) +
             slideInVertically(
-                initialOffsetY = { it / 4 },
+                initialOffsetY = { it / 5 },
                 animationSpec = spring(
                     dampingRatio = Spring.DampingRatioLowBouncy,
                     stiffness = Spring.StiffnessMediumLow
@@ -101,154 +125,427 @@ fun TabSwitcherSheet(
             slideOutVertically(targetOffsetY = { it / 5 }) +
             scaleOut(targetScale = 0.95f)
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .hazeEffect(state = hazeState, style = panelStyle)
-                .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.35f))
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                    onClick = onDismiss
-                )
-        ) {
-            Column(
+        CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
+            Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .statusBarsPadding()
-                    .navigationBarsPadding()
-                    .padding(horizontal = 16.dp, vertical = 12.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text(
-                        text = "Pestanas (${tabs.size})",
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
+                    .hazeEffect(state = hazeState, style = backdropStyle)
+                    .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.40f))
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = onDismiss
                     )
-                    IconButton(onClick = onDismiss) {
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .statusBarsPadding()
+                        .navigationBarsPadding()
+                        .padding(horizontal = 16.dp, vertical = 12.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column {
+                            Text(
+                                text = "Pestañas (${tabs.size})",
+                                style = MaterialTheme.typography.headlineSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = "Desliza una pestaña para cerrarla",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            IconButton(onClick = onToggleLayout) {
+                                Icon(
+                                    imageVector = if (layout == TabSwitcherLayout.GRID) {
+                                        FrostedIcons.ListView
+                                    } else {
+                                        FrostedIcons.Grid
+                                    },
+                                    contentDescription = "Cambiar vista",
+                                    tint = MaterialTheme.colorScheme.onSurface
+                                )
+                            }
+                            TextButton(onClick = onCloseAllTabs) {
+                                Text(
+                                    text = "Cerrar todas",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.error
+                                )
+                            }
+                            IconButton(onClick = onDismiss) {
+                                Icon(
+                                    imageVector = Icons.Filled.Close,
+                                    contentDescription = "Cerrar vista de pestañas",
+                                    tint = MaterialTheme.colorScheme.onSurface
+                                )
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    if (layout == TabSwitcherLayout.GRID) {
+                        LazyVerticalGrid(
+                            columns = GridCells.Adaptive(minSize = 156.dp),
+                            contentPadding = PaddingValues(bottom = 90.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            items(tabs, key = { it.id }) { tab ->
+                                SwipeToCloseTabWrapper(
+                                    onDismiss = { onCloseTab(tab.id) }
+                                ) {
+                                    TabGridCard(
+                                        tab = tab,
+                                        isActive = tab.id == activeTabId,
+                                        onSelect = { onSelectTab(tab.id) },
+                                        onClose = { onCloseTab(tab.id) }
+                                    )
+                                }
+                            }
+                        }
+                    } else {
+                        LazyColumn(
+                            contentPadding = PaddingValues(bottom = 90.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            items(tabs, key = { it.id }) { tab ->
+                                SwipeToCloseTabWrapper(
+                                    onDismiss = { onCloseTab(tab.id) }
+                                ) {
+                                    TabListCard(
+                                        tab = tab,
+                                        isActive = tab.id == activeTabId,
+                                        onSelect = { onSelectTab(tab.id) },
+                                        onClose = { onCloseTab(tab.id) }
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Botones flotantes inferiores para Nueva pestaña y Privada
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .navigationBarsPadding()
+                        .padding(bottom = 18.dp, start = 16.dp, end = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    FilledTonalButton(
+                        onClick = onNewPrivateTab,
+                        shape = CircleShape,
+                        modifier = Modifier.height(50.dp)
+                    ) {
                         Icon(
-                            imageVector = Icons.Filled.Close,
-                            contentDescription = "Cerrar vista de pestanas",
-                            tint = MaterialTheme.colorScheme.onSurface
+                            imageVector = FrostedIcons.Incognito,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = "Privada",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+
+                    Button(
+                        onClick = onNewTab,
+                        shape = CircleShape,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary
+                        ),
+                        modifier = Modifier.height(50.dp)
+                    ) {
+                        Icon(Icons.Filled.Add, contentDescription = null)
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = "Nueva pestaña",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold
                         )
                     }
                 }
-
-                Spacer(modifier = Modifier.height(12.dp))
-
-                LazyVerticalGrid(
-                    columns = GridCells.Adaptive(minSize = 156.dp),
-                    contentPadding = PaddingValues(bottom = 84.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                    modifier = Modifier.weight(1f)
-                ) {
-                    items(tabs, key = { it.id }) { tab ->
-                        val isActive = tab.id == activeTabId
-                        val cardBorderColor = if (isActive) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-                        }
-
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(132.dp)
-                                .clip(RoundedCornerShape(22.dp))
-                                .background(
-                                    if (isActive) {
-                                        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
-                                    } else {
-                                        surfaceHigh.copy(alpha = 0.72f)
-                                    }
-                                )
-                                .border(
-                                    width = if (isActive) 1.5.dp else 0.5.dp,
-                                    color = cardBorderColor,
-                                    shape = RoundedCornerShape(22.dp)
-                                )
-                                .clickable { onSelectTab(tab.id) }
-                                .padding(12.dp),
-                            verticalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = tab.title,
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                IconButton(
-                                    onClick = { onCloseTab(tab.id) },
-                                    modifier = Modifier.size(28.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Filled.Close,
-                                        contentDescription = "Cerrar pestana",
-                                        modifier = Modifier.size(16.dp),
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                            }
-
-                            Column {
-                                val host = remember(tab.url) {
-                                    runCatching { Uri.parse(tab.url).host ?: tab.url }.getOrDefault(tab.url)
-                                }
-                                Text(
-                                    text = host,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                if (tab.blockedAdsCount > 0) {
-                                    Spacer(modifier = Modifier.height(4.dp))
-                                    Text(
-                                        text = "${tab.blockedAdsCount} rastreadores bloqueados",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.primary
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
             }
+        }
+    }
+}
 
-            Button(
-                onClick = onNewTab,
-                shape = CircleShape,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary
-                ),
+@Composable
+private fun SwipeToCloseTabWrapper(
+    onDismiss: () -> Unit,
+    content: @Composable () -> Unit
+) {
+    val dismissState = rememberSwipeToDismissBoxState()
+
+    LaunchedEffect(dismissState.currentValue) {
+        if (dismissState.currentValue != SwipeToDismissBoxValue.Settled) {
+            onDismiss()
+        }
+    }
+
+    SwipeToDismissBox(
+        state = dismissState,
+        backgroundContent = {
+            val bgColor by animateColorAsState(
+                targetValue = if (dismissState.targetValue != SwipeToDismissBoxValue.Settled) {
+                    MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.65f)
+                } else {
+                    Color.Transparent
+                },
+                label = "swipeBg"
+            )
+            Box(
                 modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .navigationBarsPadding()
-                    .padding(bottom = 18.dp)
-                    .height(52.dp)
+                    .fillMaxSize()
+                    .clip(RoundedCornerShape(22.dp))
+                    .background(bgColor)
+            )
+        },
+        content = { content() }
+    )
+}
+
+@Composable
+private fun TabGridCard(
+    tab: BrowserTab,
+    isActive: Boolean,
+    onSelect: () -> Unit,
+    onClose: () -> Unit
+) {
+    val borderColor = when {
+        isActive && tab.isPrivate -> MaterialTheme.colorScheme.tertiary
+        isActive -> MaterialTheme.colorScheme.primary
+        tab.isPrivate -> MaterialTheme.colorScheme.tertiary.copy(alpha = 0.55f)
+        else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(210.dp)
+            .clip(RoundedCornerShape(22.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.85f))
+            .border(
+                width = if (isActive) 1.8.dp else 0.6.dp,
+                color = borderColor,
+                shape = RoundedCornerShape(22.dp)
+            )
+            .clickable(onClick = onSelect)
+    ) {
+        // Encabezado de tarjeta
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 12.dp, end = 6.dp, top = 8.dp, bottom = 6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (tab.isPrivate) {
+                Icon(
+                    imageVector = FrostedIcons.Incognito,
+                    contentDescription = "Privada",
+                    tint = MaterialTheme.colorScheme.tertiary,
+                    modifier = Modifier.size(16.dp)
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+            }
+            Text(
+                text = tab.title,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
+            IconButton(
+                onClick = onClose,
+                modifier = Modifier.size(28.dp)
             ) {
-                Icon(Icons.Filled.Add, contentDescription = null)
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = "Nueva pestana",
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.SemiBold
+                Icon(
+                    imageVector = Icons.Filled.Close,
+                    contentDescription = "Cerrar pestaña",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(16.dp)
                 )
             }
+        }
+
+        // Vista previa ligera o placeholder Frost Home
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp)
+                .clip(RoundedCornerShape(14.dp))
+                .background(MaterialTheme.colorScheme.surface)
+        ) {
+            val preview = tab.previewBitmap
+            if (preview != null && !preview.isRecycled && tab.url != TabManager.FROST_HOME_URL) {
+                Image(
+                    bitmap = preview.asImageBitmap(),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
+                )
+            } else {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(
+                            Brush.verticalGradient(
+                                colors = listOf(
+                                    if (tab.isPrivate) {
+                                        MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.5f)
+                                    } else {
+                                        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
+                                    },
+                                    MaterialTheme.colorScheme.surface
+                                )
+                            )
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = if (tab.isPrivate) FrostedIcons.Incognito else FrostedIcons.Home,
+                        contentDescription = null,
+                        tint = if (tab.isPrivate) {
+                            MaterialTheme.colorScheme.tertiary
+                        } else {
+                            MaterialTheme.colorScheme.primary
+                        },
+                        modifier = Modifier.size(30.dp)
+                    )
+                }
+            }
+        }
+
+        val host = remember(tab.url) {
+            if (tab.url == TabManager.FROST_HOME_URL) {
+                "frost://home"
+            } else {
+                runCatching { Uri.parse(tab.url).host ?: tab.url }.getOrDefault(tab.url)
+            }
+        }
+        Text(
+            text = host,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+        )
+    }
+}
+
+@Composable
+private fun TabListCard(
+    tab: BrowserTab,
+    isActive: Boolean,
+    onSelect: () -> Unit,
+    onClose: () -> Unit
+) {
+    val borderColor = when {
+        isActive && tab.isPrivate -> MaterialTheme.colorScheme.tertiary
+        isActive -> MaterialTheme.colorScheme.primary
+        else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+    }
+    val host = remember(tab.url) {
+        if (tab.url == TabManager.FROST_HOME_URL) {
+            "Inicio Frost"
+        } else {
+            runCatching { Uri.parse(tab.url).host ?: tab.url }.getOrDefault(tab.url)
+        }
+    }
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(20.dp))
+            .background(
+                if (isActive) {
+                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.48f)
+                } else {
+                    MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.82f)
+                }
+            )
+            .border(
+                width = if (isActive) 1.5.dp else 0.5.dp,
+                color = borderColor,
+                shape = RoundedCornerShape(20.dp)
+            )
+            .clickable(onClick = onSelect)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .size(40.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(
+                    if (tab.isPrivate) {
+                        MaterialTheme.colorScheme.tertiaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.surface
+                    }
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = if (tab.isPrivate) FrostedIcons.Incognito else FrostedIcons.Home,
+                contentDescription = null,
+                tint = if (tab.isPrivate) {
+                    MaterialTheme.colorScheme.onTertiaryContainer
+                } else {
+                    MaterialTheme.colorScheme.primary
+                },
+                modifier = Modifier.size(20.dp)
+            )
+        }
+        Spacer(modifier = Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = tab.title,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = host,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        IconButton(onClick = onClose, modifier = Modifier.size(34.dp)) {
+            Icon(
+                imageVector = Icons.Filled.Close,
+                contentDescription = "Cerrar pestaña",
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(18.dp)
+            )
         }
     }
 }
