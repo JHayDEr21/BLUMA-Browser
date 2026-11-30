@@ -49,7 +49,7 @@ private val FrostLightColorScheme = lightColorScheme(
     outlineVariant = Color(0xFFC0CAD4)
 )
 
-val LocalCustomFontFamily = compositionLocalOf { FontFamily.Default }
+val LocalCustomFontFamily = compositionLocalOf<FontFamily> { FontFamily.Default }
 
 @Composable
 fun resolveDarkTheme(themeMode: AppThemeMode): Boolean = when (themeMode) {
