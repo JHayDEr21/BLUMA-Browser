@@ -1,10 +1,10 @@
-# 🌫️ Kiri
+#  Kiri
 
 > **Navega sin peso.**
 
 [![Compilar APK en la Nube](https://github.com/JHayDEr21/Frost-Browser/actions/workflows/build-apk.yml/badge.svg)](https://github.com/JHayDEr21/Frost-Browser/actions/workflows/build-apk.yml)
 
-**Kiri** (*niebla* en japonés) es un navegador Android ultraligero (< 5 MB) construido sobre **Android System WebView** y **Jetpack Compose** con estética **Material 3 Expressive** y superficies **Frosted Glass** en tiempo real. Diseñado para sentirse rápido, limpio y fluido sin cargar motores pesados ni binarios redundantes.
+**Kiri** es un navegador Android ultraligero (< 5 MB) construido sobre **Android System WebView** y **Jetpack Compose** con estética **Material 3 Expressive** y superficies **Frosted Glass** en tiempo real. Diseñado para sentirse rápido, limpio y fluido sin cargar motores pesados ni binarios redundantes.
 
 ---
 
