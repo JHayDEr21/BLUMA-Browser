@@ -291,7 +291,7 @@ fun BrowserScreen(
     }
     val animatedChameleonColor by animateColorAsState(
         targetValue = chameleonTarget,
-        animationSpec = KiriSpring.Gentle,
+        animationSpec = KiriSpring.gentle(),
         label = "chameleonTopColor"
     )
 
@@ -309,7 +309,7 @@ fun BrowserScreen(
             !isTopNav && settings.chameleonTopBarEnabled && scrollY <= 4 -> statusBarHeightDp
             else -> 0.dp
         },
-        animationSpec = KiriSpring.Gentle,
+        animationSpec = KiriSpring.gentle(),
         label = "webTopPadding"
     )
 
@@ -444,7 +444,7 @@ fun BrowserScreen(
 
         val animatedEdgeOffset by animateDpAsState(
             targetValue = if (edgeSwipeSide != null) (edgeSwipeProgress.coerceAtMost(1f) * 28f).dp else 0.dp,
-            animationSpec = KiriSpring.Bouncy,
+            animationSpec = KiriSpring.bouncy(),
             label = "edgeSwipeOffset"
         )
         AnimatedVisibility(
@@ -1044,7 +1044,7 @@ fun BrowserScreen(
 
         AnimatedVisibility(
             visible = showSettings,
-            enter = fadeIn(KiriSpring.Standard) + slideInHorizontally(initialOffsetX = { it / 4 }, animationSpec = KiriSpring.Standard),
+            enter = fadeIn(KiriSpring.Standard) + slideInHorizontally(initialOffsetX = { it / 4 }, animationSpec = KiriSpring.standard()),
             exit = fadeOut(KiriSpring.Tight) + slideOutHorizontally(targetOffsetX = { it / 4 })
         ) {
             SettingsScreen(

@@ -187,7 +187,7 @@ object UBOLiteEngine {
         return dynamicDomains.size
     }
 
-    fun isSiteWhitelisted(pageHost: String?, whitelist: Set<String>): Boolean {
+    fun isSiteWhitelisted(pageHost: String?, whitelist: Collection<String>): Boolean {
         val clean = pageHost?.lowercase()?.removePrefix("www.") ?: return false
         if (clean.isEmpty()) return false
         return whitelist.any { w ->
@@ -200,7 +200,7 @@ object UBOLiteEngine {
         url: String?,
         pageHost: String? = null,
         level: UboFilterLevel = UboFilterLevel.BALANCED,
-        whitelist: Set<String> = emptySet()
+        whitelist: Collection<String> = emptyList()
     ): Boolean {
         if (url.isNullOrBlank()) return false
         if (isSiteWhitelisted(pageHost, whitelist)) return false

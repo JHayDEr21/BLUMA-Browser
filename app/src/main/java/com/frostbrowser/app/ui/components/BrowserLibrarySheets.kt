@@ -308,7 +308,7 @@ fun LanguagePickerModal(
 
     AnimatedVisibility(
         visible = visible,
-        enter = fadeIn(KiriSpring.Standard) + slideInVertically(KiriSpring.Standard) { it / 6 },
+        enter = fadeIn(KiriSpring.Standard) + slideInVertically(KiriSpring.standard()) { it / 6 },
         exit = fadeOut(KiriSpring.Tight) + slideOutVertically { it / 6 }
     ) {
         CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
@@ -380,7 +380,7 @@ private fun FrostedFullOverlay(
 
     AnimatedVisibility(
         visible = visible,
-        enter = fadeIn(KiriSpring.Standard) + slideInVertically(KiriSpring.Standard) { it / 6 },
+        enter = fadeIn(KiriSpring.Standard) + slideInVertically(KiriSpring.standard()) { it / 6 },
         exit = fadeOut(KiriSpring.Tight) + slideOutVertically { it / 6 }
     ) {
         CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {

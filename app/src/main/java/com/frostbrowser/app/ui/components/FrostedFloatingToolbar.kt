@@ -267,11 +267,11 @@ fun FrostedFloatingToolbar(
         visible = shouldShowContainer,
         enter = slideInVertically(
             initialOffsetY = { if (isTop) -it else it },
-            animationSpec = KiriSpring.Standard
+            animationSpec = KiriSpring.standard()
         ) + fadeIn(KiriSpring.Standard),
         exit = slideOutVertically(
             targetOffsetY = { if (isTop) -it else it },
-            animationSpec = KiriSpring.Gentle
+            animationSpec = KiriSpring.gentle()
         ) + fadeOut(KiriSpring.Gentle),
         modifier = modifier
     ) {
@@ -342,7 +342,7 @@ fun FrostedFloatingToolbar(
                                 with(density) { onExpandedBarHeightDp(size.height.toDp()) }
                             }
                         }
-                        .animateContentSize(animationSpec = KiriSpring.Standard)
+                        .animateContentSize(animationSpec = KiriSpring.standard())
                         .clip(containerShape)
                         .hazeEffect(state = hazeState, style = glassStyle)
                         .border(

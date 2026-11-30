@@ -673,7 +673,7 @@ private fun OnboardingPage4(onSetDefault: () -> Unit) {
             }
         }
         Spacer(Modifier.height(20.dp))
-        AnimatedVisibility(visible, enter = slideInVertically(KiriSpring.Standard) { it / 2 } + fadeIn(tween(450))) {
+        AnimatedVisibility(visible, enter = slideInVertically(KiriSpring.standard()) { it / 2 } + fadeIn(tween(450))) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
                     kiriStr("onboarding_p4_title", R.string.onboarding_p4_title),

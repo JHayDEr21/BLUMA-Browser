@@ -165,7 +165,7 @@ fun SettingsScreen(
                 (fadeIn(KiriSpring.Standard) +
                     slideInHorizontally(
                         initialOffsetX = { if (forward) it / 4 else -it / 4 },
-                        animationSpec = KiriSpring.Standard
+                        animationSpec = KiriSpring.standard()
                     )) togetherWith
                     (fadeOut(KiriSpring.Tight) +
                         slideOutHorizontally(targetOffsetX = { if (forward) -it / 5 else it / 5 }))

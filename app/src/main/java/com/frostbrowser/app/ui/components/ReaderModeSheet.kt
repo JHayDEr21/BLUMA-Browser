@@ -66,7 +66,7 @@ fun ReaderModeSheet(
 
     AnimatedVisibility(
         visible = visible,
-        enter = fadeIn(KiriSpring.Standard) + slideInVertically(KiriSpring.Standard) { it / 6 },
+        enter = fadeIn(KiriSpring.Standard) + slideInVertically(KiriSpring.standard()) { it / 6 },
         exit = fadeOut(KiriSpring.Tight) + slideOutVertically { it / 6 }
     ) {
         val (bgColor, textColor, mutedColor) = when (settings.readerTheme) {
