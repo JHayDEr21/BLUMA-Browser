@@ -25,7 +25,15 @@ jobs:
           gradle-version: '8.11.1'
 
       - name: Compilar APK Release ligero
-        run: gradle assembleRelease
+        shell: bash
+        run: |
+          set -o pipefail
+          if ! gradle assembleRelease --console=plain 2>&1 | tee build.log; then
+            grep -E "e: |ERROR:|FAILURE:|Exception|Unresolved" build.log | head -n 30 | while IFS= read -r line; do
+              echo "::error::$line"
+            done
+            exit 1
+          fi
 
       - name: Subir APK listo para instalar
         uses: actions/upload-artifact@v4
