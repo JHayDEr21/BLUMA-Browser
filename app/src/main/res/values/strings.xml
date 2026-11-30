@@ -1,4 +1,200 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Kiri — English base strings (built-in, offline fallback). -->
+<!-- All keys must exist here; OTA packs override at runtime. -->
 <resources>
     <string name="app_name">Kiri</string>
-    <string name="process_text_search">Buscar en Kiri</string>
+    <string name="process_text_search">Search in Kiri</string>
+
+    <!-- Greeting -->
+    <string name="greeting_morning">Good morning</string>
+    <string name="greeting_afternoon">Good afternoon</string>
+    <string name="greeting_evening">Good evening</string>
+    <string name="greeting_night">Good night</string>
+    <string name="home_search_hint">Search or enter address…</string>
+    <string name="home_title">Kiri Home</string>
+    <string name="home_quick_access">Quick Access</string>
+    <string name="home_add_shortcut">Add shortcut</string>
+    <string name="home_edit_shortcut">Edit shortcut</string>
+    <string name="home_remove_shortcut">Remove</string>
+
+    <!-- Navigation -->
+    <string name="nav_back">Back</string>
+    <string name="nav_forward">Forward</string>
+    <string name="nav_reload">Reload</string>
+    <string name="nav_stop">Stop</string>
+    <string name="nav_tabs">Tabs</string>
+    <string name="nav_menu">Menu</string>
+    <string name="nav_new_tab">New tab</string>
+    <string name="nav_new_private_tab">New private tab</string>
+    <string name="nav_private">Private</string>
+
+    <!-- Tab switcher -->
+    <string name="tab_switcher_title">Tabs</string>
+    <string name="tab_close">Close tab</string>
+    <string name="tab_close_all">Close all</string>
+    <string name="tab_undo_close">Undo</string>
+
+    <!-- Menu -->
+    <string name="menu_find_in_page">Find in page</string>
+    <string name="menu_share">Share</string>
+    <string name="menu_add_shortcut">Add to home</string>
+    <string name="menu_reader_mode">Reader mode</string>
+    <string name="menu_no_images">No images</string>
+    <string name="menu_downloads">Downloads</string>
+    <string name="menu_history">History</string>
+    <string name="menu_bookmarks">Bookmarks</string>
+    <string name="menu_settings">Settings</string>
+    <string name="menu_about">About Kiri</string>
+
+    <!-- Text selection -->
+    <string name="selection_copy">Copy</string>
+    <string name="selection_search">Search</string>
+    <string name="selection_share">Share</string>
+    <string name="selection_select_all">All</string>
+    <string name="selection_read_aloud">Read</string>
+
+    <!-- Context menu -->
+    <string name="ctx_open_new_tab">Open in new tab</string>
+    <string name="ctx_copy_link">Copy link</string>
+    <string name="ctx_share_link">Share link</string>
+    <string name="ctx_save_image">Save image</string>
+    <string name="ctx_open_image">Open image</string>
+    <string name="ctx_copy_image_url">Copy image URL</string>
+
+    <!-- Reader Mode -->
+    <string name="reader_mode_title">Reading Mode</string>
+    <string name="reader_theme_glass">Glass</string>
+    <string name="reader_theme_amoled">AMOLED Dark</string>
+    <string name="reader_theme_sepia">Sepia</string>
+    <string name="reader_font_decrease">A−</string>
+    <string name="reader_font_increase">A+</string>
+
+    <!-- Settings hub -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_search_hint">Search settings…</string>
+    <string name="settings_recommended">Recommended</string>
+    <string name="settings_appearance">Appearance, Glass &amp; Typography</string>
+    <string name="settings_navbar">Navigation Bar &amp; Gestures</string>
+    <string name="settings_home">Home Page (Playground)</string>
+    <string name="settings_search">Search &amp; Web Engine</string>
+    <string name="settings_privacy">Privacy &amp; Shields</string>
+    <string name="settings_web">Web &amp; Accessibility</string>
+    <string name="settings_languages">Languages</string>
+    <string name="settings_about">About Kiri</string>
+    <string name="settings_backup_export">Export backup</string>
+    <string name="settings_backup_import">Import backup</string>
+
+    <!-- Appearance -->
+    <string name="appearance_theme">Theme</string>
+    <string name="appearance_theme_system">Follow system</string>
+    <string name="appearance_theme_light">Light</string>
+    <string name="appearance_theme_dark">Dark</string>
+    <string name="appearance_dynamic_colors">Dynamic colors (Material You)</string>
+    <string name="appearance_blur_radius">Blur radius</string>
+    <string name="appearance_glass_opacity">Glass opacity</string>
+    <string name="appearance_top_fade">Top fade intensity</string>
+    <string name="appearance_custom_font">Custom font</string>
+    <string name="appearance_import_font">Import .ttf / .otf</string>
+    <string name="appearance_reset_font">Reset to default font</string>
+
+    <!-- Navigation bar settings -->
+    <string name="navbar_style">Bar style</string>
+    <string name="navbar_style_pill">Floating pill</string>
+    <string name="navbar_style_classic">Classic (wide)</string>
+    <string name="navbar_position">Position</string>
+    <string name="navbar_position_bottom">Bottom</string>
+    <string name="navbar_position_top">Top</string>
+    <string name="navbar_behavior">Scroll behavior</string>
+    <string name="navbar_behavior_fixed">Fixed</string>
+    <string name="navbar_behavior_hide">Hide on scroll</string>
+    <string name="navbar_chameleon">Adaptive top bar</string>
+    <string name="navbar_pull_refresh">Pull to refresh</string>
+    <string name="navbar_swipe_tabs">Swipe bar to switch tabs</string>
+
+    <!-- Home settings -->
+    <string name="home_start_page">Start page</string>
+    <string name="home_start_kiri">Kiri Home (native)</string>
+    <string name="home_start_custom">Custom URL</string>
+    <string name="home_show_greeting">Show greeting</string>
+    <string name="home_show_search">Show search bar</string>
+    <string name="home_show_shortcuts">Show shortcuts</string>
+    <string name="home_background">Background style</string>
+    <string name="home_bg_dynamic">Dynamic gradient</string>
+    <string name="home_bg_minimal">Minimal</string>
+    <string name="home_bg_image">Gallery image</string>
+
+    <!-- Search -->
+    <string name="search_engine">Default search engine</string>
+
+    <!-- Privacy -->
+    <string name="privacy_adblock">Ad blocker</string>
+    <string name="privacy_https_only">HTTPS-Only mode</string>
+    <string name="privacy_third_party_cookies">Block third-party cookies</string>
+    <string name="privacy_dnt">Send Do Not Track</string>
+    <string name="privacy_clear_on_exit">Clear data on exit</string>
+    <string name="privacy_no_images">Block images (data saver)</string>
+    <string name="privacy_blocked_count">Blocked: %d</string>
+
+    <!-- Web & Accessibility -->
+    <string name="web_dark_mode">Algorithmic dark mode</string>
+    <string name="web_text_zoom">Text zoom</string>
+    <string name="web_javascript">JavaScript</string>
+    <string name="web_block_popups">Block pop-ups</string>
+
+    <!-- Languages -->
+    <string name="lang_title">Languages</string>
+    <string name="lang_builtin">Built-in</string>
+    <string name="lang_download">Download</string>
+    <string name="lang_downloading">Downloading…</string>
+    <string name="lang_applied">Applied ✓</string>
+    <string name="lang_delete">Delete cache</string>
+    <string name="lang_error_download">Download failed. Check your connection.</string>
+    <string name="lang_apply_success">Language applied successfully!</string>
+
+    <!-- About -->
+    <string name="about_title">About Kiri</string>
+    <string name="about_version">Version</string>
+    <string name="about_slogan">Weightless browsing.</string>
+    <string name="about_creator">Created by Jhayder · @JHayDEr21</string>
+    <string name="about_github_profile">GitHub Profile</string>
+    <string name="about_github_repo">View repository</string>
+    <string name="about_view_onboarding">View welcome screen</string>
+    <string name="about_oss_credits">Open source credits</string>
+
+    <!-- Onboarding -->
+    <string name="onboarding_skip">Skip</string>
+    <string name="onboarding_next">Next</string>
+    <string name="onboarding_start">Start Browsing</string>
+    <string name="onboarding_set_default">Set as default browser</string>
+    <string name="onboarding_p1_title">Welcome to Kiri</string>
+    <string name="onboarding_p1_subtitle">Weightless browsing.</string>
+    <string name="onboarding_p1_pill1_title">Ultra-light</string>
+    <string name="onboarding_p1_pill1_body">~2.5 MB APK</string>
+    <string name="onboarding_p1_pill2_title">Frosted Glass</string>
+    <string name="onboarding_p1_pill2_body">Real-time blur</string>
+    <string name="onboarding_p1_pill3_title">AdBlock</string>
+    <string name="onboarding_p1_pill3_body">Native O(1)</string>
+    <string name="onboarding_p1_choose_language">Choose your language</string>
+    <string name="onboarding_p2_title">Style &amp; Navigation</string>
+    <string name="onboarding_p2_subtitle">Make it yours.</string>
+    <string name="onboarding_p2_bar_style">Bar style</string>
+    <string name="onboarding_p2_position">Position</string>
+    <string name="onboarding_p2_dynamic_colors">Dynamic colors</string>
+    <string name="onboarding_p3_title">Search &amp; Privacy</string>
+    <string name="onboarding_p3_subtitle">Your data, your rules.</string>
+    <string name="onboarding_p3_engine">Default search engine</string>
+    <string name="onboarding_p3_adblock">AdBlock Shield</string>
+    <string name="onboarding_p3_https">HTTPS-Only mode</string>
+    <string name="onboarding_p4_title">All set!</string>
+    <string name="onboarding_p4_subtitle">Kiri is ready. Enjoy weightless browsing.</string>
+
+    <!-- Generic -->
+    <string name="ok">OK</string>
+    <string name="cancel">Cancel</string>
+    <string name="save">Save</string>
+    <string name="delete">Delete</string>
+    <string name="close">Close</string>
+    <string name="done">Done</string>
+    <string name="loading">Loading…</string>
+    <string name="error_generic">Something went wrong. Please try again.</string>
 </resources>

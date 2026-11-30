@@ -44,7 +44,7 @@ jobs:
         run: |
           TAG_VER="${GITHUB_REF_NAME}"
           if [[ "$TAG_VER" != v* ]]; then
-            TAG_VER="v1.0.0"
+            TAG_VER="v1.1.0"
           fi
           mkdir -p dist
           cp app/build/outputs/apk/release/app-arm64-v8a-release.apk "dist/Kiri-${TAG_VER}-arm64-v8a.apk"

@@ -1,0 +1,181 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Kiri OTA Language Pack: Español — JHayDEr21 -->
+<resources>
+    <string name="app_name">Kiri</string>
+    <string name="process_text_search">Buscar en Kiri</string>
+
+    <string name="greeting_morning">Buenos días</string>
+    <string name="greeting_afternoon">Buenas tardes</string>
+    <string name="greeting_evening">Buenas noches</string>
+    <string name="greeting_night">Buenas noches</string>
+    <string name="home_search_hint">Busca o escribe una dirección…</string>
+    <string name="home_title">Inicio Kiri</string>
+    <string name="home_quick_access">Acceso Directo</string>
+    <string name="home_add_shortcut">Añadir acceso</string>
+    <string name="home_edit_shortcut">Editar acceso</string>
+    <string name="home_remove_shortcut">Eliminar</string>
+
+    <string name="nav_back">Atrás</string>
+    <string name="nav_forward">Adelante</string>
+    <string name="nav_reload">Recargar</string>
+    <string name="nav_stop">Detener</string>
+    <string name="nav_tabs">Pestañas</string>
+    <string name="nav_menu">Menú</string>
+    <string name="nav_new_tab">Nueva pestaña</string>
+    <string name="nav_new_private_tab">Nueva pestaña privada</string>
+    <string name="nav_private">Privada</string>
+
+    <string name="tab_switcher_title">Pestañas</string>
+    <string name="tab_close">Cerrar pestaña</string>
+    <string name="tab_close_all">Cerrar todo</string>
+    <string name="tab_undo_close">Deshacer</string>
+
+    <string name="menu_find_in_page">Buscar en página</string>
+    <string name="menu_share">Compartir</string>
+    <string name="menu_add_shortcut">Añadir al inicio</string>
+    <string name="menu_reader_mode">Modo lectura</string>
+    <string name="menu_no_images">Sin imágenes</string>
+    <string name="menu_downloads">Descargas</string>
+    <string name="menu_history">Historial</string>
+    <string name="menu_bookmarks">Marcadores</string>
+    <string name="menu_settings">Configuración</string>
+    <string name="menu_about">Acerca de Kiri</string>
+
+    <string name="selection_copy">Copiar</string>
+    <string name="selection_search">Buscar</string>
+    <string name="selection_share">Compartir</string>
+    <string name="selection_select_all">Todo</string>
+    <string name="selection_read_aloud">Leer</string>
+
+    <string name="ctx_open_new_tab">Abrir en nueva pestaña</string>
+    <string name="ctx_copy_link">Copiar enlace</string>
+    <string name="ctx_share_link">Compartir enlace</string>
+    <string name="ctx_save_image">Guardar imagen</string>
+    <string name="ctx_open_image">Abrir imagen</string>
+    <string name="ctx_copy_image_url">Copiar URL de imagen</string>
+
+    <string name="reader_mode_title">Modo Lectura</string>
+    <string name="reader_theme_glass">Cristal</string>
+    <string name="reader_theme_amoled">Oscuro AMOLED</string>
+    <string name="reader_theme_sepia">Sepia</string>
+    <string name="reader_font_decrease">A−</string>
+    <string name="reader_font_increase">A+</string>
+
+    <string name="settings_title">Configuración</string>
+    <string name="settings_search_hint">Buscar ajustes…</string>
+    <string name="settings_recommended">Recomendados</string>
+    <string name="settings_appearance">Apariencia, Cristal y Tipografía</string>
+    <string name="settings_navbar">Barra de Navegación y Gestos</string>
+    <string name="settings_home">Página de Inicio (Patio de Juegos)</string>
+    <string name="settings_search">Búsqueda y Motor Web</string>
+    <string name="settings_privacy">Privacidad y Escudos</string>
+    <string name="settings_web">Web y Accesibilidad</string>
+    <string name="settings_languages">Idiomas</string>
+    <string name="settings_about">Acerca de Kiri</string>
+    <string name="settings_backup_export">Exportar copia de seguridad</string>
+    <string name="settings_backup_import">Importar copia de seguridad</string>
+
+    <string name="appearance_theme">Tema</string>
+    <string name="appearance_theme_system">Seguir sistema</string>
+    <string name="appearance_theme_light">Claro</string>
+    <string name="appearance_theme_dark">Oscuro</string>
+    <string name="appearance_dynamic_colors">Colores dinámicos (Material You)</string>
+    <string name="appearance_blur_radius">Radio de desenfoque</string>
+    <string name="appearance_glass_opacity">Opacidad del cristal</string>
+    <string name="appearance_top_fade">Intensidad del difuminado superior</string>
+    <string name="appearance_custom_font">Fuente personalizada</string>
+    <string name="appearance_import_font">Importar .ttf / .otf</string>
+    <string name="appearance_reset_font">Restablecer fuente predeterminada</string>
+
+    <string name="navbar_style">Estilo de barra</string>
+    <string name="navbar_style_pill">Píldora flotante</string>
+    <string name="navbar_style_classic">Clásica (ancha)</string>
+    <string name="navbar_position">Posición</string>
+    <string name="navbar_position_bottom">Inferior</string>
+    <string name="navbar_position_top">Superior</string>
+    <string name="navbar_behavior">Comportamiento al scroll</string>
+    <string name="navbar_behavior_fixed">Fija</string>
+    <string name="navbar_behavior_hide">Contraer / ocultar al scroll</string>
+    <string name="navbar_chameleon">Barra superior adaptativa</string>
+    <string name="navbar_pull_refresh">Deslizar para recargar</string>
+    <string name="navbar_swipe_tabs">Deslizar barra para cambiar pestaña</string>
+
+    <string name="home_start_page">Página de inicio</string>
+    <string name="home_start_kiri">Inicio Kiri (nativo)</string>
+    <string name="home_start_custom">URL personalizada</string>
+    <string name="home_show_greeting">Mostrar saludo</string>
+    <string name="home_show_search">Mostrar barra de búsqueda</string>
+    <string name="home_show_shortcuts">Mostrar accesos directos</string>
+    <string name="home_background">Estilo de fondo</string>
+    <string name="home_bg_dynamic">Degradado Material You</string>
+    <string name="home_bg_minimal">Minimalista</string>
+    <string name="home_bg_image">Imagen de galería</string>
+
+    <string name="search_engine">Motor de búsqueda predeterminado</string>
+
+    <string name="privacy_adblock">Bloqueador de anuncios</string>
+    <string name="privacy_https_only">Modo solo HTTPS</string>
+    <string name="privacy_third_party_cookies">Bloquear cookies de terceros</string>
+    <string name="privacy_dnt">Enviar Do Not Track</string>
+    <string name="privacy_clear_on_exit">Borrar datos al salir</string>
+    <string name="privacy_no_images">Bloquear imágenes (ahorro de datos)</string>
+    <string name="privacy_blocked_count">Bloqueados: %d</string>
+
+    <string name="web_dark_mode">Modo oscuro algorítmico</string>
+    <string name="web_text_zoom">Zoom de texto</string>
+    <string name="web_javascript">JavaScript</string>
+    <string name="web_block_popups">Bloquear ventanas emergentes</string>
+
+    <string name="lang_title">Idiomas</string>
+    <string name="lang_builtin">Integrado</string>
+    <string name="lang_download">Descargar</string>
+    <string name="lang_downloading">Descargando…</string>
+    <string name="lang_applied">Aplicado ✓</string>
+    <string name="lang_delete">Eliminar caché</string>
+    <string name="lang_error_download">Error al descargar. Verifica tu conexión.</string>
+    <string name="lang_apply_success">¡Idioma aplicado correctamente!</string>
+
+    <string name="about_title">Acerca de Kiri</string>
+    <string name="about_version">Versión</string>
+    <string name="about_slogan">Navega sin peso.</string>
+    <string name="about_creator">Creado por Jhayder · @JHayDEr21</string>
+    <string name="about_github_profile">Perfil de GitHub</string>
+    <string name="about_github_repo">Ver repositorio</string>
+    <string name="about_view_onboarding">Ver pantalla de bienvenida</string>
+    <string name="about_oss_credits">Créditos de código abierto</string>
+
+    <string name="onboarding_skip">Omitir</string>
+    <string name="onboarding_next">Siguiente</string>
+    <string name="onboarding_start">Comenzar a navegar</string>
+    <string name="onboarding_set_default">Establecer como navegador predeterminado</string>
+    <string name="onboarding_p1_title">Bienvenido a Kiri</string>
+    <string name="onboarding_p1_subtitle">Navega sin peso.</string>
+    <string name="onboarding_p1_pill1_title">Ultraligero</string>
+    <string name="onboarding_p1_pill1_body">~2.5 MB APK</string>
+    <string name="onboarding_p1_pill2_title">Frosted Glass</string>
+    <string name="onboarding_p1_pill2_body">Desenfoque en tiempo real</string>
+    <string name="onboarding_p1_pill3_title">AdBlock</string>
+    <string name="onboarding_p1_pill3_body">Nativo O(1)</string>
+    <string name="onboarding_p1_choose_language">Elige tu idioma</string>
+    <string name="onboarding_p2_title">Estilo y Navegación</string>
+    <string name="onboarding_p2_subtitle">Hazlo tuyo.</string>
+    <string name="onboarding_p2_bar_style">Estilo de barra</string>
+    <string name="onboarding_p2_position">Posición</string>
+    <string name="onboarding_p2_dynamic_colors">Colores dinámicos</string>
+    <string name="onboarding_p3_title">Búsqueda y Privacidad</string>
+    <string name="onboarding_p3_subtitle">Tus datos, tus reglas.</string>
+    <string name="onboarding_p3_engine">Motor de búsqueda predeterminado</string>
+    <string name="onboarding_p3_adblock">Escudo AdBlock</string>
+    <string name="onboarding_p3_https">Modo solo HTTPS</string>
+    <string name="onboarding_p4_title">¡Todo listo!</string>
+    <string name="onboarding_p4_subtitle">Kiri está listo. Disfruta de navegar sin peso.</string>
+
+    <string name="ok">Aceptar</string>
+    <string name="cancel">Cancelar</string>
+    <string name="save">Guardar</string>
+    <string name="delete">Eliminar</string>
+    <string name="close">Cerrar</string>
+    <string name="done">Hecho</string>
+    <string name="loading">Cargando…</string>
+    <string name="error_generic">Algo salió mal. Por favor, inténtalo de nuevo.</string>
+</resources>

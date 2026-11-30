@@ -28,6 +28,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
 import com.frostbrowser.app.browser.BrowserTab
@@ -37,9 +38,11 @@ import com.frostbrowser.app.browser.PendingDownload
 import com.frostbrowser.app.browser.TabManager
 import com.frostbrowser.app.browser.TextSelectionInfo
 import com.frostbrowser.app.browser.WebPermissionPrompt
+import com.frostbrowser.app.i18n.LocaleManager
 import com.frostbrowser.app.settings.BrowserSettingsStore
 import com.frostbrowser.app.settings.ToolbarBehavior
 import com.frostbrowser.app.ui.BrowserScreen
+import com.frostbrowser.app.ui.onboarding.OnboardingScreen
 import com.frostbrowser.app.ui.theme.FrostBrowserTheme
 import com.frostbrowser.app.ui.theme.resolveDarkTheme
 
@@ -48,6 +51,7 @@ class MainActivity : ComponentActivity() {
 
     private lateinit var settingsStore: BrowserSettingsStore
     private lateinit var tabManager: TabManager
+    private lateinit var localeManager: LocaleManager
     private var deferredDownload: PendingDownload? = null
     private var isScrolledCompact by mutableStateOf(false)
     private var isPullRefreshing by mutableStateOf(false)
@@ -102,6 +106,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
 
         settingsStore = BrowserSettingsStore(this)
+        localeManager = LocaleManager(this)
         tabManager = TabManager(
             context = this,
             settings = settingsStore,
@@ -185,7 +190,25 @@ class MainActivity : ComponentActivity() {
                 dynamicColors = settingsStore.dynamicColors,
                 customFontPath = settingsStore.customFontPath
             ) {
-                BrowserScreen(
+                // Show onboarding on first run, or when re-opened from About
+                val onboardingDone = remember {
+                    mutableStateOf(
+                        getSharedPreferences("kiri_onboarding", MODE_PRIVATE)
+                            .getBoolean("completed", false)
+                    )
+                }
+                if (!onboardingDone.value) {
+                    OnboardingScreen(
+                        settings = settingsStore,
+                        localeManager = localeManager,
+                        onFinished = {
+                            getSharedPreferences("kiri_onboarding", MODE_PRIVATE)
+                                .edit().putBoolean("completed", true).apply()
+                            onboardingDone.value = true
+                        }
+                    )
+                } else {
+                    BrowserScreen(
                     tabManager = tabManager,
                     isScrolledCompact = isScrolledCompact,
                     pullToRefreshState = pullToRefreshState,
@@ -216,6 +239,7 @@ class MainActivity : ComponentActivity() {
                     },
                     onExitApp = { moveTaskToBack(true) }
                 )
+                } // end else (onboarding done)
             }
         }
     }

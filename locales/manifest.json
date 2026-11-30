@@ -1,0 +1,38 @@
+[
+  {
+    "code": "en",
+    "name": "English",
+    "nativeName": "English",
+    "file": "en.xml",
+    "author": "Kiri Team",
+    "builtin": true
+  },
+  {
+    "code": "es",
+    "name": "Spanish",
+    "nativeName": "Español",
+    "file": "es.xml",
+    "author": "JHayDEr21"
+  },
+  {
+    "code": "ru",
+    "name": "Russian",
+    "nativeName": "Русский",
+    "file": "ru.xml",
+    "author": "Community"
+  },
+  {
+    "code": "ja",
+    "name": "Japanese",
+    "nativeName": "日本語",
+    "file": "ja.xml",
+    "author": "Community"
+  },
+  {
+    "code": "pt",
+    "name": "Portuguese",
+    "nativeName": "Português",
+    "file": "pt.xml",
+    "author": "Community"
+  }
+]
