@@ -605,13 +605,14 @@ fun FrostedFloatingToolbar(
                 // Micro-difuminado de 10.dp debajo de la Píldora Superior para transición suave
                 if (isTop && navBarStyle == NavBarStyle.PILL && !isHome) {
                     val surfaceColor = MaterialTheme.colorScheme.surface
+                    val microBlurRadius = blurRadius.coerceAtLeast(8.dp)
                     Spacer(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(10.dp)
                             .hazeEffect(state = hazeState) {
                                 backgroundColor = Color.Transparent
-                                blurRadius = blurRadius.coerceAtLeast(8.dp)
+                                this.blurRadius = microBlurRadius
                                 progressive = HazeProgressive.verticalGradient(
                                     startIntensity = 1f,
                                     endIntensity = 0f
