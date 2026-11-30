@@ -3,11 +3,15 @@ package com.frostbrowser.app.i18n
 import android.content.Context
 import android.content.SharedPreferences
 import android.util.Xml
+import androidx.annotation.StringRes
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.res.stringResource
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -68,7 +72,7 @@ class LocaleManager(context: Context) {
     ) {
         scope.launch {
             onProgress(LocaleDownloadState.DOWNLOADING)
-            val result = withContext(Dispatchers.IO) {
+            val result: Map<String, String>? = withContext(Dispatchers.IO) {
                 runCatching {
                     val destDir = File(appContext.filesDir, "locales").apply { mkdirs() }
                     val destFile = File(destDir, "$code.xml")
@@ -77,15 +81,19 @@ class LocaleManager(context: Context) {
                         readTimeout = 15_000
                         requestMethod = "GET"
                     }
-                    try {
-                        if (conn.responseCode != 200) return@runCatching false
-                        conn.inputStream.use { input ->
-                            destFile.outputStream().use { output -> input.copyTo(output) }
+                    val ok = try {
+                        if (conn.responseCode != 200) {
+                            false
+                        } else {
+                            conn.inputStream.use { input ->
+                                destFile.outputStream().use { output -> input.copyTo(output) }
+                            }
+                            true
                         }
                     } finally {
                         conn.disconnect()
                     }
-                    parseXmlFile(destFile)
+                    if (ok == true) parseXmlFile(destFile) else null
                 }.getOrNull()
             }
             if (result != null && result.isNotEmpty()) {
@@ -181,9 +189,18 @@ class LocaleManager(context: Context) {
         private const val KEY_ACTIVE_LOCALE = "active_locale"
         /** Base URL pointing to the locales/ folder in the GitHub repo. */
         const val LOCALES_BASE_URL =
-            "https://raw.githubusercontent.com/JHayDEr21/Frost-Browser/main/locales/"
+            "https://raw.githubusercontent.com/JHayDEr21/KIRI-Browser/main/locales/"
         const val MANIFEST_URL = "${LOCALES_BASE_URL}manifest.json"
     }
+}
+
+val LocalLocaleManager = compositionLocalOf<LocaleManager?> { null }
+
+@Composable
+fun kiriStr(key: String, @StringRes fallbackRes: Int): String {
+    val fallback = stringResource(fallbackRes)
+    val lm = LocalLocaleManager.current ?: return fallback
+    return lm.strings[key] ?: fallback
 }
 
 enum class LocaleDownloadState { IDLE, DOWNLOADING, DONE, ERROR }

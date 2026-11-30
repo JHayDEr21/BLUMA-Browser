@@ -124,12 +124,17 @@ fun BrowserScreen(
     onResolveWebPermission: (Boolean) -> Unit,
     onResolveGeolocation: (Boolean) -> Unit,
     onExpandCompactBar: () -> Unit,
+    onOpenOnboarding: () -> Unit = {},
     onExitApp: () -> Unit
 ) {
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
     val settings = tabManager.settings
     val hazeState = rememberHazeState()
+
+    LaunchedEffect(tabManager.activeTabId) {
+        onDismissSelection()
+    }
 
     var showTabSwitcher by remember { mutableStateOf(false) }
     var showPopupMenu by remember { mutableStateOf(false) }
@@ -815,6 +820,10 @@ fun BrowserScreen(
                 onOpenUrlInBrowser = { targetUrl ->
                     showSettings = false
                     tabManager.openNewTab(targetUrl, select = true)
+                },
+                onOpenOnboarding = {
+                    showSettings = false
+                    onOpenOnboarding()
                 },
                 onBack = { showSettings = false }
             )

@@ -24,6 +24,7 @@ import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.spring
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.pulltorefresh.PullToRefreshState
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -38,6 +39,7 @@ import com.frostbrowser.app.browser.PendingDownload
 import com.frostbrowser.app.browser.TabManager
 import com.frostbrowser.app.browser.TextSelectionInfo
 import com.frostbrowser.app.browser.WebPermissionPrompt
+import com.frostbrowser.app.i18n.LocalLocaleManager
 import com.frostbrowser.app.i18n.LocaleManager
 import com.frostbrowser.app.settings.BrowserSettingsStore
 import com.frostbrowser.app.settings.ToolbarBehavior
@@ -190,56 +192,59 @@ class MainActivity : ComponentActivity() {
                 dynamicColors = settingsStore.dynamicColors,
                 customFontPath = settingsStore.customFontPath
             ) {
-                // Show onboarding on first run, or when re-opened from About
-                val onboardingDone = remember {
-                    mutableStateOf(
-                        getSharedPreferences("kiri_onboarding", MODE_PRIVATE)
-                            .getBoolean("completed", false)
-                    )
-                }
-                if (!onboardingDone.value) {
-                    OnboardingScreen(
-                        settings = settingsStore,
-                        localeManager = localeManager,
-                        onFinished = {
+                CompositionLocalProvider(LocalLocaleManager provides localeManager) {
+                    // Show onboarding on first run, or when re-opened from About
+                    val onboardingDone = remember {
+                        mutableStateOf(
                             getSharedPreferences("kiri_onboarding", MODE_PRIVATE)
-                                .edit().putBoolean("completed", true).apply()
-                            onboardingDone.value = true
-                        }
-                    )
-                } else {
-                    BrowserScreen(
-                    tabManager = tabManager,
-                    isScrolledCompact = isScrolledCompact,
-                    pullToRefreshState = pullToRefreshState,
-                    isPullRefreshing = isPullRefreshing,
-                    webPermissionPrompt = activeWebPermissionPrompt,
-                    geolocationPrompt = activeGeolocationPrompt,
-                    selectionInfo = activeSelectionInfo,
-                    longPressTarget = activeLongPressTarget,
-                    onDismissSelection = { activeSelectionInfo = null },
-                    onDismissLongPress = { activeLongPressTarget = null },
-                    onResolveWebPermission = { allow ->
-                        val prompt = activeWebPermissionPrompt
-                        activeWebPermissionPrompt = null
-                        if (prompt != null) {
-                            handleWebPermissionDecision(prompt, allow)
-                        }
-                    },
-                    onResolveGeolocation = { allow ->
-                        val prompt = activeGeolocationPrompt
-                        activeGeolocationPrompt = null
-                        if (prompt != null) {
-                            handleGeolocationDecision(prompt, allow)
-                        }
-                    },
-                    onExpandCompactBar = {
-                        accumulatedScrollDy = 0
-                        isScrolledCompact = false
-                    },
-                    onExitApp = { moveTaskToBack(true) }
-                )
-                } // end else (onboarding done)
+                                .getBoolean("completed", false)
+                        )
+                    }
+                    if (!onboardingDone.value) {
+                        OnboardingScreen(
+                            settings = settingsStore,
+                            localeManager = localeManager,
+                            onFinished = {
+                                getSharedPreferences("kiri_onboarding", MODE_PRIVATE)
+                                    .edit().putBoolean("completed", true).apply()
+                                onboardingDone.value = true
+                            }
+                        )
+                    } else {
+                        BrowserScreen(
+                            tabManager = tabManager,
+                            isScrolledCompact = isScrolledCompact,
+                            pullToRefreshState = pullToRefreshState,
+                            isPullRefreshing = isPullRefreshing,
+                            webPermissionPrompt = activeWebPermissionPrompt,
+                            geolocationPrompt = activeGeolocationPrompt,
+                            selectionInfo = activeSelectionInfo,
+                            longPressTarget = activeLongPressTarget,
+                            onDismissSelection = { activeSelectionInfo = null },
+                            onDismissLongPress = { activeLongPressTarget = null },
+                            onResolveWebPermission = { allow ->
+                                val prompt = activeWebPermissionPrompt
+                                activeWebPermissionPrompt = null
+                                if (prompt != null) {
+                                    handleWebPermissionDecision(prompt, allow)
+                                }
+                            },
+                            onResolveGeolocation = { allow ->
+                                val prompt = activeGeolocationPrompt
+                                activeGeolocationPrompt = null
+                                if (prompt != null) {
+                                    handleGeolocationDecision(prompt, allow)
+                                }
+                            },
+                            onExpandCompactBar = {
+                                accumulatedScrollDy = 0
+                                isScrolledCompact = false
+                            },
+                            onOpenOnboarding = { onboardingDone.value = false },
+                            onExitApp = { moveTaskToBack(true) }
+                        )
+                    }
+                }
             }
         }
     }
@@ -321,6 +326,9 @@ class MainActivity : ComponentActivity() {
 
     private fun handleWebScrollDelta(tab: BrowserTab, dy: Int, scrollY: Int) {
         if (tab.id != tabManager.activeTabId) return
+        if (activeSelectionInfo != null && kotlin.math.abs(dy) > 12) {
+            activeSelectionInfo = null
+        }
         if (settingsStore.toolbarBehavior == ToolbarBehavior.FIXED) {
             if (isScrolledCompact) isScrolledCompact = false
             return

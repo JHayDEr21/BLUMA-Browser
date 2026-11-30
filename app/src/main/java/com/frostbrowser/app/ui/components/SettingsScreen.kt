@@ -2,6 +2,9 @@ package com.frostbrowser.app.ui.components
 
 import android.graphics.Bitmap
 import android.widget.Toast
+import com.frostbrowser.app.R
+import com.frostbrowser.app.i18n.LocalLocaleManager
+import com.frostbrowser.app.i18n.kiriStr
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -129,6 +132,7 @@ fun SettingsScreen(
     onClearBrowsingData: () -> Unit,
     onOpenPlaygroundEdit: () -> Unit,
     onOpenUrlInBrowser: (String) -> Unit,
+    onOpenOnboarding: () -> Unit = {},
     onBack: () -> Unit
 ) {
     var currentRoute by remember { mutableStateOf(SettingsRoute.HUB) }
@@ -184,7 +188,7 @@ fun SettingsScreen(
                 SettingsRoute.SEARCH -> SearchSettingsPage(topBarContentOffset, settings)
                 SettingsRoute.PRIVACY -> PrivacySettingsPage(topBarContentOffset, settings, onSettingsApplied, onClearBrowsingData)
                 SettingsRoute.WEB -> WebAccessibilitySettingsPage(topBarContentOffset, settings, onSettingsApplied)
-                SettingsRoute.ABOUT -> AboutKiriPage(topBarContentOffset, onOpenUrlInBrowser)
+                SettingsRoute.ABOUT -> AboutKiriPage(topBarContentOffset, onOpenUrlInBrowser, onOpenOnboarding)
             }
         }
 
@@ -216,9 +220,9 @@ fun SettingsScreen(
                 title = {
                     if (currentRoute == SettingsRoute.HUB) {
                         Column {
-                            Text("Configuración", fontWeight = FontWeight.Bold)
+                            Text(kiriStr("settings_title", R.string.settings_title), fontWeight = FontWeight.Bold)
                             Text(
-                                "Kiri v1.0.0 · Navega sin peso",
+                                "Kiri v1.1.0 · ${kiriStr("about_slogan", R.string.about_slogan)}",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.primary
                             )
@@ -268,6 +272,7 @@ private fun SettingsHubContent(
             SettingsSearchEntry("Tema y colores dinámicos Material You", "tema claro oscuro sistema material you", SettingsRoute.APPEARANCE),
             SettingsSearchEntry("Desenfoque y opacidad Frosted Glass", "blur cristal radio opacidad haze", SettingsRoute.APPEARANCE),
             SettingsSearchEntry("Fuente personalizada (.ttf / .otf)", "fuente tipografia ttf otf letra", SettingsRoute.APPEARANCE),
+            SettingsSearchEntry("Idiomas / Languages (OTA)", "idioma language español english russian japanese portuguese ota", SettingsRoute.APPEARANCE),
             SettingsSearchEntry("Estilo de barra (Clásica o Píldora)", "barra pildora clasica chrome blur", SettingsRoute.NAVIGATION),
             SettingsSearchEntry("Posición superior o inferior y blur camaleónico", "superior inferior camaleon status bar", SettingsRoute.NAVIGATION),
             SettingsSearchEntry("Deslizar para recargar y gestos táctiles", "pull to refresh gestos deslizar pestañas borde", SettingsRoute.NAVIGATION),
@@ -608,6 +613,27 @@ private fun AppearanceSettingsPage(
                                 Text("Restaurar")
                             }
                         }
+                    }
+                }
+            }
+        }
+
+        item {
+            val localeManager = LocalLocaleManager.current
+            if (localeManager != null) {
+                val langHaze = rememberHazeState()
+                SettingsSection(title = kiriStr("settings_languages", R.string.settings_languages)) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(24.dp))
+                            .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.72f))
+                            .padding(vertical = 8.dp)
+                    ) {
+                        LanguageSettingsSection(
+                            localeManager = localeManager,
+                            hazeState = langHaze
+                        )
                     }
                 }
             }
@@ -1191,7 +1217,8 @@ private fun WebAccessibilitySettingsPage(
 @Composable
 private fun AboutKiriPage(
     topContentOffset: Dp,
-    onOpenUrlInBrowser: (String) -> Unit
+    onOpenUrlInBrowser: (String) -> Unit,
+    onOpenOnboarding: () -> Unit
 ) {
     val context = LocalContext.current
     val avatarBitmap by produceState<Bitmap?>(initialValue = null) {
@@ -1239,29 +1266,33 @@ private fun AboutKiriPage(
                 }
                 Spacer(modifier = Modifier.height(14.dp))
                 Text(
-                    text = "Kiri v1.0.0",
+                    text = "Kiri v1.1.0",
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = "Navega sin peso",
+                    text = kiriStr("about_slogan", R.string.about_slogan),
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.primary
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text = "Creado por Jhayder (@JHayDEr21)",
+                    text = kiriStr("about_creator", R.string.about_creator),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(modifier = Modifier.height(16.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Button(onClick = { onOpenUrlInBrowser("https://github.com/JHayDEr21") }) {
-                        Text("Perfil GitHub")
+                        Text(kiriStr("about_github_profile", R.string.about_github_profile))
                     }
-                    FilledTonalButton(onClick = { onOpenUrlInBrowser("https://github.com/JHayDEr21/Frost-Browser") }) {
-                        Text("Repositorio")
+                    FilledTonalButton(onClick = { onOpenUrlInBrowser("https://github.com/JHayDEr21/KIRI-Browser") }) {
+                        Text(kiriStr("about_github_repo", R.string.about_github_repo))
                     }
+                }
+                Spacer(modifier = Modifier.height(10.dp))
+                OutlinedButton(onClick = onOpenOnboarding) {
+                    Text(kiriStr("about_view_onboarding", R.string.about_view_onboarding))
                 }
             }
         }

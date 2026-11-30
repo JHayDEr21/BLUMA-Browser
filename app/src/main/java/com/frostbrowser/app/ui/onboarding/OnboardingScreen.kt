@@ -28,7 +28,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowForward
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Language
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -39,14 +38,17 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.frostbrowser.app.R
 import com.frostbrowser.app.i18n.LocaleDownloadState
 import com.frostbrowser.app.i18n.LocaleEntry
 import com.frostbrowser.app.i18n.LocaleManager
+import com.frostbrowser.app.i18n.kiriStr
 import com.frostbrowser.app.settings.BrowserSettingsStore
 import com.frostbrowser.app.settings.NavBarPosition
 import com.frostbrowser.app.settings.NavBarStyle
@@ -153,7 +155,7 @@ fun OnboardingScreen(
                 // Skip (pages 0–2) or empty space (page 3)
                 if (pagerState.currentPage < 3) {
                     TextButton(onClick = onFinished) {
-                        Text("Skip", fontFamily = fontFamily)
+                        Text(kiriStr("onboarding_skip", R.string.onboarding_skip), fontFamily = fontFamily)
                     }
                 } else {
                     Spacer(Modifier.width(60.dp))
@@ -173,7 +175,8 @@ fun OnboardingScreen(
                     contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp)
                 ) {
                     Text(
-                        text = if (isLast) "Start Browsing" else "Next",
+                        text = if (isLast) kiriStr("onboarding_start", R.string.onboarding_start)
+                        else kiriStr("onboarding_next", R.string.onboarding_next),
                         fontFamily = fontFamily,
                         fontWeight = FontWeight.SemiBold
                     )
@@ -230,21 +233,25 @@ private fun OnboardingPage1(
                 .size(96.dp)
                 .scale(iconScale)
                 .clip(RoundedCornerShape(24.dp))
-                .background(MaterialTheme.colorScheme.primaryContainer),
+                .background(Color(0xFF0F172A)),
             contentAlignment = Alignment.Center
         ) {
-            Text("🌫️", fontSize = 48.sp)
+            Image(
+                painter = painterResource(R.drawable.ic_launcher_foreground),
+                contentDescription = "Kiri",
+                modifier = Modifier.size(118.dp)
+            )
         }
 
         Text(
-            text = "Welcome to Kiri",
+            text = kiriStr("onboarding_p1_title", R.string.onboarding_p1_title),
             style = MaterialTheme.typography.headlineMedium,
             fontWeight = FontWeight.Bold,
             fontFamily = fontFamily,
             textAlign = TextAlign.Center
         )
         Text(
-            text = "Weightless browsing.",
+            text = kiriStr("onboarding_p1_subtitle", R.string.onboarding_p1_subtitle),
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontFamily = fontFamily,
@@ -276,8 +283,8 @@ private fun OnboardingPage1(
             FrostedCard(hazeState) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Icon(Icons.Default.Language, null, Modifier.size(16.dp))
-                        Text("Choose your language", style = MaterialTheme.typography.labelLarge, fontFamily = fontFamily)
+                        Text("🌐", fontSize = 15.sp)
+                        Text(kiriStr("onboarding_p1_choose_language", R.string.onboarding_p1_choose_language), style = MaterialTheme.typography.labelLarge, fontFamily = fontFamily)
                     }
                     langEntries.take(5).forEach { entry ->
                         val dlState = downloadStates[entry.code] ?: LocaleDownloadState.IDLE
@@ -447,9 +454,9 @@ private fun OnboardingPage4(hazeState: HazeState, onSetDefault: () -> Unit) {
         }
         AnimatedVisibility(visible, enter = slideInVertically(spring(dampingRatio = 0.82f, stiffness = 380f)) { it / 2 } + fadeIn(tween(500))) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("All set!", style = MaterialTheme.typography.headlineMedium,
+                Text(kiriStr("onboarding_p4_title", R.string.onboarding_p4_title), style = MaterialTheme.typography.headlineMedium,
                     fontWeight = FontWeight.Bold, fontFamily = fontFamily, textAlign = TextAlign.Center)
-                Text("Kiri is ready. Enjoy weightless browsing.",
+                Text(kiriStr("onboarding_p4_subtitle", R.string.onboarding_p4_subtitle),
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontFamily = fontFamily, textAlign = TextAlign.Center)
@@ -459,7 +466,7 @@ private fun OnboardingPage4(hazeState: HazeState, onSetDefault: () -> Unit) {
                     shape = RoundedCornerShape(50),
                     contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp)
                 ) {
-                    Text("Set as default browser", fontFamily = fontFamily)
+                    Text(kiriStr("onboarding_set_default", R.string.onboarding_set_default), fontFamily = fontFamily)
                 }
             }
         }
@@ -470,15 +477,17 @@ private fun OnboardingPage4(hazeState: HazeState, onSetDefault: () -> Unit) {
 
 @Composable
 private fun FrostedCard(hazeState: HazeState, content: @Composable ColumnScope.() -> Unit) {
+    val cardBg = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.72f)
+    val borderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
     Surface(
         modifier = Modifier
             .fillMaxWidth()
             .hazeEffect(state = hazeState) {
-                backgroundColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.72f)
+                backgroundColor = cardBg
                 blurRadius = 20.dp
                 progressive = HazeProgressive.verticalGradient(startIntensity = 1f, endIntensity = 0.85f)
             }
-            .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f), RoundedCornerShape(20.dp))
+            .border(0.5.dp, borderColor, RoundedCornerShape(20.dp))
             .clip(RoundedCornerShape(20.dp)),
         color = Color.Transparent,
         tonalElevation = 0.dp
@@ -490,13 +499,15 @@ private fun FrostedCard(hazeState: HazeState, content: @Composable ColumnScope.(
 @Composable
 private fun FrostedPill(hazeState: HazeState, icon: String, label: String) {
     val fontFamily = LocalCustomFontFamily.current
+    val pillBg = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.65f)
+    val borderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
     Surface(
         modifier = Modifier
             .hazeEffect(state = hazeState) {
-                backgroundColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.65f)
+                backgroundColor = pillBg
                 blurRadius = 16.dp
             }
-            .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f), RoundedCornerShape(50))
+            .border(0.5.dp, borderColor, RoundedCornerShape(50))
             .clip(RoundedCornerShape(50)),
         color = Color.Transparent
     ) {
