@@ -1,58 +1,168 @@
-# Kiri — Weightless browsing
+<div align="center">
 
-> **Navega sin peso.**
+<img src="assets/hero-banner.svg" alt="Kiri — Weightless browsing" width="100%" />
 
-[![Build APK](https://github.com/JHayDEr21/KIRI-Browser/actions/workflows/build-apk.yml/badge.svg)](https://github.com/JHayDEr21/KIRI-Browser/actions/workflows/build-apk.yml)
-[![Release](https://img.shields.io/github/v/release/JHayDEr21/KIRI-Browser?label=release&color=6c5ce7)](https://github.com/JHayDEr21/KIRI-Browser/releases)
+<br /><br />
 
-**Kiri** (*mist* in Japanese / *niebla* en japonés) is an ultra-lightweight Android browser (< 3 MB per ABI) built on **Android System WebView** and **Jetpack Compose** with **Material 3 Expressive** motion and real-time **Frosted Glass** surfaces.
+**Kiri** (*"Weightless browsing"*) is an ultra-lightweight (~3 MB) Android browser powered by **Android System WebView**, **Jetpack Compose**, and real-time **Frosted Glass** (`Haze`), featuring a built-in **uBlock Origin Lite** filtering engine, **OTA language packs**, and zero telemetry.
+
+*Navegador Android ultraligero (~3 MB) con interfaz Material 3 Expressive, cristal esmerilado en tiempo real, bloqueador uBlock Origin Lite, idiomas OTA desde GitHub y cero rastreo.*
+
+<br />
+
+<a href="https://github.com/JHayDEr21/KIRI-Browser/releases">
+  <img src="https://img.shields.io/github/downloads/JHayDEr21/KIRI-Browser/total?style=for-the-badge&labelColor=161b22&color=21262d" alt="Total Downloads" />
+</a>
+<a href="https://github.com/JHayDEr21/KIRI-Browser/stargazers">
+  <img src="https://img.shields.io/github/stars/JHayDEr21/KIRI-Browser?style=for-the-badge&labelColor=161b22&color=21262d" alt="GitHub Stars" />
+</a>
+<a href="https://github.com/JHayDEr21/KIRI-Browser/network/members">
+  <img src="https://img.shields.io/github/forks/JHayDEr21/KIRI-Browser?style=for-the-badge&labelColor=161b22&color=21262d" alt="Forks" />
+</a>
+<a href="https://github.com/JHayDEr21/KIRI-Browser/releases/latest">
+  <img src="https://img.shields.io/github/v/release/JHayDEr21/KIRI-Browser?style=for-the-badge&labelColor=161b22&color=21262d" alt="Latest Release" />
+</a>
+<img src="https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=for-the-badge&labelColor=161b22&color=21262d" alt="Android 8.0+" />
+<a href="LICENSE">
+  <img src="https://img.shields.io/badge/License-GPL--3.0-blue?style=for-the-badge&labelColor=161b22&color=21262d" alt="License GPL-3.0" />
+</a>
+
+</div>
 
 ---
 
-## Key Features
+> [!TIP]
+> Download **Kiri** exclusively from the official [GitHub Releases](https://github.com/JHayDEr21/KIRI-Browser/releases) page to receive consistently signed APKs that install cleanly over previous versions without losing your history, bookmarks, or Playground layout.
 
-- **Real-time Frosted Glass & Material You:** `dev.chrisbanes.haze` progressive blur (`HazeProgressive.verticalGradient`), Light/Dark/System/**AMOLED Black** themes, Material You dynamic colors, and **5 selectable launcher icon styles**.
-- **Adaptive Top & Bottom Navigation:** Floating pill or classic bar at top or bottom, Chameleon status bar tinting, scroll-aware compaction with progressive top blur, and swipe gestures.
-- **uBlock Origin Lite Engine (`UBOLiteEngine`):** O(1) in-memory `HashSet` filtering, updatable static host lists (`filesDir/filters/`), **Basic / Balanced / Strict** levels with cosmetic CSS ad & cookie-banner hiding, and per-site whitelist.
-- **Built-in English + OTA Language Packs:** Compiled cleanly with English (`values/strings.xml`) offline and 1:1 OTA language packs (`es`, `ru`, `ja`, `pt`) fetched directly from GitHub (`locales/`) without restarting.
-- **Material 3 Expressive Onboarding:** Animated organic morphing Canvas blobs behind Frosted Glass cards for language selection, layout, search engine, privacy shields, default-browser setup, and open-source contribution links.
-- **Modular Frosted Menu & Site Info Panel:** Forward, Reload/Stop, Bookmark, Share, Find in page, Reader Mode, Listen to page (`TextToSpeech`), Print / PDF (`PrintManager`), Desktop mode, Immersive fullscreen, Translate, Add to Kiri Home / Android Launcher, View source, and interactive SSL/permissions lock sheet.
-- **Developer Mode & Diagnostics (`KiriLogger`):** Opt-in Developer Mode in **Settings > Advanced** capturing uncaught crash stacktraces, WebView errors, and network/filter errors in a local circular log viewer with one-tap Copy, Clear, and pre-filled GitHub issue reporting.
-- **Persistent History, Bookmarks & Downloads:** Date-grouped history (never logs private tabs), bookmark manager with HD favicons, live URL suggestions, internal downloads list, tab session restore, and custom User-Agent profiles.
+> [!NOTE]
+> **Kiri** runs on **Android 8.0 (Oreo) and above**, with **Material You** wallpaper dynamic theming enabled automatically on **Android 12+**.
 
 ---
 
-## Download (`v2.0.0`)
+## How to install
 
-All APKs are built in the cloud via GitHub Actions with R8 minification and resource shrinking enabled. Full changelog: [RELEASE_NOTES.md](RELEASE_NOTES.md).
+1. Open the [Releases](https://github.com/JHayDEr21/KIRI-Browser/releases/latest) page and download the APK that matches your device architecture.
+2. Tap the downloaded `.apk` file and allow installation from your browser/file manager if prompted.
+3. Launch **Kiri** and complete the quick **Onboarding** flow to pick your preferred **OTA language pack**, bar style (*Floating Pill* or *Classic*), theme (*System*, *Light*, *Dark*, or *AMOLED Black*), and search engine.
+4. Optionally set **Kiri** as your default browser on the final onboarding screen or in Android System Settings.
 
-| Architecture | Download |
+### Choosing the right APK
+
+| Build | Use it when |
 |---|---|
-| **ARM64** (most Android devices) | [Kiri-v2.0.0-arm64-v8a.apk](https://github.com/JHayDEr21/KIRI-Browser/releases/download/v2.0.0/Kiri-v2.0.0-arm64-v8a.apk) |
-| **ARM32** (legacy devices) | [Kiri-v2.0.0-armeabi-v7a.apk](https://github.com/JHayDEr21/KIRI-Browser/releases/download/v2.0.0/Kiri-v2.0.0-armeabi-v7a.apk) |
+| **`Kiri-v2.0.0-arm64-v8a.apk`** | Recommended for almost all modern 64-bit Android smartphones and tablets. |
+| **`Kiri-v2.0.0-armeabi-v7a.apk`** | Needed only for older 32-bit ARM Android devices. |
 
 ---
 
-## Contribute
+## Preview
 
-Kiri is open source and welcomes bug reports, feature requests, code contributions, and new OTA language packs in `locales/`:
+<p align="center">
+  <img src="assets/preview-1.png" alt="Frosted Glass UI" width="100%" />
+</p>
+<p align="center">
+  <img src="assets/preview-2.png" alt="Home Playground" width="100%" />
+</p>
+<p align="center">
+  <img src="assets/preview-3.png" alt="Privacy &amp; Tabs" width="100%" />
+</p>
+<p align="center">
+  <img src="assets/preview-4.png" alt="OTA Languages" width="100%" />
+</p>
 
-1. Fork this repository and copy `locales/en.xml` to `locales/<code>.xml` with translated string values keeping exact 1:1 key names.
-2. Register the language in `locales/manifest.json` (`code`, `name`, `nativeName`, `file`, `author`).
-3. Open a [Pull Request](https://github.com/JHayDEr21/KIRI-Browser/pulls) or submit feedback via [GitHub Issues](https://github.com/JHayDEr21/KIRI-Browser/issues).
+*(Maintainers can generate updated 1280×640 gallery cards offline using [tools/preview-studio.html](tools/preview-studio.html).)*
 
 ---
 
-## Resumen en Español
+## FAQ
 
-**Kiri** (*"Navega sin peso"*) es un navegador Android ultraligero basado en System WebView y Jetpack Compose. Incluye motor **uBlock Lite** con filtros actualizables y ocultamiento cosmético, tema **Negro AMOLED**, 5 variantes de ícono, historial, marcadores, panel SSL al tocar el candado, menú modular Frosted Glass (leer página, imprimir PDF, pantalla completa, ver código fuente), paquetes de idioma OTA desde GitHub, modo desarrollador con visor de logs (`KiriLogger`) y sección dedicada para contribuir en GitHub.
+<details>
+<summary><strong>Does Kiri collect any analytics, telemetry, or personal data?</strong></summary>
+
+No. Kiri has **zero telemetry**, no user accounts, and no analytics SDKs. History, bookmarks, downloads, and Playground layouts stay locally on your device. Private tabs never write to persistent browsing history.
+
+</details>
+
+<details>
+<summary><strong>How does the built-in uBlock Origin Lite engine work?</strong></summary>
+
+`UBOLiteEngine` intercepts requests inside `shouldInterceptRequest` using an $O(1)$ in-memory `HashSet` combined with updatable static host lists cached in `filesDir/filters/`. You can switch between **Basic**, **Balanced**, and **Strict** (including cosmetic CSS ad and cookie-banner hiding) or whitelist individual domains directly from the SSL lock panel or menu.
+
+</details>
+
+<details>
+<summary><strong>How do OTA Language Packs work without inflating the APK?</strong></summary>
+
+Only **English** (`app/src/main/res/values/strings.xml`) is compiled into the APK. Other languages (`es`, `ru`, `ja`, `pt`, and community additions) live as standard Android `.xml` files in [`locales/`](locales/) and are downloaded on demand from GitHub and applied live without restarting Kiri. See [`CONTRIBUTING.md`](CONTRIBUTING.md) to add a new language.
+
+</details>
+
+<details>
+<summary><strong>Can I customize the Home Playground ("Patio") and typography?</strong></summary>
+
+Yes. You can set a custom wallpaper with adjustable blur and dimming, rearrange **Quick Access** shortcuts in a horizontal carousel or grid, drag and drop clock/text widgets or PNG stickers on the canvas, and import custom `.ttf` / `.otf` fonts from **Settings > Appearance**.
+
+</details>
+
+<details>
+<summary><strong>How can I improve performance on older or modest GPUs?</strong></summary>
+
+Open **Settings > Appearance** and reduce the **Glass Blur Radius** slider or switch the theme to **AMOLED Black**. You can also enable **Data Saver (No Images)** in **Settings > Privacy** or the popup menu for ultra-fast loading on slow connections.
+
+</details>
 
 ---
 
-## Author & Credits
+## How to build it yourself
 
-Created by **Jhayder** ([@JHayDEr21](https://github.com/JHayDEr21))
+### Option A — Cloud Build via GitHub Actions (No local SDK needed)
+1. **Fork** `JHayDEr21/KIRI-Browser`.
+2. Push changes to `main` (or push a version tag like `v2.0.0`).
+3. GitHub Actions automatically runs [`.github/workflows/build-apk.yml`](.github/workflows/build-apk.yml) on `ubuntu-latest`, compiles minified split APKs (`arm64-v8a` and `armeabi-v7a`), and uploads them as build artifacts (or publishes a GitHub Release on `v*` tags).
+4. *(Optional)* Add a `KEYSTORE_BASE64` repository secret to sign releases with your persistent release keystore.
 
-- [Jetpack Compose](https://developer.android.com/compose) & [Material 3 Expressive](https://m3.material.io/)
-- [dev.chrisbanes.haze](https://github.com/chrisbanes/haze)
-- [androidx.webkit](https://developer.android.com/reference/androidx/webkit/package-summary)
+### Option B — Local Build with Android Studio / Gradle
+1. Clone the repository:
+   ```bash
+   git clone https://github.com/JHayDEr21/KIRI-Browser.git
+   cd KIRI-Browser
+   ```
+2. Open the project in **Android Studio** (or ensure **JDK 21** and Android SDK Platform `35` are installed).
+3. Build release split APKs:
+   ```bash
+   ./gradlew assembleRelease
+   ```
+   Outputs will be placed in `app/build/outputs/apk/release/`.
+
+---
+
+## Credits & Open-Source Acknowledgments
+
+### Creator & Maintainer
+- **Jhayder ([`@JHayDEr21`](https://github.com/JHayDEr21))** — Original concept, visual design, architecture, and development of **Kiri**.
+
+### Core Libraries & Engine
+- **Chris Banes ([`@chrisbanes`](https://github.com/chrisbanes))** — [`Haze`](https://github.com/chrisbanes/haze) for the real-time Frosted Glass and progressive blur rendering engine.
+- **Android Jetpack & AndroidX WebKit Team (Google)** — Jetpack Compose, Material 3 Expressive, `androidx.webkit`, and Android System WebView.
+
+### Filtering, Design & Browser Inspirations
+- **Raymond Hill ([`@gorhill`](https://github.com/gorhill))** — [`uBlock Origin Lite`](https://github.com/gorhill/uBlock) for the lightweight static & cosmetic filtering architecture.
+- **Arcbase Project ([`@arcbaseproject`](https://github.com/arcbaseproject))** — [`Eddy`](https://github.com/arcbaseproject/Eddy) for clean modular menu organization and lightweight WebView browser patterns.
+- **Miguel Ángel Rodríguez ([`@marodriguezd`](https://github.com/marodriguezd))** — [`material-3-frosted`](https://github.com/marodriguezd/material-3-frosted) for Frosted Glass Material 3 surface guidelines.
+- **Meticha ([`@meticha`](https://github.com/meticha))** — [`material-3-expressive-catalog`](https://github.com/meticha/material-3-expressive-catalog) for Material 3 Expressive segmented components and motion patterns.
+- **realidkroo ([`@realidkroo`](https://github.com/realidkroo))** — [`Mochy-Music`](https://github.com/realidkroo/Mochy-Music) for inspiration in the hierarchical Settings Hub layout and README presentation.
+
+### Community Translators
+Open to everyone contributing `.xml` language packs in [`locales/`](locales/)! Submit a Pull Request to see your language and credit listed here.
+
+---
+
+## Star History
+
+<a href="https://www.star-history.com/#JHayDEr21/KIRI-Browser&Date">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=JHayDEr21/KIRI-Browser&type=Date&theme=dark" />
+    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=JHayDEr21/KIRI-Browser&type=Date" />
+    <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=JHayDEr21/KIRI-Browser&type=Date" width="100%" />
+  </picture>
+</a>

@@ -1,0 +1,151 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 540" width="1280" height="540" role="img" aria-label="Kiri — Weightless browsing v2.0.0">
+  <defs>
+    <clipPath id="bannerClip">
+      <rect x="0" y="0" width="1280" height="540" rx="28" ry="28" />
+    </clipPath>
+
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0D1117" />
+      <stop offset="55%" stop-color="#111824" />
+      <stop offset="100%" stop-color="#161B22" />
+    </linearGradient>
+
+    <radialGradient id="mistOrbLeft" cx="24%" cy="48%" r="46%">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.24" />
+      <stop offset="55%" stop-color="#0EA5E9" stop-opacity="0.08" />
+      <stop offset="100%" stop-color="#0D1117" stop-opacity="0" />
+    </radialGradient>
+
+    <radialGradient id="mistOrbRight" cx="82%" cy="22%" r="48%">
+      <stop offset="0%" stop-color="#818CF8" stop-opacity="0.18" />
+      <stop offset="60%" stop-color="#38BDF8" stop-opacity="0.06" />
+      <stop offset="100%" stop-color="#161B22" stop-opacity="0" />
+    </radialGradient>
+
+    <linearGradient id="waveGrad1" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.02" />
+      <stop offset="50%" stop-color="#7DD3FC" stop-opacity="0.13" />
+      <stop offset="100%" stop-color="#818CF8" stop-opacity="0.03" />
+    </linearGradient>
+
+    <linearGradient id="waveGrad2" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#BAE6FD" stop-opacity="0.01" />
+      <stop offset="45%" stop-color="#BAE6FD" stop-opacity="0.09" />
+      <stop offset="100%" stop-color="#38BDF8" stop-opacity="0.02" />
+    </linearGradient>
+
+    <linearGradient id="iconBgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0F172A" />
+      <stop offset="52%" stop-color="#162238" />
+      <stop offset="100%" stop-color="#1E293B" />
+    </linearGradient>
+
+    <radialGradient id="iconInnerGlow" cx="50%" cy="42%" r="45%">
+      <stop offset="0%" stop-color="#7DD3FC" stop-opacity="0.28" />
+      <stop offset="100%" stop-color="#1E293B" stop-opacity="0" />
+    </radialGradient>
+
+    <linearGradient id="sunOrbGrad" x1="20%" y1="10%" x2="80%" y2="90%">
+      <stop offset="0%" stop-color="#E0F2FE" />
+      <stop offset="100%" stop-color="#7DD3FC" />
+    </linearGradient>
+
+    <linearGradient id="glassCardGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.09" />
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.02" />
+    </linearGradient>
+
+    <pattern id="dotGrid" width="28" height="28" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.1" fill="#8B949E" fill-opacity="0.14" />
+    </pattern>
+  </defs>
+
+  <g clip-path="url(#bannerClip)">
+    <!-- Base dark canvas -->
+    <rect width="1280" height="540" fill="url(#bgGrad)" />
+    <rect width="1280" height="540" fill="url(#dotGrid)" />
+    <rect width="1280" height="540" fill="url(#mistOrbLeft)" />
+    <rect width="1280" height="540" fill="url(#mistOrbRight)" />
+
+    <!-- Translucent atmospheric mist waves -->
+    <path d="M-40,360 C180,295 390,415 640,355 C890,295 1070,395 1320,320 L1320,560 L-40,560 Z"
+          fill="url(#waveGrad1)" />
+    <path d="M-40,420 C240,475 480,355 760,415 C990,465 1130,375 1320,405 L1320,560 L-40,560 Z"
+          fill="url(#waveGrad2)" />
+    <path d="M-40,120 C220,75 460,165 730,105 C960,55 1120,130 1320,85"
+          fill="none" stroke="#7DD3FC" stroke-opacity="0.10" stroke-width="1.5" />
+    <path d="M-40,395 C260,340 530,445 810,385 C1040,335 1170,405 1320,370"
+          fill="none" stroke="#BAE6FD" stroke-opacity="0.11" stroke-width="1.2" />
+
+    <!-- Subtle frosted glass frame panel behind icon + title -->
+    <rect x="86" y="102" width="1108" height="336" rx="34"
+          fill="url(#glassCardGrad)" stroke="#FFFFFF" stroke-opacity="0.09" stroke-width="1" />
+
+    <!-- Large Adaptive Kiri Icon (scaled from 108x108 launcher geometry) -->
+    <g transform="translate(154, 152)">
+      <!-- Outer soft shadow halo -->
+      <rect x="-6" y="-6" width="248" height="248" rx="60" fill="#38BDF8" fill-opacity="0.08" />
+      <!-- Adaptive squircle container -->
+      <rect x="0" y="0" width="236" height="236" rx="56" fill="url(#iconBgGrad)"
+            stroke="#7DD3FC" stroke-opacity="0.32" stroke-width="1.5" />
+      <rect x="0" y="0" width="236" height="236" rx="56" fill="url(#iconInnerGlow)" />
+
+      <!-- Icon vector scaled 2.185x to match 108dp viewport -->
+      <g transform="scale(2.185185)">
+        <circle cx="54" cy="44" r="15" fill="url(#sunOrbGrad)" />
+        <path fill="#93C5FD" fill-opacity="0.55"
+              d="M29,57 C29,52.58 32.58,49 37,49 L67,49 C72.52,49 77,53.48 77,59 C77,64.52 72.52,69 67,69 L37,69 C32.58,69 29,65.42 29,61 Z" />
+        <path fill="#BAE6FD" fill-opacity="0.82"
+              d="M25,62 C25,58.13 28.13,55 32,55 L74,55 C78.42,55 82,58.58 82,63 C82,67.42 78.42,71 74,71 L32,71 C28.13,71 25,67.87 25,64 Z" />
+        <path fill="#FFFFFF"
+              d="M31,66.5 C31,64.01 33.01,62 35.5,62 L72.5,62 C74.99,62 77,64.01 77,66.5 C77,68.99 74.99,71 72.5,71 L35.5,71 C33.01,71 31,68.99 31,66.5 Z" />
+        <path fill="#E0F2FE" fill-opacity="0.72"
+              d="M40,75.5 C40,74.12 41.12,73 42.5,73 L65.5,73 C66.88,73 68,74.12 68,75.5 C68,76.88 66.88,78 65.5,78 L42.5,78 C41.12,78 40,76.88 40,75.5 Z" />
+      </g>
+    </g>
+
+    <!-- Title, Version Pill & Subtitle -->
+    <g transform="translate(442, 185)">
+      <!-- Title row -->
+      <text x="0" y="72"
+            font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Inter, Helvetica, Arial, sans-serif"
+            font-size="88" font-weight="800" letter-spacing="-2.5" fill="#F0F6FC">Kiri</text>
+
+      <!-- Discrete v2.0.0 frosted pill -->
+      <g transform="translate(174, 24)">
+        <rect x="0" y="0" width="96" height="36" rx="18"
+              fill="#38BDF8" fill-opacity="0.14" stroke="#7DD3FC" stroke-opacity="0.45" stroke-width="1" />
+        <text x="48" y="23" text-anchor="middle"
+              font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace"
+              font-size="16" font-weight="600" fill="#BAE6FD">v2.0.0</text>
+      </g>
+
+      <!-- Subtitle -->
+      <text x="2" y="124"
+            font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Inter, Helvetica, Arial, sans-serif"
+            font-size="27" font-weight="400" letter-spacing="0.2" fill="#9FB1C8">Weightless browsing · Android System WebView</text>
+
+      <!-- Subtle feature chips -->
+      <g transform="translate(2, 160)">
+        <rect x="0" y="0" width="144" height="32" rx="16" fill="#FFFFFF" fill-opacity="0.06" stroke="#FFFFFF" stroke-opacity="0.11" stroke-width="1" />
+        <text x="72" y="21" text-anchor="middle"
+              font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
+              font-size="13.5" font-weight="500" fill="#C9D1D9">Frosted Glass UI</text>
+
+        <rect x="156" y="0" width="136" height="32" rx="16" fill="#FFFFFF" fill-opacity="0.06" stroke="#FFFFFF" stroke-opacity="0.11" stroke-width="1" />
+        <text x="224" y="21" text-anchor="middle"
+              font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
+              font-size="13.5" font-weight="500" fill="#C9D1D9">uBlock Lite Engine</text>
+
+        <rect x="304" y="0" width="134" height="32" rx="16" fill="#FFFFFF" fill-opacity="0.06" stroke="#FFFFFF" stroke-opacity="0.11" stroke-width="1" />
+        <text x="371" y="21" text-anchor="middle"
+              font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
+              font-size="13.5" font-weight="500" fill="#C9D1D9">OTA Languages</text>
+      </g>
+    </g>
+
+    <!-- Outer hairline border -->
+    <rect x="0.5" y="0.5" width="1279" height="539" rx="28" ry="28"
+          fill="none" stroke="#30363D" stroke-width="1" />
+  </g>
+</svg>

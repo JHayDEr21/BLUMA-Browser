@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kiri Preview Studio — 1280×640 Card Generator</title>
+  <style>
+    :root {
+      --bg: #0d1117;
+      --panel: #161b22;
+      --panel-2: #1c222b;
+      --border: #30363d;
+      --text: #f0f6fc;
+      --muted: #8b949e;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      display: grid;
+      grid-template-columns: 360px 1fr;
+    }
+
+    aside {
+      background: var(--panel);
+      border-right: 1px solid var(--border);
+      padding: 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 1.2rem;
+      letter-spacing: -0.02em;
+    }
+
+    header p {
+      margin: 4px 0 0;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    .group {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .group-title {
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--accent);
+      margin: 0;
+    }
+
+    label {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 0.82rem;
+      color: #c9d1d9;
+    }
+
+    input[type="text"],
+    select {
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: #0d1117;
+      color: var(--text);
+      font-size: 0.88rem;
+      outline: none;
+    }
+
+    input[type="text"]:focus,
+    select:focus {
+      border-color: var(--accent);
+    }
+
+    .presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .chip-btn {
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #0d1117;
+      color: #c9d1d9;
+      font-size: 0.75rem;
+      cursor: pointer;
+    }
+
+    .chip-btn:hover {
+      border-color: var(--accent);
+      color: var(--text);
+    }
+
+    .slot-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+      align-items: end;
+    }
+
+    .file-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 9px 12px;
+      border-radius: 9px;
+      border: 1px dashed #484f58;
+      background: #0d1117;
+      color: #c9d1d9;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+
+    .file-btn:hover {
+      border-color: var(--accent);
+      color: var(--text);
+    }
+
+    .clear-btn {
+      padding: 9px 10px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: #0d1117;
+      color: #8b949e;
+      cursor: pointer;
+      font-size: 0.8rem;
+    }
+
+    .clear-btn:hover {
+      color: #f85149;
+      border-color: #f85149;
+    }
+
+    .export-btn {
+      width: 100%;
+      padding: 13px 16px;
+      border-radius: 12px;
+      border: none;
+      background: linear-gradient(135deg, #38bdf8, #6366f1);
+      color: #081018;
+      font-weight: 700;
+      font-size: 0.94rem;
+      cursor: pointer;
+      transition: transform 0.12s ease, opacity 0.12s ease;
+    }
+
+    .export-btn:hover { opacity: 0.94; }
+    .export-btn:active { transform: scale(0.985); }
+
+    main {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 28px;
+      gap: 14px;
+    }
+
+    .canvas-wrap {
+      width: 100%;
+      max-width: 1040px;
+      border-radius: 18px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55);
+      background: #090d12;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    .hint {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    @media (max-width: 960px) {
+      body { grid-template-columns: 1fr; }
+      aside { border-right: none; border-bottom: 1px solid var(--border); }
+    }
+  </style>
+</head>
+<body>
+  <aside>
+    <header>
+      <h1>Kiri Preview Studio</h1>
+      <p>100% offline README card generator (1280×640 PNG)</p>
+    </header>
+
+    <div class="group">
+      <p class="group-title">Card Text &amp; Presets</p>
+      <div class="presets">
+        <button class="chip-btn" type="button" onclick="applyPreset(0)">1 · Frosted Glass UI</button>
+        <button class="chip-btn" type="button" onclick="applyPreset(1)">2 · Home Playground</button>
+        <button class="chip-btn" type="button" onclick="applyPreset(2)">3 · Privacy &amp; Tabs</button>
+        <button class="chip-btn" type="button" onclick="applyPreset(3)">4 · OTA Languages</button>
+      </div>
+      <label>
+        Card Title
+        <input id="cardTitle" type="text" value="Frosted Glass UI" />
+      </label>
+      <label>
+        Subtitle
+        <input id="cardSubtitle" type="text" value="Real-time Haze blur, adaptive Chameleon top bar &amp; dual Material 3 Expressive layouts" />
+      </label>
+    </div>
+
+    <div class="group">
+      <p class="group-title">Theme &amp; Output</p>
+      <label>
+        Dark Accent Theme
+        <select id="themeSelect">
+          <option value="mist">Niebla Azul (Mist Blue)</option>
+          <option value="amoled">Carbón AMOLED (Pure Dark)</option>
+          <option value="forest">Bosque Profundo (Deep Forest)</option>
+          <option value="amethyst">Amatista (Amethyst)</option>
+        </select>
+      </label>
+      <label>
+        Screenshot Count
+        <select id="slotCount">
+          <option value="3" selected>3 Vertical Screenshots</option>
+          <option value="2">2 Vertical Screenshots</option>
+        </select>
+      </label>
+      <label>
+        Export Filename
+        <input id="fileName" type="text" value="preview-1.png" />
+      </label>
+    </div>
+
+    <div class="group" id="slotsContainer">
+      <p class="group-title">Screenshots &amp; Labels</p>
+      <!-- Slot 1 -->
+      <div class="slot-row">
+        <label>
+          Shot 1 Label
+          <input id="label0" type="text" value="Floating Pill" />
+        </label>
+        <button class="clear-btn" type="button" onclick="clearShot(0)">Clear</button>
+      </div>
+      <label class="file-btn">
+        <span id="fileLabel0">Choose Screenshot 1…</span>
+        <input type="file" accept="image/*" hidden onchange="loadShot(0, event)" />
+      </label>
+
+      <!-- Slot 2 -->
+      <div class="slot-row">
+        <label>
+          Shot 2 Label
+          <input id="label1" type="text" value="Classic Top Bar" />
+        </label>
+        <button class="clear-btn" type="button" onclick="clearShot(1)">Clear</button>
+      </div>
+      <label class="file-btn">
+        <span id="fileLabel1">Choose Screenshot 2…</span>
+        <input type="file" accept="image/*" hidden onchange="loadShot(1, event)" />
+      </label>
+
+      <!-- Slot 3 -->
+      <div id="slot3Wrap" style="display:flex;flex-direction:column;gap:10px;">
+        <div class="slot-row">
+          <label>
+            Shot 3 Label
+            <input id="label2" type="text" value="Frosted Menu" />
+          </label>
+          <button class="clear-btn" type="button" onclick="clearShot(2)">Clear</button>
+        </div>
+        <label class="file-btn">
+          <span id="fileLabel2">Choose Screenshot 3…</span>
+          <input type="file" accept="image/*" hidden onchange="loadShot(2, event)" />
+        </label>
+      </div>
+    </div>
+
+    <button class="export-btn" type="button" onclick="exportPng()">Export PNG (1280×640)</button>
+  </aside>
+
+  <main>
+    <div class="canvas-wrap">
+      <canvas id="studioCanvas" width="1280" height="640"></canvas>
+    </div>
+    <div class="hint">Tip: Save exported files into <code>assets/</code> as <code>preview-1.png</code> … <code>preview-4.png</code> to populate the README gallery.</div>
+  </main>
+
+  <script>
+    const THEMES = {
+      mist: {
+        bg1: "#0B111B",
+        bg2: "#132033",
+        glowA: "rgba(56, 189, 248, 0.25)",
+        glowB: "rgba(129, 140, 248, 0.16)",
+        accent: "#7DD3FC",
+        pillBg: "rgba(56, 189, 248, 0.15)",
+        pillBorder: "rgba(125, 211, 252, 0.42)",
+        wave: "rgba(125, 211, 252, 0.08)",
+        dots: "rgba(148, 163, 184, 0.15)"
+      },
+      amoled: {
+        bg1: "#050608",
+        bg2: "#0F1117",
+        glowA: "rgba(255, 255, 255, 0.09)",
+        glowB: "rgba(148, 163, 184, 0.10)",
+        accent: "#E2E8F0",
+        pillBg: "rgba(255, 255, 255, 0.09)",
+        pillBorder: "rgba(255, 255, 255, 0.26)",
+        wave: "rgba(255, 255, 255, 0.045)",
+        dots: "rgba(148, 163, 184, 0.12)"
+      },
+      forest: {
+        bg1: "#071410",
+        bg2: "#102820",
+        glowA: "rgba(52, 211, 153, 0.24)",
+        glowB: "rgba(45, 212, 191, 0.14)",
+        accent: "#6EE7B7",
+        pillBg: "rgba(52, 211, 153, 0.14)",
+        pillBorder: "rgba(110, 231, 183, 0.40)",
+        wave: "rgba(110, 231, 183, 0.07)",
+        dots: "rgba(148, 163, 184, 0.13)"
+      },
+      amethyst: {
+        bg1: "#110B1E",
+        bg2: "#1F1436",
+        glowA: "rgba(192, 132, 252, 0.25)",
+        glowB: "rgba(129, 140, 248, 0.18)",
+        accent: "#D8B4FE",
+        pillBg: "rgba(192, 132, 252, 0.15)",
+        pillBorder: "rgba(216, 180, 254, 0.40)",
+        wave: "rgba(216, 180, 254, 0.075)",
+        dots: "rgba(203, 213, 225, 0.13)"
+      }
+    };
+
+    const PRESETS = [
+      {
+        title: "Frosted Glass UI",
+        subtitle: "Real-time Haze blur, Chameleon status bar & Material 3 Expressive floating pill",
+        labels: ["Floating Pill", "Classic Top Bar", "Frosted Menu"],
+        file: "preview-1.png",
+        theme: "mist"
+      },
+      {
+        title: "Home Playground",
+        subtitle: "Custom wallpapers, Quick Access carousel, draggable clock, stickers & .ttf fonts",
+        labels: ["Quick Access", "Patio Editor", "Custom Font"],
+        file: "preview-2.png",
+        theme: "amethyst"
+      },
+      {
+        title: "Privacy & Tabs",
+        subtitle: "uBlock Origin Lite shields, SSL Site Info panel & swipe-to-close Tab Switcher",
+        labels: ["uBO Lite", "SSL Info", "Tab Grid"],
+        file: "preview-3.png",
+        theme: "forest"
+      },
+      {
+        title: "OTA Languages",
+        subtitle: "Built-in English base with live GitHub language packs & MD3E Onboarding",
+        labels: ["Onboarding", "Live Packs", "Developer Logs"],
+        file: "preview-4.png",
+        theme: "amoled"
+      }
+    ];
+
+    const shots = [null, null, null];
+    const canvas = document.getElementById("studioCanvas");
+    const ctx = canvas.getContext("2d");
+
+    function roundRectPath(c, x, y, w, h, r) {
+      const radius = Math.min(r, w / 2, h / 2);
+      c.beginPath();
+      c.moveTo(x + radius, y);
+      c.arcTo(x + w, y, x + w, y + h, radius);
+      c.arcTo(x + w, y + h, x, y + h, radius);
+      c.arcTo(x, y + h, x, y, radius);
+      c.arcTo(x, y, x + w, y, radius);
+      c.closePath();
+    }
+
+    function applyPreset(idx) {
+      const p = PRESETS[idx];
+      document.getElementById("cardTitle").value = p.title;
+      document.getElementById("cardSubtitle").value = p.subtitle;
+      document.getElementById("label0").value = p.labels[0];
+      document.getElementById("label1").value = p.labels[1];
+      document.getElementById("label2").value = p.labels[2];
+      document.getElementById("fileName").value = p.file;
+      document.getElementById("themeSelect").value = p.theme;
+      render();
+    }
+
+    function loadShot(index, ev) {
+      const file = ev.target.files && ev.target.files[0];
+      if (!file) return;
+      document.getElementById("fileLabel" + index).textContent = file.name;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          shots[index] = img;
+          render();
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearShot(index) {
+      shots[index] = null;
+      document.getElementById("fileLabel" + index).textContent = "Choose Screenshot " + (index + 1) + "…";
+      render();
+    }
+
+    function drawMiniKiriMark(x, y, size) {
+      ctx.save();
+      ctx.translate(x, y);
+      roundRectPath(ctx, 0, 0, size, size, size * 0.25);
+      const bg = ctx.createLinearGradient(0, 0, size, size);
+      bg.addColorStop(0, "#0F172A");
+      bg.addColorStop(1, "#1E293B");
+      ctx.fillStyle = bg;
+      ctx.fill();
+      ctx.strokeStyle = "rgba(125,211,252,0.4)";
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      const s = size / 108;
+      ctx.scale(s, s);
+      ctx.fillStyle = "#BAE6FD";
+      ctx.beginPath();
+      ctx.arc(54, 44, 15, 0, Math.PI * 2);
+      ctx.fill();
+
+      roundRectPath(ctx, 25, 55, 57, 16, 8);
+      ctx.fillStyle = "rgba(186,230,253,0.82)";
+      ctx.fill();
+
+      roundRectPath(ctx, 31, 62, 46, 9, 4.5);
+      ctx.fillStyle = "#FFFFFF";
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function wrapLines(text, maxWidth, maxLines) {
+      const words = text.trim().split(/\s+/);
+      const lines = [];
+      let line = "";
+      for (const word of words) {
+        const test = line ? line + " " + word : word;
+        if (ctx.measureText(test).width > maxWidth && line) {
+          lines.push(line);
+          line = word;
+          if (lines.length === maxLines - 1) break;
+        } else {
+          line = test;
+        }
+      }
+      if (line) lines.push(line);
+      return lines;
+    }
+
+    function render() {
+      const W = 1280;
+      const H = 640;
+      const themeKey = document.getElementById("themeSelect").value;
+      const theme = THEMES[themeKey] || THEMES.mist;
+      const title = document.getElementById("cardTitle").value.trim() || "Kiri Browser";
+      const subtitle = document.getElementById("cardSubtitle").value.trim();
+      const count = parseInt(document.getElementById("slotCount").value, 10) || 3;
+      document.getElementById("slot3Wrap").style.display = count === 3 ? "flex" : "none";
+
+      ctx.clearRect(0, 0, W, H);
+      ctx.save();
+      roundRectPath(ctx, 0, 0, W, H, 28);
+      ctx.clip();
+
+      // Background gradient
+      const bgGrad = ctx.createLinearGradient(0, 0, W, H);
+      bgGrad.addColorStop(0, theme.bg1);
+      bgGrad.addColorStop(1, theme.bg2);
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, W, H);
+
+      // Dot grid
+      ctx.fillStyle = theme.dots;
+      for (let gx = 22; gx < W; gx += 28) {
+        for (let gy = 22; gy < H; gy += 28) {
+          ctx.beginPath();
+          ctx.arc(gx, gy, 1.15, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // Soft ambient glows
+      const g1 = ctx.createRadialGradient(220, 170, 10, 220, 170, 420);
+      g1.addColorStop(0, theme.glowA);
+      g1.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = g1;
+      ctx.fillRect(0, 0, W, H);
+
+      const g2 = ctx.createRadialGradient(1040, 480, 10, 1040, 480, 430);
+      g2.addColorStop(0, theme.glowB);
+      g2.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = g2;
+      ctx.fillRect(0, 0, W, H);
+
+      // Subtle atmospheric wave
+      ctx.beginPath();
+      ctx.moveTo(-20, 470);
+      ctx.bezierCurveTo(280, 405, 580, 545, 920, 455);
+      ctx.bezierCurveTo(1080, 415, 1190, 445, 1300, 410);
+      ctx.lineTo(1300, 660);
+      ctx.lineTo(-20, 660);
+      ctx.closePath();
+      ctx.fillStyle = theme.wave;
+      ctx.fill();
+
+      // Left column text
+      const leftX = 64;
+      const leftMaxW = count === 3 ? 356 : 410;
+
+      // Version badge
+      roundRectPath(ctx, leftX, 64, 114, 30, 15);
+      ctx.fillStyle = theme.pillBg;
+      ctx.fill();
+      ctx.strokeStyle = theme.pillBorder;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      ctx.font = "600 13px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
+      ctx.fillStyle = theme.accent;
+      ctx.textAlign = "center";
+      ctx.fillText("Kiri v2.0.0", leftX + 57, 84);
+
+      // Main Title
+      ctx.textAlign = "left";
+      ctx.fillStyle = "#F0F6FC";
+      ctx.font = "800 44px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+      const titleLines = wrapLines(title, leftMaxW, 3);
+      let curY = 148;
+      for (const ln of titleLines) {
+        ctx.fillText(ln, leftX, curY);
+        curY += 52;
+      }
+
+      // Subtitle
+      if (subtitle) {
+        curY += 6;
+        ctx.fillStyle = "#9FB1C8";
+        ctx.font = "400 19px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+        const subLines = wrapLines(subtitle, leftMaxW, 5);
+        for (const ln of subLines) {
+          ctx.fillText(ln, leftX, curY);
+          curY += 28;
+        }
+      }
+
+      // Bottom-left Kiri signature
+      drawMiniKiriMark(leftX, H - 86, 38);
+      ctx.fillStyle = "#F0F6FC";
+      ctx.font = "700 20px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+      ctx.fillText("Kiri", leftX + 50, H - 68);
+      ctx.fillStyle = "#8B949E";
+      ctx.font = "400 13px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+      ctx.fillText("Weightless browsing", leftX + 50, H - 50);
+
+      // Right area: 2 or 3 phone frames
+      const areaX = leftX + leftMaxW + 44;
+      const areaW = W - areaX - 52;
+      const gap = count === 3 ? 22 : 34;
+      const maxFrameH = 486;
+      const frameW = Math.min(count === 3 ? 224 : 258, (areaW - gap * (count - 1)) / count);
+      const frameH = Math.min(maxFrameH, Math.round(frameW * 2.12));
+      const totalRowW = frameW * count + gap * (count - 1);
+      const startX = areaX + (areaW - totalRowW) / 2;
+      const startY = (H - frameH) / 2 + 16;
+
+      for (let i = 0; i < count; i++) {
+        const fx = startX + i * (frameW + gap);
+        const fy = startY + (i === 1 && count === 3 ? -12 : 0);
+        const labelText = document.getElementById("label" + i).value.trim();
+
+        // Small pill label above screenshot
+        if (labelText) {
+          ctx.font = "600 12.5px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+          const tw = Math.min(frameW, ctx.measureText(labelText).width + 24);
+          const lx = fx + (frameW - tw) / 2;
+          const ly = fy - 36;
+          roundRectPath(ctx, lx, ly, tw, 24, 12);
+          ctx.fillStyle = "rgba(255,255,255,0.07)";
+          ctx.fill();
+          ctx.strokeStyle = "rgba(255,255,255,0.14)";
+          ctx.lineWidth = 1;
+          ctx.stroke();
+
+          ctx.fillStyle = theme.accent;
+          ctx.textAlign = "center";
+          ctx.fillText(labelText, fx + frameW / 2, ly + 16);
+          ctx.textAlign = "left";
+        }
+
+        // Shadow behind frame
+        ctx.save();
+        ctx.shadowColor = "rgba(0, 0, 0, 0.55)";
+        ctx.shadowBlur = 28;
+        ctx.shadowOffsetY = 14;
+        roundRectPath(ctx, fx, fy, frameW, frameH, 24);
+        ctx.fillStyle = "#0D1117";
+        ctx.fill();
+        ctx.restore();
+
+        // Image / Placeholder inside rounded phone screen
+        ctx.save();
+        roundRectPath(ctx, fx + 4, fy + 4, frameW - 8, frameH - 8, 20);
+        ctx.clip();
+
+        const img = shots[i];
+        if (img) {
+          const innerW = frameW - 8;
+          const innerH = frameH - 8;
+          const scale = Math.max(innerW / img.width, innerH / img.height);
+          const dw = img.width * scale;
+          const dh = img.height * scale;
+          ctx.drawImage(img, fx + 4 + (innerW - dw) / 2, fy + 4 + (innerH - dh) / 2, dw, dh);
+        } else {
+          const ph = ctx.createLinearGradient(fx, fy, fx, fy + frameH);
+          ph.addColorStop(0, "rgba(255,255,255,0.06)");
+          ph.addColorStop(1, "rgba(255,255,255,0.02)");
+          ctx.fillStyle = ph;
+          ctx.fillRect(fx, fy, frameW, frameH);
+
+          ctx.fillStyle = "#6E7681";
+          ctx.font = "600 14px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText("Screenshot " + (i + 1), fx + frameW / 2, fy + frameH / 2 - 6);
+          ctx.font = "400 12px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+          ctx.fillText("Load image on left", fx + frameW / 2, fy + frameH / 2 + 16);
+          ctx.textAlign = "left";
+        }
+        ctx.restore();
+
+        // Crisp bezel border
+        roundRectPath(ctx, fx, fy, frameW, frameH, 24);
+        ctx.strokeStyle = "rgba(255,255,255,0.18)";
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      }
+
+      // Outer subtle border
+      roundRectPath(ctx, 0.5, 0.5, W - 1, H - 1, 28);
+      ctx.strokeStyle = "rgba(255,255,255,0.12)";
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    function exportPng() {
+      render();
+      const rawName = (document.getElementById("fileName").value.trim() || "preview-1.png")
+        .replace(/[^a-zA-Z0-9._-]/g, "_");
+      const finalName = rawName.toLowerCase().endsWith(".png") ? rawName : rawName + ".png";
+      const link = document.createElement("a");
+      link.download = finalName;
+      link.href = canvas.toDataURL("image/png");
+      link.click();
+    }
+
+    ["cardTitle", "cardSubtitle", "themeSelect", "slotCount", "label0", "label1", "label2"].forEach(id => {
+      document.getElementById(id).addEventListener("input", render);
+      document.getElementById(id).addEventListener("change", render);
+    });
+
+    render();
+  </script>
+</body>
+</html>
