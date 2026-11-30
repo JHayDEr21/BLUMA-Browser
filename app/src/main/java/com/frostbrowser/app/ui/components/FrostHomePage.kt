@@ -87,7 +87,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.frostbrowser.app.R
 import com.frostbrowser.app.browser.FaviconLoader
+import com.frostbrowser.app.i18n.LocalLocaleManager
+import com.frostbrowser.app.i18n.kiriFmt
+import com.frostbrowser.app.i18n.kiriStr
 import com.frostbrowser.app.settings.BrowserSettingsStore
 import com.frostbrowser.app.settings.ClockVisualStyle
 import com.frostbrowser.app.settings.HomeBackgroundStyle
@@ -106,10 +110,6 @@ import kotlin.math.absoluteValue
 import kotlin.math.max
 import kotlin.math.roundToInt
 
-/**
- * Página de inicio nativa de Kiri ("Navega sin peso") con Patio de Juegos arrastrable,
- * Acceso Directo con favicons HD y bordes difuminados, y posición configurable.
- */
 @OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
 @Composable
 fun FrostHomePage(
@@ -117,17 +117,20 @@ fun FrostHomePage(
     isPrivate: Boolean,
     isPlaygroundEditing: Boolean,
     onPlaygroundEditingChange: (Boolean) -> Unit,
+    onOpenLanguagePicker: () -> Unit = {},
     onNavigate: (String) -> Unit,
     onSearchClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val localeManager = LocalLocaleManager.current
     var showAddShortcutDialog by remember { mutableStateOf(false) }
     var shortcutToDelete by remember { mutableStateOf<QuickShortcut?>(null) }
     var selectedItemId by remember { mutableStateOf<String?>(null) }
     var showAddTextDialog by remember { mutableStateOf(false) }
     var editingTextItem by remember { mutableStateOf<PlaygroundItem?>(null) }
     var showAddClockDialog by remember { mutableStateOf(false) }
+    val importErrMsg = kiriStr("home_import_image_error", R.string.home_import_image_error)
 
     val stickerPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
@@ -137,7 +140,7 @@ fun FrostHomePage(
             if (created != null) {
                 selectedItemId = created.id
             } else {
-                Toast.makeText(context, "No se pudo importar la imagen", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, importErrMsg, Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -149,12 +152,15 @@ fun FrostHomePage(
             delay(15_000L)
         }
     }
-    val greeting = remember(nowMillis) {
+    val morningText = kiriStr("greeting_morning", R.string.greeting_morning)
+    val afternoonText = kiriStr("greeting_afternoon", R.string.greeting_afternoon)
+    val eveningText = kiriStr("greeting_evening", R.string.greeting_evening)
+    val greeting = remember(nowMillis, morningText, afternoonText, eveningText) {
         val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
         when {
-            hour < 12 -> "Buenos días"
-            hour < 19 -> "Buenas tardes"
-            else -> "Buenas noches"
+            hour < 12 -> morningText
+            hour < 19 -> afternoonText
+            else -> eveningText
         }
     }
     val headerTime = remember(nowMillis) {
@@ -220,7 +226,6 @@ fun FrostHomePage(
             )
         }
 
-        // Encabezado superior (Privado / Botón Patio)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -245,7 +250,7 @@ fun FrostHomePage(
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        text = "Privado",
+                        text = kiriStr("home_private_badge", R.string.home_private_badge),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onTertiaryContainer,
                         fontWeight = FontWeight.SemiBold
@@ -256,47 +261,90 @@ fun FrostHomePage(
             }
 
             Row(
-                modifier = Modifier
-                    .clip(CircleShape)
-                    .background(
-                        if (isPlaygroundEditing) {
-                            MaterialTheme.colorScheme.primaryContainer
-                        } else {
-                            MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.65f)
-                        }
-                    )
-                    .clickable {
-                        selectedItemId = null
-                        onPlaygroundEditingChange(!isPlaygroundEditing)
-                    }
-                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(
-                    imageVector = FrostedIcons.Edit,
-                    contentDescription = null,
-                    tint = if (isPlaygroundEditing) {
-                        MaterialTheme.colorScheme.onPrimaryContainer
-                    } else {
-                        MaterialTheme.colorScheme.onSurface
-                    },
-                    modifier = Modifier.size(14.dp)
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(
-                    text = if (isPlaygroundEditing) "Listo" else "Patio",
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = if (isPlaygroundEditing) {
-                        MaterialTheme.colorScheme.onPrimaryContainer
-                    } else {
-                        MaterialTheme.colorScheme.onSurface
+                if (!isPlaygroundEditing) {
+                    Row(
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.65f))
+                            .border(
+                                width = 0.5.dp,
+                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
+                                shape = CircleShape
+                            )
+                            .clickable(onClick = onOpenLanguagePicker)
+                            .padding(horizontal = 10.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = FrostedIcons.Globe,
+                            contentDescription = kiriStr("home_language_btn", R.string.home_language_btn),
+                            tint = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.size(14.dp)
+                        )
+                        Spacer(modifier = Modifier.width(5.dp))
+                        Text(
+                            text = (localeManager?.activeLocale ?: "en").uppercase(),
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
                     }
-                )
+                }
+
+                Row(
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(
+                            if (isPlaygroundEditing) {
+                                MaterialTheme.colorScheme.primaryContainer
+                            } else {
+                                MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.65f)
+                            }
+                        )
+                        .border(
+                            width = 0.5.dp,
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
+                            shape = CircleShape
+                        )
+                        .clickable {
+                            selectedItemId = null
+                            onPlaygroundEditingChange(!isPlaygroundEditing)
+                        }
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = FrostedIcons.Edit,
+                        contentDescription = null,
+                        tint = if (isPlaygroundEditing) {
+                            MaterialTheme.colorScheme.onPrimaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.onSurface
+                        },
+                        modifier = Modifier.size(14.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = if (isPlaygroundEditing) {
+                            kiriStr("done", R.string.done)
+                        } else {
+                            kiriStr("home_playground", R.string.home_playground)
+                        },
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (isPlaygroundEditing) {
+                            MaterialTheme.colorScheme.onPrimaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.onSurface
+                        }
+                    )
+                }
             }
         }
 
-        // Bloque principal configurable en posición vertical para evitar colisiones con el Patio
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
@@ -327,7 +375,11 @@ fun FrostHomePage(
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
-                        text = if (isPrivate) "Kiri Privado · Navega sin peso" else "$greeting · Kiri",
+                        text = if (isPrivate) {
+                            kiriStr("home_subtitle_private", R.string.home_subtitle_private)
+                        } else {
+                            kiriFmt("home_subtitle_normal", R.string.home_subtitle_normal, greeting)
+                        },
                         style = MaterialTheme.typography.titleMedium,
                         fontFamily = homeFont,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -359,7 +411,7 @@ fun FrostHomePage(
                         )
                         Spacer(modifier = Modifier.width(12.dp))
                         Text(
-                            text = "Buscar en ${settings.searchEngine.label} o escribir URL",
+                            text = kiriStr("home_search_hint", R.string.home_search_hint),
                             style = MaterialTheme.typography.bodyMedium,
                             fontFamily = homeFont,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -438,13 +490,13 @@ fun FrostHomePage(
                                     ) {
                                         Icon(
                                             imageVector = Icons.Filled.Add,
-                                            contentDescription = "Agregar acceso rápido",
+                                            contentDescription = kiriStr("home_add_shortcut", R.string.home_add_shortcut),
                                             tint = MaterialTheme.colorScheme.onPrimaryContainer
                                         )
                                     }
                                     Spacer(modifier = Modifier.height(6.dp))
                                     Text(
-                                        text = "Agregar",
+                                        text = kiriStr("home_add", R.string.home_add),
                                         style = MaterialTheme.typography.labelMedium,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         maxLines = 1
@@ -468,7 +520,6 @@ fun FrostHomePage(
             onEditTextItem = { editingTextItem = it }
         )
 
-        // Panel completo de personalización del Patio de Juegos
         AnimatedVisibility(
             visible = isPlaygroundEditing,
             modifier = Modifier
@@ -502,50 +553,48 @@ fun FrostHomePage(
                     ) {
                         Text(
                             text = when (selectedItem.type) {
-                                PlaygroundItemType.CLOCK -> "Reloj seleccionado"
-                                PlaygroundItemType.TEXT -> "Texto seleccionado"
-                                PlaygroundItemType.STICKER -> "Sticker PNG seleccionado"
+                                PlaygroundItemType.CLOCK -> kiriStr("pg_add_clock", R.string.pg_add_clock)
+                                PlaygroundItemType.TEXT -> kiriStr("pg_add_text", R.string.pg_add_text)
+                                PlaygroundItemType.STICKER -> kiriStr("pg_add_sticker", R.string.pg_add_sticker)
                             },
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold
                         )
                         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                             TextButton(onClick = { settings.bringPlaygroundItemToFront(selectedItem.id) }) {
-                                Text("Al frente", style = MaterialTheme.typography.labelSmall)
+                                Text(kiriStr("pg_bring_front", R.string.pg_bring_front), style = MaterialTheme.typography.labelSmall)
                             }
                             TextButton(onClick = { settings.sendPlaygroundItemToBack(selectedItem.id) }) {
-                                Text("Atrás", style = MaterialTheme.typography.labelSmall)
+                                Text(kiriStr("pg_send_back", R.string.pg_send_back), style = MaterialTheme.typography.labelSmall)
                             }
                             TextButton(onClick = {
                                 settings.removePlaygroundItem(selectedItem.id)
                                 selectedItemId = null
                             }) {
-                                Text("Eliminar", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.labelSmall)
+                                Text(kiriStr("delete", R.string.delete), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.labelSmall)
                             }
                         }
                     }
 
-                    // Controles comunes: Tamaño, Rotación, Opacidad
-                    Text("Tamaño: ${(selectedItem.scale * 100).roundToInt()}%", style = MaterialTheme.typography.labelSmall)
+                    Text("${kiriStr("pg_scale", R.string.pg_scale)}: ${(selectedItem.scale * 100).roundToInt()}%", style = MaterialTheme.typography.labelSmall)
                     Slider(
                         value = selectedItem.scale,
                         onValueChange = { settings.updatePlaygroundItem(selectedItem.copy(scale = it)) },
                         valueRange = 0.30f..2.50f
                     )
-                    Text("Rotación: ${selectedItem.rotation.roundToInt()}°", style = MaterialTheme.typography.labelSmall)
+                    Text("${kiriStr("pg_rotation", R.string.pg_rotation)}: ${selectedItem.rotation.roundToInt()}°", style = MaterialTheme.typography.labelSmall)
                     Slider(
                         value = selectedItem.rotation,
                         onValueChange = { settings.updatePlaygroundItem(selectedItem.copy(rotation = it)) },
                         valueRange = -180f..180f
                     )
-                    Text("Opacidad: ${(selectedItem.alpha * 100).roundToInt()}%", style = MaterialTheme.typography.labelSmall)
+                    Text("${kiriStr("pg_opacity", R.string.pg_opacity)}: ${(selectedItem.alpha * 100).roundToInt()}%", style = MaterialTheme.typography.labelSmall)
                     Slider(
                         value = selectedItem.alpha,
                         onValueChange = { settings.updatePlaygroundItem(selectedItem.copy(alpha = it)) },
                         valueRange = 0.20f..1.0f
                     )
 
-                    // Controles específicos por tipo
                     when (selectedItem.type) {
                         PlaygroundItemType.CLOCK -> {
                             val currentStyle = runCatching { ClockVisualStyle.valueOf(selectedItem.text) }
@@ -555,7 +604,7 @@ fun FrostHomePage(
                                     FilterChip(
                                         selected = currentStyle == st,
                                         onClick = { settings.updatePlaygroundItem(selectedItem.copy(text = st.name)) },
-                                        label = { Text(st.label) }
+                                        label = { Text(kiriStr(st.labelKey, st.labelRes)) }
                                     )
                                 }
                             }
@@ -565,7 +614,7 @@ fun FrostHomePage(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text("24h", style = MaterialTheme.typography.labelMedium)
+                                    Text(kiriStr("pg_24h", R.string.pg_24h), style = MaterialTheme.typography.labelMedium)
                                     Spacer(modifier = Modifier.width(6.dp))
                                     Switch(
                                         checked = selectedItem.is24Hour,
@@ -573,7 +622,7 @@ fun FrostHomePage(
                                     )
                                 }
                                 Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text("Fecha", style = MaterialTheme.typography.labelMedium)
+                                    Text(kiriStr("pg_show_date", R.string.pg_show_date), style = MaterialTheme.typography.labelMedium)
                                     Spacer(modifier = Modifier.width(6.dp))
                                     Switch(
                                         checked = selectedItem.showDate,
@@ -595,10 +644,10 @@ fun FrostHomePage(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 FilledTonalButton(onClick = { editingTextItem = selectedItem }) {
-                                    Text("Editar texto")
+                                    Text(kiriStr("pg_edit_text_title", R.string.pg_edit_text_title))
                                 }
                                 Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text("Píldora", style = MaterialTheme.typography.labelMedium)
+                                    Text(kiriStr("pg_pill_bg", R.string.pg_pill_bg), style = MaterialTheme.typography.labelMedium)
                                     Spacer(modifier = Modifier.width(4.dp))
                                     Switch(
                                         checked = selectedItem.hasPillBackground,
@@ -630,24 +679,24 @@ fun FrostHomePage(
                                         )
                                     }
                                 ) {
-                                    Text("Voltear H")
+                                    Text(kiriStr("pg_flip", R.string.pg_flip))
                                 }
                                 FilledTonalButton(
                                     onClick = { settings.resetPlaygroundItemPosition(selectedItem.id) }
                                 ) {
-                                    Text("Restablecer")
+                                    Text(kiriStr("pg_reset", R.string.pg_reset))
                                 }
                             }
                         }
                     }
                 } else {
                     Text(
-                        text = "Patio de Juegos · Arrastra elementos libremente o toca uno para editarlo",
+                        text = kiriStr("pg_hint_tap", R.string.pg_hint_tap),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Text(
-                        text = "Posición de Accesos Directos:",
+                        text = kiriStr("home_shortcuts_pos", R.string.home_shortcuts_pos),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.primary
                     )
@@ -656,7 +705,7 @@ fun FrostHomePage(
                             FilterChip(
                                 selected = settings.shortcutsPosition == pos,
                                 onClick = { settings.updateShortcutsPosition(pos) },
-                                label = { Text(pos.label) }
+                                label = { Text(kiriStr(pos.labelKey, pos.labelRes)) }
                             )
                         }
                     }
@@ -681,7 +730,7 @@ fun FrostHomePage(
                     ) {
                         Icon(FrostedIcons.Clock, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text("Reloj", maxLines = 1, style = MaterialTheme.typography.labelMedium)
+                        Text(kiriStr("pg_add_clock", R.string.pg_add_clock), maxLines = 1, style = MaterialTheme.typography.labelMedium)
                     }
                     FilledTonalButton(
                         onClick = { showAddTextDialog = true },
@@ -690,7 +739,7 @@ fun FrostHomePage(
                     ) {
                         Icon(FrostedIcons.Font, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text("Texto", maxLines = 1, style = MaterialTheme.typography.labelMedium)
+                        Text(kiriStr("pg_add_text", R.string.pg_add_text), maxLines = 1, style = MaterialTheme.typography.labelMedium)
                     }
                     FilledTonalButton(
                         onClick = { stickerPicker.launch(arrayOf("image/*")) },
@@ -699,7 +748,7 @@ fun FrostHomePage(
                     ) {
                         Icon(FrostedIcons.Wallpaper, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text("Sticker", maxLines = 1, style = MaterialTheme.typography.labelMedium)
+                        Text(kiriStr("pg_add_sticker", R.string.pg_add_sticker), maxLines = 1, style = MaterialTheme.typography.labelMedium)
                     }
                     Button(
                         onClick = {
@@ -708,7 +757,7 @@ fun FrostHomePage(
                         },
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp)
                     ) {
-                        Text("Listo", style = MaterialTheme.typography.labelMedium)
+                        Text(kiriStr("done", R.string.done), style = MaterialTheme.typography.labelMedium)
                     }
                 }
             }
@@ -728,16 +777,16 @@ fun FrostHomePage(
     shortcutToDelete?.let { target ->
         AlertDialog(
             onDismissRequest = { shortcutToDelete = null },
-            title = { Text("Eliminar acceso rápido") },
-            text = { Text("¿Quitar \"${target.title}\" de la página de inicio?") },
+            title = { Text(kiriStr("home_remove_shortcut_title", R.string.home_remove_shortcut_title)) },
+            text = { Text(kiriFmt("home_remove_shortcut_msg", R.string.home_remove_shortcut_msg, target.title)) },
             confirmButton = {
                 TextButton(onClick = {
                     settings.removeShortcut(target.id)
                     shortcutToDelete = null
-                }) { Text("Eliminar") }
+                }) { Text(kiriStr("delete", R.string.delete)) }
             },
             dismissButton = {
-                TextButton(onClick = { shortcutToDelete = null }) { Text("Cancelar") }
+                TextButton(onClick = { shortcutToDelete = null }) { Text(kiriStr("cancel", R.string.cancel)) }
             }
         )
     }
@@ -745,7 +794,7 @@ fun FrostHomePage(
     if (showAddClockDialog) {
         AlertDialog(
             onDismissRequest = { showAddClockDialog = false },
-            title = { Text("Agregar reloj al Patio") },
+            title = { Text(kiriStr("pg_choose_clock_style", R.string.pg_choose_clock_style)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     ClockVisualStyle.entries.forEach { style ->
@@ -757,13 +806,13 @@ fun FrostHomePage(
                             },
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Text(style.label)
+                            Text(kiriStr(style.labelKey, style.labelRes))
                         }
                     }
                 }
             },
             confirmButton = {
-                TextButton(onClick = { showAddClockDialog = false }) { Text("Cerrar") }
+                TextButton(onClick = { showAddClockDialog = false }) { Text(kiriStr("close", R.string.close)) }
             }
         )
     }
@@ -904,13 +953,13 @@ private fun AccesoDirectoCarousel(
             ) {
                 Icon(
                     imageVector = Icons.Filled.Add,
-                    contentDescription = "Agregar acceso",
+                    contentDescription = kiriStr("home_add_shortcut", R.string.home_add_shortcut),
                     tint = MaterialTheme.colorScheme.onPrimaryContainer,
                     modifier = Modifier.size(36.dp)
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text = "Agregar sitio",
+                    text = kiriStr("home_add_shortcut", R.string.home_add_shortcut),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onPrimaryContainer
@@ -1170,13 +1219,18 @@ private fun PlaygroundTextDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (initialText.isBlank()) "Nuevo texto libre" else "Editar texto") },
+        title = {
+            Text(
+                if (initialText.isBlank()) kiriStr("pg_new_text_title", R.string.pg_new_text_title)
+                else kiriStr("pg_edit_text_title", R.string.pg_edit_text_title)
+            )
+        },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedTextField(
                     value = text,
                     onValueChange = { text = it },
-                    label = { Text("Frase o nota") },
+                    label = { Text(kiriStr("pg_text_label", R.string.pg_text_label)) },
                     maxLines = 3
                 )
                 ColorPaletteRow(palette = palette, selected = selectedColor, onSelect = { selectedColor = it })
@@ -1184,11 +1238,11 @@ private fun PlaygroundTextDialog(
         },
         confirmButton = {
             TextButton(enabled = text.isNotBlank(), onClick = { onSave(text, selectedColor) }) {
-                Text("Guardar")
+                Text(kiriStr("save", R.string.save))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancelar") }
+            TextButton(onClick = onDismiss) { Text(kiriStr("cancel", R.string.cancel)) }
         }
     )
 }
@@ -1203,19 +1257,19 @@ fun AddShortcutDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Nuevo acceso rápido") },
+        title = { Text(kiriStr("home_add_shortcut", R.string.home_add_shortcut)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedTextField(
                     value = title,
                     onValueChange = { title = it },
-                    label = { Text("Nombre") },
+                    label = { Text(kiriStr("home_shortcut_title", R.string.home_shortcut_title)) },
                     singleLine = true
                 )
                 OutlinedTextField(
                     value = url,
                     onValueChange = { url = it },
-                    label = { Text("URL (ej. github.com)") },
+                    label = { Text(kiriStr("home_shortcut_url", R.string.home_shortcut_url)) },
                     singleLine = true
                 )
             }
@@ -1225,12 +1279,12 @@ fun AddShortcutDialog(
                 enabled = title.isNotBlank() && url.isNotBlank(),
                 onClick = { onAdd(title, url) }
             ) {
-                Text("Guardar")
+                Text(kiriStr("save", R.string.save))
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancelar")
+                Text(kiriStr("cancel", R.string.cancel))
             }
         }
     )

@@ -39,8 +39,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.frostbrowser.app.R
+import com.frostbrowser.app.i18n.kiriStr
 import com.frostbrowser.app.settings.BrowserSettingsStore
 import com.frostbrowser.app.settings.ReaderTheme
+import com.frostbrowser.app.ui.theme.KiriSpring
 import com.frostbrowser.app.ui.theme.LocalCustomFontFamily
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.HazeStyle
@@ -63,8 +66,8 @@ fun ReaderModeSheet(
 
     AnimatedVisibility(
         visible = visible,
-        enter = fadeIn() + slideInVertically(initialOffsetY = { it / 6 }),
-        exit = fadeOut() + slideOutVertically(targetOffsetY = { it / 6 })
+        enter = fadeIn(KiriSpring.Standard) + slideInVertically(KiriSpring.Standard) { it / 6 },
+        exit = fadeOut(KiriSpring.Tight) + slideOutVertically { it / 6 }
     ) {
         val (bgColor, textColor, mutedColor) = when (settings.readerTheme) {
             ReaderTheme.GLASS -> Triple(
@@ -120,12 +123,12 @@ fun ReaderModeSheet(
                         IconButton(onClick = onClose) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = "Cerrar modo lectura",
+                                contentDescription = kiriStr("reader_close", R.string.reader_close),
                                 tint = textColor
                             )
                         }
                         Text(
-                            text = "Modo Lectura · Niebla",
+                            text = kiriStr("reader_mode_title", R.string.reader_mode_title),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold,
                             color = mutedColor
@@ -159,7 +162,7 @@ fun ReaderModeSheet(
                         FilterChip(
                             selected = settings.readerTheme == theme,
                             onClick = { settings.updateReaderTheme(theme) },
-                            label = { Text(theme.label) }
+                            label = { Text(kiriStr(theme.labelKey, theme.labelRes)) }
                         )
                     }
                 }
@@ -171,7 +174,7 @@ fun ReaderModeSheet(
                 ) {
                     item {
                         Text(
-                            text = articleTitle.ifBlank { "Artículo sin título" },
+                            text = articleTitle.ifBlank { kiriStr("reader_untitled", R.string.reader_untitled) },
                             fontSize = (settings.readerFontSizeSp + 6f).sp,
                             lineHeight = (settings.readerFontSizeSp + 12f).sp,
                             fontFamily = customFont,
@@ -191,7 +194,7 @@ fun ReaderModeSheet(
                     if (paragraphs.isEmpty()) {
                         item {
                             Text(
-                                text = "No se encontró texto largo legible en esta página.",
+                                text = kiriStr("reader_empty", R.string.reader_empty),
                                 fontSize = settings.readerFontSizeSp.sp,
                                 fontFamily = customFont,
                                 color = mutedColor

@@ -55,7 +55,7 @@ val LocalCustomFontFamily = compositionLocalOf<FontFamily> { FontFamily.Default 
 fun resolveDarkTheme(themeMode: AppThemeMode): Boolean = when (themeMode) {
     AppThemeMode.SYSTEM -> isSystemInDarkTheme()
     AppThemeMode.LIGHT -> false
-    AppThemeMode.DARK -> true
+    AppThemeMode.DARK, AppThemeMode.AMOLED -> true
 }
 
 fun buildTypographyWithFontFamily(fontFamily: FontFamily): Typography {
@@ -80,9 +80,6 @@ fun buildTypographyWithFontFamily(fontFamily: FontFamily): Typography {
     )
 }
 
-/**
- * Tema Material 3 Expressive con colores dinámicos, tipografía personalizada (.ttf/.otf) y alto contraste.
- */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun FrostBrowserTheme(
@@ -93,12 +90,27 @@ fun FrostBrowserTheme(
 ) {
     val context = LocalContext.current
     val darkTheme = resolveDarkTheme(themeMode)
-    val colorScheme = when {
+    val baseScheme = when {
         dynamicColors && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
             if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         }
         darkTheme -> FrostDarkColorScheme
         else -> FrostLightColorScheme
+    }
+
+    val colorScheme = if (themeMode == AppThemeMode.AMOLED) {
+        baseScheme.copy(
+            background = Color.Black,
+            surface = Color.Black,
+            surfaceDim = Color.Black,
+            surfaceContainerLowest = Color.Black,
+            surfaceContainerLow = Color(0xFF060608),
+            surfaceContainer = Color(0xFF0D0E12),
+            surfaceContainerHigh = Color(0xFF15171D),
+            surfaceContainerHighest = Color(0xFF1D2028)
+        )
+    } else {
+        baseScheme
     }
 
     val customFontFamily = remember(customFontPath) {

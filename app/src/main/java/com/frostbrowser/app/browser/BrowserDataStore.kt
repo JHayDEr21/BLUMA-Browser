@@ -1,0 +1,292 @@
+package com.frostbrowser.app.browser
+
+import android.content.Context
+import android.net.Uri
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.mutableStateListOf
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
+import java.util.UUID
+
+@Immutable
+data class HistoryEntry(
+    val id: String = UUID.randomUUID().toString(),
+    val url: String,
+    val title: String,
+    val timestamp: Long = System.currentTimeMillis()
+)
+
+@Immutable
+data class BookmarkEntry(
+    val id: String = UUID.randomUUID().toString(),
+    val url: String,
+    val title: String,
+    val createdAt: Long = System.currentTimeMillis()
+)
+
+@Immutable
+data class DownloadEntry(
+    val id: String = UUID.randomUUID().toString(),
+    val url: String,
+    val fileName: String,
+    val mimeType: String,
+    val downloadManagerId: Long,
+    val timestamp: Long = System.currentTimeMillis()
+)
+
+enum class SuggestionKind { QUERY, BOOKMARK, HISTORY }
+
+@Immutable
+data class SearchSuggestion(
+    val text: String,
+    val url: String? = null,
+    val kind: SuggestionKind = SuggestionKind.QUERY
+)
+
+@Stable
+class BrowserDataStore(context: Context) {
+
+    private val appContext = context.applicationContext
+    private val historyFile = File(appContext.filesDir, "kiri_history.json")
+    private val bookmarksFile = File(appContext.filesDir, "kiri_bookmarks.json")
+    private val downloadsFile = File(appContext.filesDir, "kiri_downloads.json")
+
+    val history = mutableStateListOf<HistoryEntry>().apply { addAll(loadHistory()) }
+    val bookmarks = mutableStateListOf<BookmarkEntry>().apply { addAll(loadBookmarks()) }
+    val downloads = mutableStateListOf<DownloadEntry>().apply { addAll(loadDownloads()) }
+
+    fun recordHistory(url: String, title: String, isPrivate: Boolean) {
+        if (isPrivate || url.isBlank() || url == TabManager.FROST_HOME_URL ||
+            url == "about:blank" || url.startsWith("view-source:")
+        ) {
+            return
+        }
+        val latest = history.firstOrNull()
+        val cleanTitle = title.ifBlank { runCatching { Uri.parse(url).host }.getOrNull() ?: url }
+        if (latest != null && latest.url == url) {
+            history[0] = latest.copy(title = cleanTitle, timestamp = System.currentTimeMillis())
+        } else {
+            history.add(0, HistoryEntry(url = url, title = cleanTitle))
+            if (history.size > MAX_HISTORY) {
+                history.removeRange(MAX_HISTORY, history.size)
+            }
+        }
+        saveHistory()
+    }
+
+    fun removeHistoryEntry(id: String) {
+        if (history.removeAll { it.id == id }) saveHistory()
+    }
+
+    fun clearHistory() {
+        history.clear()
+        runCatching { historyFile.delete() }
+    }
+
+    fun isBookmarked(url: String): Boolean =
+        bookmarks.any { it.url.equals(url, ignoreCase = true) }
+
+    fun toggleBookmark(url: String, title: String): Boolean {
+        if (url.isBlank() || url == TabManager.FROST_HOME_URL) return false
+        val existingIdx = bookmarks.indexOfFirst { it.url.equals(url, ignoreCase = true) }
+        return if (existingIdx >= 0) {
+            bookmarks.removeAt(existingIdx)
+            saveBookmarks()
+            false
+        } else {
+            val cleanTitle = title.ifBlank { runCatching { Uri.parse(url).host }.getOrNull() ?: url }
+            bookmarks.add(0, BookmarkEntry(url = url, title = cleanTitle))
+            saveBookmarks()
+            true
+        }
+    }
+
+    fun removeBookmark(id: String) {
+        if (bookmarks.removeAll { it.id == id }) saveBookmarks()
+    }
+
+    fun recordDownload(url: String, fileName: String, mimeType: String, downloadManagerId: Long) {
+        downloads.add(
+            0,
+            DownloadEntry(
+                url = url,
+                fileName = fileName,
+                mimeType = mimeType,
+                downloadManagerId = downloadManagerId
+            )
+        )
+        if (downloads.size > MAX_DOWNLOADS) {
+            downloads.removeRange(MAX_DOWNLOADS, downloads.size)
+        }
+        saveDownloads()
+    }
+
+    fun clearDownloads() {
+        downloads.clear()
+        runCatching { downloadsFile.delete() }
+    }
+
+    suspend fun querySuggestions(rawQuery: String): List<SearchSuggestion> {
+        val q = rawQuery.trim()
+        if (q.length < 2) return emptyList()
+
+        val local = buildList {
+            bookmarks
+                .filter { it.title.contains(q, ignoreCase = true) || it.url.contains(q, ignoreCase = true) }
+                .take(2)
+                .forEach { add(SearchSuggestion(text = it.title, url = it.url, kind = SuggestionKind.BOOKMARK)) }
+            history
+                .filter { it.title.contains(q, ignoreCase = true) || it.url.contains(q, ignoreCase = true) }
+                .distinctBy { it.url }
+                .take(2)
+                .forEach { entry ->
+                    if (none { it.url == entry.url }) {
+                        add(SearchSuggestion(text = entry.title, url = entry.url, kind = SuggestionKind.HISTORY))
+                    }
+                }
+        }
+
+        val remote: List<SearchSuggestion> = withContext(Dispatchers.IO) {
+            runCatching {
+                val encoded = Uri.encode(q)
+                val conn = (URL("https://duckduckgo.com/ac/?q=$encoded&type=list").openConnection() as HttpURLConnection).apply {
+                    connectTimeout = 2_500
+                    readTimeout = 3_500
+                    requestMethod = "GET"
+                }
+                try {
+                    if (conn.responseCode != 200) return@runCatching emptyList()
+                    val body = conn.inputStream.bufferedReader().readText()
+                    val root = JSONArray(body)
+                    val suggestions = root.optJSONArray(1) ?: return@runCatching emptyList()
+                    buildList {
+                        for (i in 0 until suggestions.length().coerceAtMost(5)) {
+                            val item = suggestions.optString(i).trim()
+                            if (item.isNotEmpty()) {
+                                add(SearchSuggestion(text = item, kind = SuggestionKind.QUERY))
+                            }
+                        }
+                    }
+                } finally {
+                    conn.disconnect()
+                }
+            }.getOrDefault(emptyList())
+        }
+
+        return (local + remote).take(6)
+    }
+
+    private fun loadHistory(): List<HistoryEntry> = runCatching {
+        if (!historyFile.exists()) return emptyList()
+        val arr = JSONArray(historyFile.readText())
+        buildList {
+            for (i in 0 until arr.length()) {
+                val o = arr.optJSONObject(i) ?: continue
+                add(
+                    HistoryEntry(
+                        id = o.optString("id").ifBlank { UUID.randomUUID().toString() },
+                        url = o.optString("url"),
+                        title = o.optString("title"),
+                        timestamp = o.optLong("timestamp", System.currentTimeMillis())
+                    )
+                )
+            }
+        }
+    }.getOrDefault(emptyList())
+
+    private fun saveHistory() {
+        runCatching {
+            val arr = JSONArray()
+            history.forEach { item ->
+                arr.put(JSONObject().apply {
+                    put("id", item.id)
+                    put("url", item.url)
+                    put("title", item.title)
+                    put("timestamp", item.timestamp)
+                })
+            }
+            historyFile.writeText(arr.toString())
+        }
+    }
+
+    private fun loadBookmarks(): List<BookmarkEntry> = runCatching {
+        if (!bookmarksFile.exists()) return emptyList()
+        val arr = JSONArray(bookmarksFile.readText())
+        buildList {
+            for (i in 0 until arr.length()) {
+                val o = arr.optJSONObject(i) ?: continue
+                add(
+                    BookmarkEntry(
+                        id = o.optString("id").ifBlank { UUID.randomUUID().toString() },
+                        url = o.optString("url"),
+                        title = o.optString("title"),
+                        createdAt = o.optLong("createdAt", System.currentTimeMillis())
+                    )
+                )
+            }
+        }
+    }.getOrDefault(emptyList())
+
+    private fun saveBookmarks() {
+        runCatching {
+            val arr = JSONArray()
+            bookmarks.forEach { item ->
+                arr.put(JSONObject().apply {
+                    put("id", item.id)
+                    put("url", item.url)
+                    put("title", item.title)
+                    put("createdAt", item.createdAt)
+                })
+            }
+            bookmarksFile.writeText(arr.toString())
+        }
+    }
+
+    private fun loadDownloads(): List<DownloadEntry> = runCatching {
+        if (!downloadsFile.exists()) return emptyList()
+        val arr = JSONArray(downloadsFile.readText())
+        buildList {
+            for (i in 0 until arr.length()) {
+                val o = arr.optJSONObject(i) ?: continue
+                add(
+                    DownloadEntry(
+                        id = o.optString("id").ifBlank { UUID.randomUUID().toString() },
+                        url = o.optString("url"),
+                        fileName = o.optString("fileName"),
+                        mimeType = o.optString("mimeType"),
+                        downloadManagerId = o.optLong("downloadManagerId", -1L),
+                        timestamp = o.optLong("timestamp", System.currentTimeMillis())
+                    )
+                )
+            }
+        }
+    }.getOrDefault(emptyList())
+
+    private fun saveDownloads() {
+        runCatching {
+            val arr = JSONArray()
+            downloads.forEach { item ->
+                arr.put(JSONObject().apply {
+                    put("id", item.id)
+                    put("url", item.url)
+                    put("fileName", item.fileName)
+                    put("mimeType", item.mimeType)
+                    put("downloadManagerId", item.downloadManagerId)
+                    put("timestamp", item.timestamp)
+                })
+            }
+            downloadsFile.writeText(arr.toString())
+        }
+    }
+
+    companion object {
+        private const val MAX_HISTORY = 500
+        private const val MAX_DOWNLOADS = 200
+    }
+}

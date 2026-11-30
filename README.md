@@ -1,145 +1,56 @@
-#  Kiri — Weightless browsing
+# Kiri — Weightless browsing
 
 > **Navega sin peso.**
 
 [![Build APK](https://github.com/JHayDEr21/KIRI-Browser/actions/workflows/build-apk.yml/badge.svg)](https://github.com/JHayDEr21/KIRI-Browser/actions/workflows/build-apk.yml)
 [![Release](https://img.shields.io/github/v/release/JHayDEr21/KIRI-Browser?label=release&color=6c5ce7)](https://github.com/JHayDEr21/KIRI-Browser/releases)
-[![APK size](https://img.shields.io/badge/APK%20size-~1.5%20MB-brightgreen)](#download)
-[![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-**Kiri** (*mist* in Japanese / *niebla* en japonés) es un navegador Android ultraligero (~1.5 MB por ABI) construido sobre **Android System WebView** y **Jetpack Compose** con estética **Material 3 Expressive** y superficies **Frosted Glass** en tiempo real.
+**Kiri** (*mist* in Japanese / *niebla* en japonés) is an ultra-lightweight Android browser (< 3 MB per ABI) built on **Android System WebView** and **Jetpack Compose** with **Material 3 Expressive** motion and real-time **Frosted Glass** surfaces.
 
 ---
 
-## ✨ Features / Características
+## Key Features
 
-| Feature | Detail |
-|---------|--------|
-| 🌫️ **Real-time Frosted Glass** | `dev.chrisbanes.haze` with `HazeProgressive.verticalGradient` on all bars and menus |
-| 🎨 **Material You 2027** | Dynamic colors from wallpaper · Light/Dark/System themes |
-| 🛡️ **Native O(1) AdBlock** | `HashSet` in memory, intercepted via `shouldInterceptRequest` |
-| 📖 **Reader Mode "Niebla"** | Glass · AMOLED Dark · Sepia · adjustable font size · custom `.ttf` |
-| 🌐 **OTA Language Packs** | Download & apply languages at runtime from `locales/` — no restart needed |
-| 🎉 **Interactive Onboarding** | Frosted Glass 4-page HorizontalPager · spring() physics |
-| 🔒 **HTTPS-Only** | Auto-redirects HTTP→HTTPS |
-| 🗂️ **Multi-Tab Manager** | Grid/List · 4-second Undo-close pill |
-| ✍️ **Frosted Text Selection** | Copy · Search · Share · Select All · Read Aloud (TextToSpeech) |
-| ⚙️ **Hierarchical Settings** | 6 categories with sub-screens · real-time search bar |
-| 🏠 **Kiri Playground** | Draggable clock, text & sticker widgets on the home screen |
-| 📱 **Split APK** | arm64-v8a + armeabi-v7a — ~1.5 MB each |
+- **Real-time Frosted Glass & Material You:** `dev.chrisbanes.haze` progressive blur (`HazeProgressive.verticalGradient`), Light/Dark/System/**AMOLED Black** themes, Material You dynamic colors, and **5 selectable launcher icon styles**.
+- **uBlock Origin Lite Engine (`UBOLiteEngine`):** O(1) in-memory `HashSet` filtering, updatable static host lists (`filesDir/filters/`), **Basic / Balanced / Strict** levels with cosmetic CSS ad & cookie-banner hiding, and per-site whitelist.
+- **OTA & Local `.xml` Language Packs:** Built-in English base with zero duplicate strings; download community packs (`es`, `ru`, `ja`, `pt`) over GitHub or import any Android `.xml` file manually via `OpenDocument` — applied live without restarting.
+- **Material 3 Expressive Onboarding:** Animated organic morphing Canvas blobs behind Frosted Glass configuration cards for language, bar layout, theme, search engine, privacy shields, and default-browser prompt.
+- **Modular Frosted Menu & Site Info Panel:** Forward, Reload/Stop, Bookmark, Share, Find in page, Reader Mode, Listen to page (`TextToSpeech`), Print / PDF (`PrintManager`), Desktop mode, Immersive fullscreen, Translate, Add to Kiri Home / Android Launcher, View source, plus an interactive SSL/permissions lock sheet.
+- **Persistent History, Bookmarks & Downloads:** Date-grouped history (never logs private tabs), bookmark manager with HD favicons, live URL search suggestions, internal downloads list (or external downloader forwarding), tab session restore, and custom User-Agent profiles.
 
 ---
 
-## 📥 Download / Descargar {#download}
+## Download (`v1.2.0`)
 
-> All APKs are compiled in the cloud via GitHub Actions. Never built locally.
+All APKs are built in the cloud via GitHub Actions with R8 minification and resource shrinking enabled.
 
 | Architecture | Download |
 |---|---|
-| **ARM64** (most modern phones) | [Kiri-v1.1.0-arm64-v8a.apk](https://github.com/JHayDEr21/KIRI-Browser/releases/download/v1.1.0/Kiri-v1.1.0-arm64-v8a.apk) |
-| **ARM32** (older devices) | [Kiri-v1.1.0-armeabi-v7a.apk](https://github.com/JHayDEr21/KIRI-Browser/releases/download/v1.1.0/Kiri-v1.1.0-armeabi-v7a.apk) |
-
-Install directly on any Android device (signed with debug key — no Play Store needed).
+| **ARM64** (most Android devices) | [Kiri-v1.2.0-arm64-v8a.apk](https://github.com/JHayDEr21/KIRI-Browser/releases/download/v1.2.0/Kiri-v1.2.0-arm64-v8a.apk) |
+| **ARM32** (legacy devices) | [Kiri-v1.2.0-armeabi-v7a.apk](https://github.com/JHayDEr21/KIRI-Browser/releases/download/v1.2.0/Kiri-v1.2.0-armeabi-v7a.apk) |
 
 ---
 
-## 🌐 OTA Language Packs
+## Contributing a Language Pack
 
-Kiri ships with **English** as the built-in offline base. Additional languages are hosted in [`locales/`](locales/) and downloaded at runtime — zero APK size impact.
+Kiri ships with **English** (`app/src/main/res/values/strings.xml`) built in. You can test any custom `.xml` translation directly on your phone via **Settings > Appearance > Languages > Import .xml file**, or contribute it to `locales/`:
 
-### Currently available
-
-| Code | Language | Native | Author |
-|------|----------|--------|--------|
-| `en` | English | English | Kiri Team (built-in) |
-| `es` | Spanish | Español | @JHayDEr21 |
-| `ru` | Russian | Русский | Community |
-| `ja` | Japanese | 日本語 | Community |
-| `pt` | Portuguese | Português | Community |
-
-### Add a new language in 3 steps
-
-1. **Fork** this repository.
-2. Create `locales/<code>.xml` using [`locales/en.xml`](locales/en.xml) as the template — same key names, translated values.
-3. Add your entry to [`locales/manifest.json`](locales/manifest.json) with your `code`, `name`, `nativeName`, `file`, and `author`.
-4. Open a **Pull Request** — that's it! Kiri will offer your language as a downloadable pack for all users.
+1. Fork this repository and copy `locales/en.xml` to `locales/<code>.xml` with translated string values.
+2. Register the language in `locales/manifest.json` (`code`, `name`, `nativeName`, `file`, `author`).
+3. Open a Pull Request — it will become available OTA for all Kiri users.
 
 ---
 
-## 🏗️ Architecture
+## Resumen en Español
 
-```
-app/src/main/
-├── java/com/frostbrowser/app/
-│   ├── MainActivity.kt            — Entry point, onboarding gate, LocaleManager
-│   ├── browser/
-│   │   ├── BrowserTab.kt          — ObservableWebView, custom ActionMode
-│   │   ├── TabManager.kt          — Multi-tab engine, AdBlock, undo-close
-│   │   └── FaviconLoader.kt       — Favicon + GitHub avatar cache
-│   ├── i18n/
-│   │   └── LocaleManager.kt       — OTA language pack engine (XmlPullParser, 0 deps)
-│   ├── settings/
-│   │   └── BrowserSettings.kt     — Reactive SharedPreferences store
-│   └── ui/
-│       ├── BrowserScreen.kt        — Main browser composable
-│       ├── onboarding/
-│       │   └── OnboardingScreen.kt — 4-page first-run welcome
-│       ├── components/
-│       │   ├── FrostedFloatingToolbar.kt — Dual-mode nav bar (Pill / Classic)
-│       │   ├── FrostHomePage.kt    — Kiri Home / Playground
-│       │   ├── TabSwitcherSheet.kt — Tab grid with undo-close
-│       │   ├── SettingsScreen.kt   — Hierarchical settings hub
-│       │   ├── LanguageSettingsSection.kt — OTA language UI
-│       │   ├── ReaderModeSheet.kt  — Reader Mode "Niebla"
-│       │   ├── FrostedPopupMenu.kt — Frosted contextual menu
-│       │   └── FrostedFloatingToolbar.kt — Navigation bar
-│       └── theme/
-│           ├── Theme.kt            — MaterialTheme + dynamic colors
-│           └── KiriSpring.kt       — Unified spring() constants
-├── res/
-│   ├── values/strings.xml          — English base strings (offline fallback)
-│   └── drawable/
-│       ├── ic_launcher_background.xml
-│       ├── ic_launcher_foreground.xml
-│       └── ic_launcher_monochrome.xml
-└── AndroidManifest.xml
-locales/                            — OTA language XML packs
-├── manifest.json
-├── en.xml  es.xml  ru.xml  ja.xml  pt.xml
-.github/workflows/build-apk.yml     — Cloud build (GitHub Actions)
-```
+**Kiri** (*"Navega sin peso"*) es un navegador Android ultraligero basado en System WebView y Jetpack Compose. Incluye motor **uBlock Lite** con filtros actualizables y ocultamiento cosmético, tema **Negro AMOLED**, 5 variantes de ícono, historial, marcadores, panel SSL al tocar el candado, menú modular Frosted Glass (leer página, imprimir PDF, pantalla completa, ver código fuente) e idiomas descargables o importables desde archivo `.xml` local.
 
 ---
 
-## ☁️ Build in the Cloud
+## Author & Credits
 
-> **Never run Gradle locally.** All compilation happens on GitHub Actions.
+Created by **Jhayder** ([@JHayDEr21](https://github.com/JHayDEr21))
 
-```bash
-# After editing files:
-git add .
-git commit -m "your change"
-git push origin main
-# GitHub Actions compiles and uploads the APK automatically.
-
-# To create a release:
-git tag v1.x.x
-git push origin v1.x.x
-# GitHub Actions publishes the Release with the split APKs.
-```
-
----
-
-## 👤 Author / Créditos
-
-Made with ☕ and mist by **Jhayder** ([@JHayDEr21](https://github.com/JHayDEr21))
-
-Built on:
-- [Jetpack Compose](https://developer.android.com/compose) · [Material 3](https://m3.material.io/)
-- [dev.chrisbanes.haze](https://github.com/chrisbanes/haze) — Frosted Glass
-- [androidx.webkit](https://developer.android.com/reference/androidx/webkit/package-summary) — Advanced WebView APIs
-- Android System WebView — zero bundled engine overhead
-
----
-
-*Kiri — niebla sin peso.*
+- [Jetpack Compose](https://developer.android.com/compose) & [Material 3 Expressive](https://m3.material.io/)
+- [dev.chrisbanes.haze](https://github.com/chrisbanes/haze)
+- [androidx.webkit](https://developer.android.com/reference/androidx/webkit/package-summary)

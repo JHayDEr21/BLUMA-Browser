@@ -12,7 +12,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 /**
- * Cargador ligero de favicons HD y avatares en caché de memoria y disco (cacheDir) sin librerías externas.
+ * Lightweight HD favicon and avatar loader with memory + disk caching.
  */
 object FaviconLoader {
     private val memoryCache = LruCache<String, Bitmap>(48)

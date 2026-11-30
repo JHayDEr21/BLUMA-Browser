@@ -67,10 +67,14 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.frostbrowser.app.R
 import com.frostbrowser.app.browser.BrowserTab
 import com.frostbrowser.app.browser.ClosedTabSnapshot
 import com.frostbrowser.app.browser.TabManager
+import com.frostbrowser.app.i18n.kiriFmt
+import com.frostbrowser.app.i18n.kiriStr
 import com.frostbrowser.app.settings.TabSwitcherLayout
+import com.frostbrowser.app.ui.theme.KiriSpring
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.HazeStyle
 import dev.chrisbanes.haze.HazeTint
@@ -78,8 +82,8 @@ import dev.chrisbanes.haze.hazeEffect
 import kotlinx.coroutines.delay
 
 /**
- * Gestor de pestañas Frosted Glass con fusión total en la barra de estado,
- * miniaturas ligeras, cierre por deslizamiento y píldora Deshacer durante 4 segundos.
+ * Frosted Glass tab switcher with status-bar integration, swipe-to-close,
+ * and a 4-second Undo pill.
  */
 @Composable
 fun TabSwitcherSheet(
@@ -138,7 +142,6 @@ fun TabSwitcherSheet(
             scaleOut(targetScale = 0.95f)
     ) {
         CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
-            // Fondo y desenfoque extendido de borde a borde hasta la barra de notificaciones
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -155,7 +158,6 @@ fun TabSwitcherSheet(
                         .navigationBarsPadding()
                         .padding(horizontal = 16.dp)
                 ) {
-                    // Solo el encabezado aplica statusBarsPadding() para fusión limpia sin franja superior
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -166,13 +168,13 @@ fun TabSwitcherSheet(
                     ) {
                         Column {
                             Text(
-                                text = "Pestañas (${tabs.size})",
+                                text = kiriFmt("tab_switcher_title", R.string.tab_switcher_title, tabs.size),
                                 style = MaterialTheme.typography.headlineSmall,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
-                                text = "Desliza una pestaña para cerrarla",
+                                text = kiriStr("tab_swipe_hint", R.string.tab_swipe_hint),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -189,13 +191,13 @@ fun TabSwitcherSheet(
                                     } else {
                                         FrostedIcons.Grid
                                     },
-                                    contentDescription = "Cambiar vista",
+                                    contentDescription = kiriStr("tab_toggle_view", R.string.tab_toggle_view),
                                     tint = MaterialTheme.colorScheme.onSurface
                                 )
                             }
                             TextButton(onClick = onCloseAllTabs) {
                                 Text(
-                                    text = "Cerrar todas",
+                                    text = kiriStr("tab_close_all", R.string.tab_close_all),
                                     style = MaterialTheme.typography.labelMedium,
                                     color = MaterialTheme.colorScheme.error
                                 )
@@ -203,7 +205,7 @@ fun TabSwitcherSheet(
                             IconButton(onClick = onDismiss) {
                                 Icon(
                                     imageVector = Icons.Filled.Close,
-                                    contentDescription = "Cerrar vista de pestañas",
+                                    contentDescription = kiriStr("tab_close_view", R.string.tab_close_view),
                                     tint = MaterialTheme.colorScheme.onSurface
                                 )
                             }
@@ -253,7 +255,6 @@ fun TabSwitcherSheet(
                     }
                 }
 
-                // Píldora Frosted "Deshacer" durante 4 segundos tras cerrar una pestaña
                 AnimatedVisibility(
                     visible = lastClosedTab != null,
                     enter = fadeIn() + slideInVertically(initialOffsetY = { it / 2 }),
@@ -277,7 +278,7 @@ fun TabSwitcherSheet(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "Cerrada: ${closed?.title ?: "pestaña"}",
+                            text = kiriFmt("tab_closed_prefix", R.string.tab_closed_prefix, closed?.title ?: kiriStr("nav_tabs", R.string.nav_tabs)),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurface,
                             maxLines = 1,
@@ -287,7 +288,7 @@ fun TabSwitcherSheet(
                         Spacer(modifier = Modifier.width(8.dp))
                         TextButton(onClick = onUndoCloseTab) {
                             Text(
-                                text = "Deshacer",
+                                text = kiriStr("tab_undo_close", R.string.tab_undo_close),
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.primary
                             )
@@ -315,7 +316,7 @@ fun TabSwitcherSheet(
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = "Privada",
+                            text = kiriStr("tab_private", R.string.tab_private),
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.SemiBold
                         )
@@ -333,7 +334,7 @@ fun TabSwitcherSheet(
                         Icon(Icons.Filled.Add, contentDescription = null)
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = "Nueva pestaña",
+                            text = kiriStr("tab_new", R.string.tab_new),
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.SemiBold
                         )
@@ -415,7 +416,7 @@ private fun TabGridCard(
             if (tab.isPrivate) {
                 Icon(
                     imageVector = FrostedIcons.Incognito,
-                    contentDescription = "Privada",
+                    contentDescription = kiriStr("tab_private", R.string.tab_private),
                     tint = MaterialTheme.colorScheme.tertiary,
                     modifier = Modifier.size(16.dp)
                 )
@@ -436,7 +437,7 @@ private fun TabGridCard(
             ) {
                 Icon(
                     imageVector = Icons.Filled.Close,
-                    contentDescription = "Cerrar pestaña",
+                    contentDescription = kiriStr("tab_close", R.string.tab_close),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(16.dp)
                 )
@@ -521,9 +522,10 @@ private fun TabListCard(
         isActive -> MaterialTheme.colorScheme.primary
         else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
     }
-    val host = remember(tab.url) {
+    val homeTitle = kiriStr("home_title", R.string.home_title)
+    val host = remember(tab.url, homeTitle) {
         if (tab.url == TabManager.FROST_HOME_URL) {
-            "Inicio Kiri"
+            homeTitle
         } else {
             runCatching { Uri.parse(tab.url).host ?: tab.url }.getOrDefault(tab.url)
         }
@@ -594,7 +596,7 @@ private fun TabListCard(
         IconButton(onClick = onClose, modifier = Modifier.size(34.dp)) {
             Icon(
                 imageVector = Icons.Filled.Close,
-                contentDescription = "Cerrar pestaña",
+                contentDescription = kiriStr("tab_close", R.string.tab_close),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(18.dp)
             )

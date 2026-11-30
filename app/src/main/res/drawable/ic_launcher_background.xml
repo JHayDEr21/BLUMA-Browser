@@ -24,7 +24,6 @@
             </gradient>
         </aapt:attr>
     </path>
-    <!-- Suave halo atmosférico centrado -->
     <path android:pathData="M54,54m-42,0a42,42 0,1 1,84 0a42,42 0,1 1,-84 0">
         <aapt:attr name="android:fillColor">
             <gradient

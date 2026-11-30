@@ -1,19 +1,25 @@
 package com.frostbrowser.app.ui
 
+import android.app.Activity
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ShortcutInfo
+import android.content.pm.ShortcutManager
+import android.graphics.drawable.Icon as AndroidIcon
+import android.net.Uri
+import android.print.PrintAttributes
+import android.print.PrintManager
 import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
 import android.view.ViewGroup
 import android.webkit.PermissionRequest
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -35,6 +41,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -47,12 +54,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
@@ -77,27 +84,41 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import com.frostbrowser.app.MainActivity
+import com.frostbrowser.app.R
 import com.frostbrowser.app.browser.GeolocationPrompt
 import com.frostbrowser.app.browser.LongPressContextTarget
+import com.frostbrowser.app.browser.SearchSuggestion
 import com.frostbrowser.app.browser.TabManager
 import com.frostbrowser.app.browser.TextSelectionInfo
 import com.frostbrowser.app.browser.WebPermissionPrompt
+import com.frostbrowser.app.i18n.kiriFmt
+import com.frostbrowser.app.i18n.kiriStr
 import com.frostbrowser.app.settings.NavBarPosition
 import com.frostbrowser.app.settings.NavBarStyle
 import com.frostbrowser.app.settings.TabSwitcherLayout
 import com.frostbrowser.app.settings.ToolbarBehavior
+import com.frostbrowser.app.ui.components.BookmarksSheet
+import com.frostbrowser.app.ui.components.DownloadsSheet
 import com.frostbrowser.app.ui.components.FrostHomePage
 import com.frostbrowser.app.ui.components.FrostedFloatingToolbar
 import com.frostbrowser.app.ui.components.FrostedIcons
 import com.frostbrowser.app.ui.components.FrostedPopupMenu
+import com.frostbrowser.app.ui.components.HistorySheet
+import com.frostbrowser.app.ui.components.LanguagePickerModal
 import com.frostbrowser.app.ui.components.ReaderModeSheet
 import com.frostbrowser.app.ui.components.SettingsScreen
+import com.frostbrowser.app.ui.components.SiteInfoSheet
 import com.frostbrowser.app.ui.components.TabSwitcherSheet
+import com.frostbrowser.app.ui.theme.KiriSpring
 import dev.chrisbanes.haze.HazeProgressive
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.HazeStyle
@@ -105,8 +126,8 @@ import dev.chrisbanes.haze.HazeTint
 import dev.chrisbanes.haze.hazeEffect
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
+import kotlinx.coroutines.delay
 import java.util.Locale
-import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -128,8 +149,11 @@ fun BrowserScreen(
     onExitApp: () -> Unit
 ) {
     val context = LocalContext.current
+    val view = LocalView.current
     val haptic = LocalHapticFeedback.current
     val settings = tabManager.settings
+    val dataStore = tabManager.dataStore
+    val localeManager = tabManager.localeManager
     val hazeState = rememberHazeState()
 
     LaunchedEffect(tabManager.activeTabId) {
@@ -140,22 +164,38 @@ fun BrowserScreen(
     var showPopupMenu by remember { mutableStateOf(false) }
     var showSettings by remember { mutableStateOf(false) }
     var showReaderMode by remember { mutableStateOf(false) }
+    var showSiteInfo by remember { mutableStateOf(false) }
+    var showHistory by remember { mutableStateOf(false) }
+    var showBookmarks by remember { mutableStateOf(false) }
+    var showDownloads by remember { mutableStateOf(false) }
+    var showLanguageModal by remember { mutableStateOf(false) }
+    var isFullscreen by remember { mutableStateOf(false) }
+
     var readerTitle by remember { mutableStateOf("") }
     var readerParagraphs by remember { mutableStateOf<List<String>>(emptyList()) }
     var isEditingUrl by remember { mutableStateOf(false) }
+    var urlDraft by remember { mutableStateOf("") }
+    var suggestions by remember { mutableStateOf<List<SearchSuggestion>>(emptyList()) }
     var isPlaygroundEditing by remember { mutableStateOf(false) }
     var findInPageVisible by remember { mutableStateOf(false) }
     var findQuery by remember { mutableStateOf("") }
 
-    var edgeSwipeSide by remember { mutableStateOf<Int?>(null) } // -1 izquierda, 1 derecha
+    var edgeSwipeSide by remember { mutableStateOf<Int?>(null) }
     var edgeSwipeProgress by remember { mutableFloatStateOf(0f) }
 
     var ttsReady by remember { mutableStateOf(false) }
+    var isTtsSpeaking by remember { mutableStateOf(false) }
     val tts = remember(context) {
         var instance: TextToSpeech? = null
         instance = TextToSpeech(context) { status ->
             if (status == TextToSpeech.SUCCESS) {
                 instance?.language = Locale.getDefault()
+                instance?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                    override fun onStart(utteranceId: String?) { isTtsSpeaking = true }
+                    override fun onDone(utteranceId: String?) { isTtsSpeaking = false }
+                    @Deprecated("Deprecated in Java")
+                    override fun onError(utteranceId: String?) { isTtsSpeaking = false }
+                })
                 ttsReady = true
             }
         }
@@ -163,6 +203,29 @@ fun BrowserScreen(
     }
     DisposableEffect(tts) {
         onDispose { tts.shutdown() }
+    }
+
+    DisposableEffect(isFullscreen) {
+        val window = (context as? Activity)?.window
+        if (window != null) {
+            val controller = WindowCompat.getInsetsController(window, view)
+            controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            if (isFullscreen) {
+                controller.hide(WindowInsetsCompat.Type.systemBars())
+            } else {
+                controller.show(WindowInsetsCompat.Type.systemBars())
+            }
+        }
+        onDispose {}
+    }
+
+    LaunchedEffect(urlDraft, isEditingUrl, settings.searchSuggestionsEnabled) {
+        if (!isEditingUrl || !settings.searchSuggestionsEnabled || urlDraft.trim().length < 2) {
+            suggestions = emptyList()
+            return@LaunchedEffect
+        }
+        delay(180L)
+        suggestions = dataStore.querySuggestions(urlDraft)
     }
 
     val activeTab = tabManager.activeTab
@@ -176,6 +239,9 @@ fun BrowserScreen(
         }
     }
 
+    val anyOverlayOpen = showTabSwitcher || showSettings || showReaderMode ||
+        showSiteInfo || showHistory || showBookmarks || showDownloads || showLanguageModal
+
     BackHandler {
         when {
             webPermissionPrompt != null -> onResolveWebPermission(false)
@@ -185,10 +251,16 @@ fun BrowserScreen(
                 activeTab?.webView?.clearSelectionAndActionMode()
                 onDismissSelection()
             }
+            showLanguageModal -> showLanguageModal = false
+            showSiteInfo -> showSiteInfo = false
+            showDownloads -> showDownloads = false
+            showHistory -> showHistory = false
+            showBookmarks -> showBookmarks = false
             showReaderMode -> showReaderMode = false
             showSettings -> showSettings = false
             showPopupMenu -> showPopupMenu = false
             showTabSwitcher -> showTabSwitcher = false
+            isFullscreen -> isFullscreen = false
             isPlaygroundEditing -> isPlaygroundEditing = false
             findInPageVisible -> {
                 findInPageVisible = false
@@ -205,6 +277,8 @@ fun BrowserScreen(
     val statusBarHeightDp = with(density) {
         WindowInsets.statusBars.getTop(density).toDp()
     }
+    var measuredTopBarDp by remember { mutableStateOf(0.dp) }
+
     val surfaceColor = MaterialTheme.colorScheme.surface
     val chameleonTarget = if (
         settings.chameleonTopBarEnabled &&
@@ -217,29 +291,38 @@ fun BrowserScreen(
     }
     val animatedChameleonColor by animateColorAsState(
         targetValue = chameleonTarget,
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        animationSpec = KiriSpring.Gentle,
         label = "chameleonTopColor"
     )
 
     val scrollY = activeTab?.currentScrollY ?: 0
-    val useInitialTopMargin = !isHomePage && (
-        (!isTopNav && settings.chameleonTopBarEnabled && scrollY <= 4) ||
-            (isTopNav && settings.navBarStyle == NavBarStyle.PILL && !isCompactNow && scrollY <= 4)
-        )
+    val classicTopExpandedHeight = if (measuredTopBarDp > 0.dp) measuredTopBarDp else statusBarHeightDp + 58.dp
+    val pillTopExpandedHeight = if (measuredTopBarDp > 0.dp) measuredTopBarDp + statusBarHeightDp + 6.dp else statusBarHeightDp + 68.dp
 
-    // En modo Clásico, el WebView ocupa fillMaxSize() pasando detrás de la barra para blur real
     val topContentPaddingDp by animateDpAsState(
         targetValue = when {
-            isHomePage -> 0.dp
-            settings.navBarStyle == NavBarStyle.CLASSIC -> 0.dp
+            isHomePage || isFullscreen -> 0.dp
+            isTopNav && settings.navBarStyle == NavBarStyle.CLASSIC ->
+                if (!isCompactNow) classicTopExpandedHeight else 0.dp
             isTopNav && settings.navBarStyle == NavBarStyle.PILL ->
-                if (!isCompactNow && scrollY <= 4) statusBarHeightDp + 64.dp else 0.dp
-            useInitialTopMargin -> statusBarHeightDp
+                if (!isCompactNow && scrollY <= 4) pillTopExpandedHeight else 0.dp
+            !isTopNav && settings.chameleonTopBarEnabled && scrollY <= 4 -> statusBarHeightDp
             else -> 0.dp
         },
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        animationSpec = KiriSpring.Gentle,
         label = "webTopPadding"
     )
+
+    val copiedTextMsg = kiriStr("selection_copied", R.string.selection_copied)
+    val copiedLinkMsg = kiriStr("menu_copied_link", R.string.menu_copied_link)
+    val ttsUnavailableMsg = kiriStr("selection_tts_unavailable", R.string.selection_tts_unavailable)
+    val shareTitle = kiriStr("menu_share", R.string.menu_share)
+    val dataClearedMsg = kiriStr("privacy_data_cleared", R.string.privacy_data_cleared)
+    val addedHomeMsg = kiriStr("menu_added_home", R.string.menu_added_home)
+    val shortcutPinnedMsg = kiriStr("menu_shortcut_pinned", R.string.menu_shortcut_pinned)
+    val bookmarkAddedMsg = kiriStr("menu_bookmark_added", R.string.menu_bookmark_added)
+    val bookmarkRemovedMsg = kiriStr("menu_bookmark_removed", R.string.menu_bookmark_removed)
+    val printErrMsg = kiriStr("menu_print_unavailable", R.string.menu_print_unavailable)
 
     Box(
         modifier = Modifier
@@ -260,6 +343,7 @@ fun BrowserScreen(
                             isPrivate = activeTab.isPrivate,
                             isPlaygroundEditing = isPlaygroundEditing,
                             onPlaygroundEditingChange = { isPlaygroundEditing = it },
+                            onOpenLanguagePicker = { showLanguageModal = true },
                             onNavigate = { target ->
                                 onExpandCompactBar()
                                 tabManager.loadUrlInActiveTab(target)
@@ -286,8 +370,7 @@ fun BrowserScreen(
             }
         }
 
-        // Gestos de borde izquierdo y derecho para Atrás / Adelante con indicador Frosted Glass
-        if (!isHomePage && !showTabSwitcher && !showSettings && !showReaderMode && activeTab != null) {
+        if (!isHomePage && !anyOverlayOpen && activeTab != null) {
             val edgeTriggerPx = with(density) { 64.dp.toPx() }
             if (activeTab.canGoBack) {
                 Box(
@@ -359,16 +442,15 @@ fun BrowserScreen(
             }
         }
 
-        // Micro-píldora animada con spring() para Edge Swipe
         val animatedEdgeOffset by animateDpAsState(
             targetValue = if (edgeSwipeSide != null) (edgeSwipeProgress.coerceAtMost(1f) * 28f).dp else 0.dp,
-            animationSpec = spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessMedium),
+            animationSpec = KiriSpring.Bouncy,
             label = "edgeSwipeOffset"
         )
         AnimatedVisibility(
             visible = edgeSwipeSide != null && edgeSwipeProgress > 0.1f,
-            enter = fadeIn() + scaleIn(initialScale = 0.7f),
-            exit = fadeOut() + scaleOut(targetScale = 0.7f),
+            enter = fadeIn(KiriSpring.Standard) + scaleIn(initialScale = 0.7f, animationSpec = KiriSpring.Bouncy),
+            exit = fadeOut(KiriSpring.Tight) + scaleOut(targetScale = 0.7f),
             modifier = Modifier.align(if (edgeSwipeSide == -1) Alignment.CenterStart else Alignment.CenterEnd)
         ) {
             val pillColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = settings.glassOpacity)
@@ -390,19 +472,14 @@ fun BrowserScreen(
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    imageVector = if (edgeSwipeSide == -1) {
-                        Icons.AutoMirrored.Filled.ArrowBack
-                    } else {
-                        Icons.AutoMirrored.Filled.ArrowForward
-                    },
+                    imageVector = if (edgeSwipeSide == -1) Icons.AutoMirrored.Filled.ArrowBack else Icons.AutoMirrored.Filled.ArrowForward,
                     contentDescription = null,
                     tint = if (edgeSwipeProgress >= 1f) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
                 )
             }
         }
 
-        // Blur Camaleónico / Progresivo superior (activo también cuando la Píldora Superior se oculta al scrollear)
-        if (!isHomePage && !showTabSwitcher && !showSettings && !showReaderMode) {
+        if (!isHomePage && !anyOverlayOpen && !isFullscreen) {
             val isClassicTop = isTopNav && settings.navBarStyle == NavBarStyle.CLASSIC
             if (!isClassicTop) {
                 val overlayHeight = if (scrollY > 4) statusBarHeightDp + 16.dp else statusBarHeightDp
@@ -416,10 +493,7 @@ fun BrowserScreen(
                         .hazeEffect(state = hazeState) {
                             backgroundColor = Color.Transparent
                             blurRadius = settings.blurRadiusDp.dp
-                            progressive = HazeProgressive.verticalGradient(
-                                startIntensity = 1f,
-                                endIntensity = 0f
-                            )
+                            progressive = HazeProgressive.verticalGradient(startIntensity = 1f, endIntensity = 0f)
                         }
                         .background(
                             Brush.verticalGradient(
@@ -431,7 +505,7 @@ fun BrowserScreen(
                         )
                 )
             }
-        } else {
+        } else if (!isFullscreen) {
             Spacer(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -440,7 +514,7 @@ fun BrowserScreen(
             )
         }
 
-        if (!isHomePage && !showTabSwitcher && !showSettings && !showReaderMode &&
+        if (!isHomePage && !anyOverlayOpen &&
             (pullToRefreshState.distanceFraction > 0.02f || isPullRefreshing)
         ) {
             PullToRefreshDefaults.Indicator(
@@ -454,7 +528,7 @@ fun BrowserScreen(
             )
         }
 
-        if (activeTab != null && !showTabSwitcher && !showSettings && !showReaderMode && !(isHomePage && isPlaygroundEditing)) {
+        if (activeTab != null && !anyOverlayOpen && !isFullscreen && !(isHomePage && isPlaygroundEditing)) {
             val showBar = isHomePage || !isCompactNow
             FrostedFloatingToolbar(
                 navBarStyle = settings.navBarStyle,
@@ -475,12 +549,15 @@ fun BrowserScreen(
                 blockedAdsCount = activeTab.blockedAdsCount,
                 adBlockerEnabled = settings.adBlockerEnabled,
                 isEditingUrl = isEditingUrl,
+                suggestions = suggestions,
                 findInPageVisible = findInPageVisible,
                 findQuery = findQuery,
                 findActiveMatch = activeTab.findActiveMatch,
                 findTotalMatches = activeTab.findTotalMatches,
                 onEditingUrlChange = { isEditingUrl = it },
+                onUrlDraftChange = { urlDraft = it },
                 onExpandFromCompact = onExpandCompactBar,
+                onOpenSiteInfo = { showSiteInfo = true },
                 onBack = {
                     if (tabManager.goBackInActiveTab()) onExpandCompactBar()
                 },
@@ -522,17 +599,48 @@ fun BrowserScreen(
                     findQuery = ""
                     tabManager.clearFindInActivePage()
                 },
+                onExpandedBarHeightDp = { measuredTopBarDp = it },
                 modifier = Modifier.align(
                     if (isTopNav) Alignment.TopCenter else Alignment.BottomCenter
                 )
             )
         }
 
-        // Píldora flotante Frosted Glass de Selección de Texto (reemplaza la barra blanca de Android)
         AnimatedVisibility(
-            visible = selectionInfo != null && !isHomePage && !showTabSwitcher && !showSettings && !showReaderMode,
-            enter = fadeIn(spring()) + scaleIn(initialScale = 0.88f, animationSpec = spring()),
-            exit = fadeOut() + scaleOut(targetScale = 0.90f),
+            visible = isFullscreen && !anyOverlayOpen,
+            enter = fadeIn(KiriSpring.Standard) + scaleIn(initialScale = 0.85f, animationSpec = KiriSpring.Standard),
+            exit = fadeOut(KiriSpring.Tight) + scaleOut(targetScale = 0.85f),
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .navigationBarsPadding()
+                .padding(16.dp)
+        ) {
+            val pillColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.72f)
+            val pillStyle = remember(pillColor) {
+                HazeStyle(backgroundColor = pillColor, tint = HazeTint(pillColor), blurRadius = 16.dp)
+            }
+            Row(
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .hazeEffect(state = hazeState, style = pillStyle)
+                    .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f), CircleShape)
+                    .clickable { isFullscreen = false }
+                    .padding(horizontal = 14.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(Icons.Filled.Close, contentDescription = null, modifier = Modifier.size(16.dp))
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = kiriStr("nav_exit_fullscreen", R.string.nav_exit_fullscreen),
+                    style = MaterialTheme.typography.labelMedium
+                )
+            }
+        }
+
+        AnimatedVisibility(
+            visible = selectionInfo != null && !isHomePage && !anyOverlayOpen,
+            enter = fadeIn(KiriSpring.Standard) + scaleIn(initialScale = 0.88f, animationSpec = KiriSpring.Standard),
+            exit = fadeOut(KiriSpring.Tight) + scaleOut(targetScale = 0.90f),
             modifier = Modifier.align(Alignment.TopCenter)
         ) {
             selectionInfo?.let { sel ->
@@ -555,57 +663,117 @@ fun BrowserScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
-                    SelectionActionChip(FrostedIcons.Copy, "Copiar") {
+                    SelectionActionChip(FrostedIcons.Copy, kiriStr("selection_copy", R.string.selection_copy)) {
                         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                        clipboard.setPrimaryClip(ClipData.newPlainText("Texto", sel.text))
-                        Toast.makeText(context, "Texto copiado", Toast.LENGTH_SHORT).show()
+                        clipboard.setPrimaryClip(ClipData.newPlainText("Text", sel.text))
+                        Toast.makeText(context, copiedTextMsg, Toast.LENGTH_SHORT).show()
                         activeTab?.webView?.clearSelectionAndActionMode()
                         onDismissSelection()
                     }
-                    SelectionActionChip(Icons.Filled.Search, "Buscar") {
+                    SelectionActionChip(Icons.Filled.Search, kiriStr("selection_search", R.string.selection_search)) {
                         activeTab?.webView?.clearSelectionAndActionMode()
                         onDismissSelection()
-                        tabManager.openNewTab(sel.text, select = true)
+                        tabManager.openNewTab(sel.text, select = !settings.openLinksInBackground)
                     }
-                    SelectionActionChip(FrostedIcons.Share, "Compartir") {
+                    SelectionActionChip(FrostedIcons.Share, kiriStr("selection_share", R.string.selection_share)) {
                         runCatching {
                             val intent = Intent(Intent.ACTION_SEND).apply {
                                 type = "text/plain"
                                 putExtra(Intent.EXTRA_TEXT, sel.text)
                             }
-                            context.startActivity(Intent.createChooser(intent, "Compartir texto"))
+                            context.startActivity(Intent.createChooser(intent, shareTitle))
                         }
                         activeTab?.webView?.clearSelectionAndActionMode()
                         onDismissSelection()
                     }
-                    SelectionActionChip(FrostedIcons.SelectAll, "Todo") {
+                    SelectionActionChip(FrostedIcons.SelectAll, kiriStr("selection_select_all", R.string.selection_select_all)) {
                         tabManager.selectAllInActiveTab()
                     }
-                    SelectionActionChip(FrostedIcons.VolumeUp, "Leer") {
+                    SelectionActionChip(FrostedIcons.VolumeUp, kiriStr("selection_read_aloud", R.string.selection_read_aloud)) {
                         if (ttsReady) {
                             tts.speak(sel.text, TextToSpeech.QUEUE_FLUSH, null, "kiri_tts")
                         } else {
-                            Toast.makeText(context, "Motor de voz no disponible", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, ttsUnavailableMsg, Toast.LENGTH_SHORT).show()
                         }
                     }
                 }
             }
         }
 
-        // Menú pop-up flotante Frosted Glass
-        if (activeTab != null && !showTabSwitcher && !showSettings && !showReaderMode) {
+        if (activeTab != null && !anyOverlayOpen) {
             FrostedPopupMenu(
                 visible = showPopupMenu,
                 hazeState = hazeState,
                 blurRadius = settings.blurRadiusDp.dp,
                 glassOpacity = settings.glassOpacity,
                 navBarPosition = settings.navBarPosition,
+                isWebPage = !isHomePage,
+                isLoading = activeTab.isLoading,
+                canGoForward = activeTab.canGoForward,
+                isBookmarked = !isHomePage && dataStore.isBookmarked(activeTab.url),
+                isSpeaking = isTtsSpeaking,
                 adBlockerEnabled = settings.adBlockerEnabled,
                 blockedAdsCount = activeTab.blockedAdsCount,
                 blockImagesMode = settings.blockImagesMode,
                 desktopMode = activeTab.desktopMode,
-                canFindInPage = !isHomePage,
+                isFullscreen = isFullscreen,
                 onDismiss = { showPopupMenu = false },
+                onForward = { tabManager.goForwardInActiveTab() },
+                onReloadOrStop = {
+                    if (activeTab.isLoading) {
+                        activeTab.webView.stopLoading()
+                        activeTab.isLoading = false
+                    } else {
+                        activeTab.webView.reload()
+                    }
+                },
+                onToggleBookmark = {
+                    val saved = dataStore.toggleBookmark(activeTab.url, activeTab.title)
+                    Toast.makeText(context, if (saved) bookmarkAddedMsg else bookmarkRemovedMsg, Toast.LENGTH_SHORT).show()
+                },
+                onShareUrl = {
+                    val shareUrl = if (isHomePage) "https://github.com/JHayDEr21/KIRI-Browser" else activeTab.url
+                    runCatching {
+                        val intent = Intent(Intent.ACTION_SEND).apply {
+                            type = "text/plain"
+                            putExtra(Intent.EXTRA_TEXT, shareUrl)
+                        }
+                        context.startActivity(Intent.createChooser(intent, shareTitle))
+                    }
+                },
+                onFindInPage = { findInPageVisible = true },
+                onReaderMode = {
+                    tabManager.extractReaderArticle(activeTab) { title, paragraphs ->
+                        readerTitle = title
+                        readerParagraphs = paragraphs
+                        showReaderMode = true
+                    }
+                },
+                onListenPage = {
+                    if (isTtsSpeaking) {
+                        tts.stop()
+                        isTtsSpeaking = false
+                    } else if (!ttsReady) {
+                        Toast.makeText(context, ttsUnavailableMsg, Toast.LENGTH_SHORT).show()
+                    } else {
+                        tabManager.extractReaderArticle(activeTab) { title, paragraphs ->
+                            val fullText = (listOf(title) + paragraphs).joinToString(". ").take(3800)
+                            if (fullText.isNotBlank()) {
+                                tts.speak(fullText, TextToSpeech.QUEUE_FLUSH, null, "kiri_page_tts")
+                            }
+                        }
+                    }
+                },
+                onPrintPdf = {
+                    val pm = context.getSystemService(Context.PRINT_SERVICE) as? PrintManager
+                    if (pm != null && !isHomePage) {
+                        val jobName = activeTab.title.ifBlank { "Kiri Page" }
+                        val adapter = activeTab.webView.createPrintDocumentAdapter(jobName)
+                        pm.print(jobName, adapter, PrintAttributes.Builder().build())
+                    } else {
+                        Toast.makeText(context, printErrMsg, Toast.LENGTH_SHORT).show()
+                    }
+                },
                 onNewTab = {
                     onExpandCompactBar()
                     tabManager.openNewTab()
@@ -614,50 +782,56 @@ fun BrowserScreen(
                     onExpandCompactBar()
                     tabManager.openNewTab(isPrivate = true)
                 },
-                onToggleAdBlocker = {
-                    settings.updateAdBlockerEnabled(!settings.adBlockerEnabled)
+                onToggleDesktopMode = { tabManager.toggleDesktopModeForActiveTab() },
+                onToggleFullscreen = { isFullscreen = !isFullscreen },
+                onTranslatePage = {
+                    val targetLang = localeManager.activeLocale.let { if (it == "custom") "en" else it }
+                    val translateUrl = "https://translate.google.com/translate?sl=auto&tl=$targetLang&u=${Uri.encode(activeTab.url)}"
+                    tabManager.loadUrlInActiveTab(translateUrl)
+                },
+                onAddToKiriHome = {
+                    settings.addShortcut(activeTab.title.ifBlank { activeTab.url }, activeTab.url)
+                    Toast.makeText(context, addedHomeMsg, Toast.LENGTH_SHORT).show()
+                },
+                onAddToLauncher = {
+                    val sm = context.getSystemService(ShortcutManager::class.java)
+                    if (sm != null && sm.isRequestPinShortcutSupported) {
+                        val launchIntent = Intent(context, MainActivity::class.java).apply {
+                            action = Intent.ACTION_VIEW
+                            data = Uri.parse(activeTab.url)
+                        }
+                        val pinInfo = ShortcutInfo.Builder(context, "kiri_${activeTab.url.hashCode()}")
+                            .setShortLabel(activeTab.title.ifBlank { activeTab.url }.take(24))
+                            .setIcon(AndroidIcon.createWithResource(context, R.mipmap.ic_launcher))
+                            .setIntent(launchIntent)
+                            .build()
+                        sm.requestPinShortcut(pinInfo, null)
+                        Toast.makeText(context, shortcutPinnedMsg, Toast.LENGTH_SHORT).show()
+                    }
+                },
+                onViewSource = {
+                    tabManager.openNewTab("view-source:${activeTab.url}", isPrivate = activeTab.isPrivate, select = true)
                 },
                 onToggleBlockImages = {
                     settings.updateBlockImagesMode(!settings.blockImagesMode)
                     tabManager.applySettingsToAllTabs()
                     if (!isHomePage) activeTab.webView.reload()
                 },
-                onToggleDesktopMode = {
-                    tabManager.toggleDesktopModeForActiveTab()
-                },
-                onReaderMode = {
-                    tabManager.extractReaderArticle(activeTab) { title, paragraphs ->
-                        readerTitle = title
-                        readerParagraphs = paragraphs
-                        showReaderMode = true
-                    }
-                },
-                onFindInPage = { findInPageVisible = true },
-                onShareUrl = {
-                    val shareUrl = if (isHomePage) "https://github.com/JHayDEr21/Frost-Browser" else activeTab.url
-                    runCatching {
-                        val intent = Intent(Intent.ACTION_SEND).apply {
-                            type = "text/plain"
-                            putExtra(Intent.EXTRA_TEXT, shareUrl)
-                        }
-                        context.startActivity(Intent.createChooser(intent, "Compartir enlace"))
-                    }
-                },
-                onCopyUrl = {
-                    val copyUrl = if (isHomePage) TabManager.FROST_HOME_URL else activeTab.url
-                    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                    clipboard.setPrimaryClip(ClipData.newPlainText("URL", copyUrl))
-                    Toast.makeText(context, "Enlace copiado", Toast.LENGTH_SHORT).show()
+                onOpenDownloads = { showDownloads = true },
+                onOpenHistory = { showHistory = true },
+                onOpenBookmarks = { showBookmarks = true },
+                onToggleAdBlocker = {
+                    settings.updateAdBlockerEnabled(!settings.adBlockerEnabled)
+                    if (!isHomePage) activeTab.webView.reload()
                 },
                 onOpenSettings = { showSettings = true }
             )
         }
 
-        // Menú Contextual Frosted Glass al mantener presionado sobre enlaces o imágenes
         AnimatedVisibility(
             visible = longPressTarget != null,
-            enter = fadeIn(spring()) + scaleIn(initialScale = 0.90f, animationSpec = spring()),
-            exit = fadeOut() + scaleOut(targetScale = 0.92f)
+            enter = fadeIn(KiriSpring.Standard) + scaleIn(initialScale = 0.90f, animationSpec = KiriSpring.Standard),
+            exit = fadeOut(KiriSpring.Tight) + scaleOut(targetScale = 0.92f)
         ) {
             longPressTarget?.let { target ->
                 val cardColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(
@@ -706,38 +880,42 @@ fun BrowserScreen(
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                         )
                         target.linkUrl?.let { link ->
-                            ContextActionRow(Icons.Filled.Add, "Abrir en nueva pestaña") {
+                            ContextActionRow(Icons.Filled.Add, kiriStr("ctx_open_new_tab", R.string.ctx_open_new_tab)) {
                                 onDismissLongPress()
                                 tabManager.openNewTab(link, select = true)
                             }
-                            ContextActionRow(FrostedIcons.Incognito, "Abrir en pestaña privada") {
+                            ContextActionRow(FrostedIcons.Grid, kiriStr("ctx_open_bg_tab", R.string.ctx_open_bg_tab)) {
+                                onDismissLongPress()
+                                tabManager.openNewTab(link, select = false)
+                            }
+                            ContextActionRow(FrostedIcons.Incognito, kiriStr("ctx_open_private_tab", R.string.ctx_open_private_tab)) {
                                 onDismissLongPress()
                                 tabManager.openNewTab(link, isPrivate = true, select = true)
                             }
                         }
                         val copyOrShareUrl = target.linkUrl ?: target.imageUrl
                         if (copyOrShareUrl != null) {
-                            ContextActionRow(FrostedIcons.Copy, "Copiar enlace") {
+                            ContextActionRow(FrostedIcons.Copy, kiriStr("ctx_copy_link", R.string.ctx_copy_link)) {
                                 val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                                clipboard.setPrimaryClip(ClipData.newPlainText("Enlace", copyOrShareUrl))
-                                Toast.makeText(context, "Enlace copiado", Toast.LENGTH_SHORT).show()
+                                clipboard.setPrimaryClip(ClipData.newPlainText("URL", copyOrShareUrl))
+                                Toast.makeText(context, copiedLinkMsg, Toast.LENGTH_SHORT).show()
                                 onDismissLongPress()
                             }
                         }
                         target.imageUrl?.let { img ->
-                            ContextActionRow(FrostedIcons.Wallpaper, "Descargar imagen") {
+                            ContextActionRow(FrostedIcons.Wallpaper, kiriStr("ctx_download_image", R.string.ctx_download_image)) {
                                 tabManager.triggerDirectDownload(img, "image/*")
                                 onDismissLongPress()
                             }
                         }
                         if (copyOrShareUrl != null) {
-                            ContextActionRow(FrostedIcons.Share, "Compartir") {
+                            ContextActionRow(FrostedIcons.Share, kiriStr("ctx_share", R.string.ctx_share)) {
                                 runCatching {
                                     val intent = Intent(Intent.ACTION_SEND).apply {
                                         type = "text/plain"
                                         putExtra(Intent.EXTRA_TEXT, copyOrShareUrl)
                                     }
-                                    context.startActivity(Intent.createChooser(intent, "Compartir"))
+                                    context.startActivity(Intent.createChooser(intent, shareTitle))
                                 }
                                 onDismissLongPress()
                             }
@@ -747,7 +925,38 @@ fun BrowserScreen(
             }
         }
 
-        // Modo Lectura "Niebla"
+        if (activeTab != null) {
+            SiteInfoSheet(
+                visible = showSiteInfo,
+                hazeState = hazeState,
+                settings = settings,
+                url = activeTab.url,
+                certificate = activeTab.webView.certificate,
+                blockedAdsCount = activeTab.blockedAdsCount,
+                onToggleSiteShield = {
+                    val host = runCatching { Uri.parse(activeTab.url).host }.getOrNull()
+                    if (!host.isNullOrBlank()) {
+                        settings.toggleSiteWhitelist(host)
+                        if (!isHomePage) activeTab.webView.reload()
+                    }
+                },
+                onToggleJavaScript = {
+                    settings.updateJavaScriptEnabled(!settings.javaScriptEnabled)
+                    tabManager.applySettingsToAllTabs()
+                    if (!isHomePage) activeTab.webView.reload()
+                },
+                onTogglePopups = {
+                    settings.updateBlockPopups(!settings.blockPopups)
+                    tabManager.applySettingsToAllTabs()
+                },
+                onClearSiteData = {
+                    tabManager.clearSiteData(activeTab.url)
+                    if (!isHomePage) activeTab.webView.reload()
+                },
+                onDismiss = { showSiteInfo = false }
+            )
+        }
+
         ReaderModeSheet(
             visible = showReaderMode,
             hazeState = hazeState,
@@ -755,6 +964,39 @@ fun BrowserScreen(
             articleTitle = readerTitle,
             paragraphs = readerParagraphs,
             onClose = { showReaderMode = false }
+        )
+
+        HistorySheet(
+            visible = showHistory,
+            hazeState = hazeState,
+            dataStore = dataStore,
+            onOpenUrl = { url -> tabManager.loadUrlInActiveTab(url) },
+            onDismiss = { showHistory = false }
+        )
+
+        BookmarksSheet(
+            visible = showBookmarks,
+            hazeState = hazeState,
+            dataStore = dataStore,
+            currentUrl = activeTab?.url,
+            currentTitle = activeTab?.title,
+            canAddCurrent = activeTab != null && !isHomePage,
+            onOpenUrl = { url -> tabManager.loadUrlInActiveTab(url) },
+            onDismiss = { showBookmarks = false }
+        )
+
+        DownloadsSheet(
+            visible = showDownloads,
+            hazeState = hazeState,
+            dataStore = dataStore,
+            onDismiss = { showDownloads = false }
+        )
+
+        LanguagePickerModal(
+            visible = showLanguageModal,
+            hazeState = hazeState,
+            localeManager = localeManager,
+            onDismiss = { showLanguageModal = false }
         )
 
         TabSwitcherSheet(
@@ -802,15 +1044,15 @@ fun BrowserScreen(
 
         AnimatedVisibility(
             visible = showSettings,
-            enter = fadeIn() + slideInHorizontally(initialOffsetX = { it / 4 }),
-            exit = fadeOut() + slideOutHorizontally(targetOffsetX = { it / 4 })
+            enter = fadeIn(KiriSpring.Standard) + slideInHorizontally(initialOffsetX = { it / 4 }, animationSpec = KiriSpring.Standard),
+            exit = fadeOut(KiriSpring.Tight) + slideOutHorizontally(targetOffsetX = { it / 4 })
         ) {
             SettingsScreen(
                 settings = settings,
                 onSettingsApplied = { tabManager.applySettingsToAllTabs() },
                 onClearBrowsingData = {
                     tabManager.clearBrowsingData()
-                    Toast.makeText(context, "Datos de navegación borrados", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, dataClearedMsg, Toast.LENGTH_SHORT).show()
                 },
                 onOpenPlaygroundEdit = {
                     showSettings = false
@@ -830,21 +1072,26 @@ fun BrowserScreen(
         }
 
         webPermissionPrompt?.let { prompt ->
-            val labels = remember(prompt) {
+            val cameraLabel = kiriStr("perm_camera", R.string.perm_camera)
+            val micLabel = kiriStr("perm_microphone", R.string.perm_microphone)
+            val mediaLabel = kiriStr("perm_media", R.string.perm_media)
+            val labels = remember(prompt, cameraLabel, micLabel, mediaLabel) {
                 prompt.request.resources.map {
                     when (it) {
-                        PermissionRequest.RESOURCE_VIDEO_CAPTURE -> "Cámara"
-                        PermissionRequest.RESOURCE_AUDIO_CAPTURE -> "Micrófono"
-                        else -> "Recursos multimedia"
+                        PermissionRequest.RESOURCE_VIDEO_CAPTURE -> cameraLabel
+                        PermissionRequest.RESOURCE_AUDIO_CAPTURE -> micLabel
+                        else -> mediaLabel
                     }
-                }.distinct().joinToString(" y ")
+                }.distinct().joinToString(" & ")
             }
             FrostedPermissionDialog(
                 hazeState = hazeState,
                 blurRadius = settings.blurRadiusDp,
                 glassOpacity = settings.glassOpacity,
-                title = "Permiso de $labels",
-                message = "¿Permitir que ${prompt.origin} acceda a $labels?",
+                title = kiriFmt("perm_media_title", R.string.perm_media_title, labels),
+                message = kiriFmt("perm_media_msg", R.string.perm_media_msg, prompt.origin, labels),
+                allowLabel = kiriStr("perm_allow", R.string.perm_allow),
+                denyLabel = kiriStr("perm_deny", R.string.perm_deny),
                 onAllow = { onResolveWebPermission(true) },
                 onDeny = { onResolveWebPermission(false) }
             )
@@ -855,8 +1102,10 @@ fun BrowserScreen(
                 hazeState = hazeState,
                 blurRadius = settings.blurRadiusDp,
                 glassOpacity = settings.glassOpacity,
-                title = "Permiso de Ubicación",
-                message = "¿Permitir que ${prompt.origin} conozca tu ubicación aproximada?",
+                title = kiriStr("perm_location_title", R.string.perm_location_title),
+                message = kiriFmt("perm_location_msg", R.string.perm_location_msg, prompt.origin),
+                allowLabel = kiriStr("perm_allow", R.string.perm_allow),
+                denyLabel = kiriStr("perm_deny", R.string.perm_deny),
                 onAllow = { onResolveGeolocation(true) },
                 onDeny = { onResolveGeolocation(false) }
             )
@@ -928,6 +1177,8 @@ private fun FrostedPermissionDialog(
     glassOpacity: Float,
     title: String,
     message: String,
+    allowLabel: String,
+    denyLabel: String,
     onAllow: () -> Unit,
     onDeny: () -> Unit
 ) {
@@ -978,11 +1229,11 @@ private fun FrostedPermissionDialog(
                 horizontalArrangement = Arrangement.End
             ) {
                 FilledTonalButton(onClick = onDeny, shape = CircleShape) {
-                    Text("Rechazar")
+                    Text(denyLabel)
                 }
                 Spacer(modifier = Modifier.width(10.dp))
                 Button(onClick = onAllow, shape = CircleShape) {
-                    Text("Permitir")
+                    Text(allowLabel)
                 }
             }
         }

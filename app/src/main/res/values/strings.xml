@@ -1,192 +1,429 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Kiri — English base strings (built-in, offline fallback). -->
-<!-- All keys must exist here; OTA packs override at runtime. -->
 <resources>
     <string name="app_name">Kiri</string>
     <string name="process_text_search">Search in Kiri</string>
 
-    <!-- Greeting -->
+    <!-- Home and Greeting -->
     <string name="greeting_morning">Good morning</string>
     <string name="greeting_afternoon">Good afternoon</string>
     <string name="greeting_evening">Good evening</string>
-    <string name="greeting_night">Good night</string>
-    <string name="home_search_hint">Search or enter address…</string>
     <string name="home_title">Kiri Home</string>
+    <string name="home_private_title">Private tab</string>
+    <string name="home_private_badge">Private</string>
+    <string name="home_subtitle_normal">%1$s · Kiri</string>
+    <string name="home_subtitle_private">Kiri Private · Weightless browsing</string>
+    <string name="home_search_hint">Search or enter address…</string>
     <string name="home_quick_access">Quick Access</string>
+    <string name="home_add">Add</string>
     <string name="home_add_shortcut">Add shortcut</string>
-    <string name="home_edit_shortcut">Edit shortcut</string>
-    <string name="home_remove_shortcut">Remove</string>
+    <string name="home_shortcut_title">Name</string>
+    <string name="home_shortcut_url">URL</string>
+    <string name="home_remove_shortcut_title">Remove shortcut</string>
+    <string name="home_remove_shortcut_msg">Remove %1$s from home screen?</string>
+    <string name="home_playground">Playground</string>
+    <string name="home_language_btn">Language</string>
+    <string name="home_import_image_error">Could not import image</string>
 
-    <!-- Navigation -->
+    <!-- Playground Editor -->
+    <string name="pg_title">Playground</string>
+    <string name="pg_add_clock">Clock</string>
+    <string name="pg_add_text">Text</string>
+    <string name="pg_add_sticker">Sticker</string>
+    <string name="pg_hint_tap">Tap an item to customize or drag freely</string>
+    <string name="pg_bring_front">Front</string>
+    <string name="pg_send_back">Back</string>
+    <string name="pg_reset">Reset</string>
+    <string name="pg_flip">Flip</string>
+    <string name="pg_scale">Scale</string>
+    <string name="pg_rotation">Rotation</string>
+    <string name="pg_opacity">Opacity</string>
+    <string name="pg_pill_bg">Frosted pill</string>
+    <string name="pg_custom_font">Custom font</string>
+    <string name="pg_show_date">Show date</string>
+    <string name="pg_24h">24h format</string>
+    <string name="pg_new_text_title">New text widget</string>
+    <string name="pg_edit_text_title">Edit text</string>
+    <string name="pg_text_label">Text</string>
+    <string name="pg_choose_clock_style">Clock style</string>
+    <string name="pg_clock_minimal">Minimal</string>
+    <string name="pg_clock_capsule">Frosted Capsule</string>
+    <string name="pg_clock_bold">Bold</string>
+
+    <!-- Navigation Bar -->
     <string name="nav_back">Back</string>
     <string name="nav_forward">Forward</string>
     <string name="nav_reload">Reload</string>
     <string name="nav_stop">Stop</string>
     <string name="nav_tabs">Tabs</string>
     <string name="nav_menu">Menu</string>
-    <string name="nav_new_tab">New tab</string>
-    <string name="nav_new_private_tab">New private tab</string>
-    <string name="nav_private">Private</string>
+    <string name="nav_search">Search</string>
+    <string name="nav_clear">Clear</string>
+    <string name="nav_go">Go</string>
+    <string name="nav_url_hint">Search in Kiri or enter URL…</string>
+    <string name="nav_find_hint">Find in page…</string>
+    <string name="nav_prev_match">Previous</string>
+    <string name="nav_next_match">Next</string>
+    <string name="nav_close_find">Close search</string>
+    <string name="nav_exit_fullscreen">Exit fullscreen</string>
 
-    <!-- Tab switcher -->
-    <string name="tab_switcher_title">Tabs</string>
+    <!-- Tab Switcher -->
+    <string name="tab_switcher_title">Tabs (%1$d)</string>
+    <string name="tab_swipe_hint">Swipe a tab to close it</string>
+    <string name="tab_toggle_view">Switch layout</string>
     <string name="tab_close">Close tab</string>
     <string name="tab_close_all">Close all</string>
+    <string name="tab_close_view">Close tabs view</string>
+    <string name="tab_closed_prefix">Closed: %1$s</string>
     <string name="tab_undo_close">Undo</string>
+    <string name="tab_new">New tab</string>
+    <string name="tab_private">Private</string>
 
-    <!-- Menu -->
-    <string name="menu_find_in_page">Find in page</string>
+    <!-- Modular Main Menu -->
+    <string name="menu_forward">Forward</string>
+    <string name="menu_reload">Reload</string>
+    <string name="menu_stop">Stop</string>
+    <string name="menu_bookmark">Bookmark</string>
+    <string name="menu_bookmarked">Saved</string>
     <string name="menu_share">Share</string>
-    <string name="menu_add_shortcut">Add to home</string>
+    <string name="menu_find_in_page">Find in page</string>
     <string name="menu_reader_mode">Reader mode</string>
+    <string name="menu_listen_page">Listen</string>
+    <string name="menu_listen_stop">Stop audio</string>
+    <string name="menu_print_pdf">Print / PDF</string>
+    <string name="menu_new_tab">New tab</string>
+    <string name="menu_new_private_tab">New private tab</string>
+    <string name="menu_desktop_site">Desktop site</string>
+    <string name="menu_fullscreen">Immersive fullscreen</string>
+    <string name="menu_translate_page">Translate page</string>
+    <string name="menu_add_kiri_home">Add to Kiri Home</string>
+    <string name="menu_add_launcher">Add to home screen</string>
+    <string name="menu_view_source">View page source</string>
     <string name="menu_no_images">No images</string>
+    <string name="menu_no_images_sub">Data saver and faster load</string>
     <string name="menu_downloads">Downloads</string>
     <string name="menu_history">History</string>
     <string name="menu_bookmarks">Bookmarks</string>
+    <string name="menu_ubo_shield">uBO Lite</string>
     <string name="menu_settings">Settings</string>
-    <string name="menu_about">About Kiri</string>
+    <string name="menu_copied_link">Link copied</string>
+    <string name="menu_added_home">Added to Kiri Home</string>
+    <string name="menu_shortcut_pinned">Shortcut request sent</string>
+    <string name="menu_bookmark_added">Bookmark saved</string>
+    <string name="menu_bookmark_removed">Bookmark removed</string>
+    <string name="menu_print_unavailable">Print unavailable on this page</string>
 
-    <!-- Text selection -->
+    <!-- Site Info / Lock Panel -->
+    <string name="site_info_secure">Connection is secure (HTTPS)</string>
+    <string name="site_info_not_secure">Connection is not secure (HTTP)</string>
+    <string name="site_info_internal">Internal Kiri page</string>
+    <string name="site_info_cert_issued">Certificate: %1$s</string>
+    <string name="site_info_blocked_here">Blocked on this page: %1$d</string>
+    <string name="site_info_shield_site">uBO Lite shield for this site</string>
+    <string name="site_info_shield_active">Filtering active</string>
+    <string name="site_info_shield_paused">Paused for this host</string>
+    <string name="site_info_perms">Site controls &amp; permissions</string>
+    <string name="site_info_location">Location access</string>
+    <string name="site_info_camera">Camera access</string>
+    <string name="site_info_microphone">Microphone access</string>
+    <string name="site_info_javascript">JavaScript enabled</string>
+    <string name="site_info_popups">Block pop-ups</string>
+    <string name="site_info_app_perms">Manage Android permissions</string>
+    <string name="site_info_clear_cookies">Clear cookies for this site</string>
+    <string name="site_info_cookies_cleared">Site data cleared</string>
+
+    <!-- Text Selection, Context Menu, Permission Prompts -->
     <string name="selection_copy">Copy</string>
+    <string name="selection_copied">Text copied</string>
     <string name="selection_search">Search</string>
     <string name="selection_share">Share</string>
     <string name="selection_select_all">All</string>
     <string name="selection_read_aloud">Read</string>
-
-    <!-- Context menu -->
+    <string name="selection_tts_unavailable">Speech engine unavailable</string>
     <string name="ctx_open_new_tab">Open in new tab</string>
+    <string name="ctx_open_bg_tab">Open in background tab</string>
+    <string name="ctx_open_private_tab">Open in private tab</string>
     <string name="ctx_copy_link">Copy link</string>
-    <string name="ctx_share_link">Share link</string>
-    <string name="ctx_save_image">Save image</string>
-    <string name="ctx_open_image">Open image</string>
-    <string name="ctx_copy_image_url">Copy image URL</string>
+    <string name="ctx_download_image">Download image</string>
+    <string name="ctx_share">Share</string>
+    <string name="perm_allow">Allow</string>
+    <string name="perm_deny">Deny</string>
+    <string name="perm_camera">Camera</string>
+    <string name="perm_microphone">Microphone</string>
+    <string name="perm_media">Media resources</string>
+    <string name="perm_media_title">%1$s permission</string>
+    <string name="perm_media_msg">Allow %1$s to access %2$s?</string>
+    <string name="perm_location_title">Location permission</string>
+    <string name="perm_location_msg">Allow %1$s to know your approximate location?</string>
+    <string name="perm_storage_denied">Storage permission denied</string>
+    <string name="open_link_with">Open link with</string>
+    <string name="download_started">Downloading %1$s…</string>
 
     <!-- Reader Mode -->
-    <string name="reader_mode_title">Reading Mode</string>
+    <string name="reader_mode_title">Reader Mode · Mist</string>
+    <string name="reader_close">Close reader mode</string>
+    <string name="reader_untitled">Untitled article</string>
+    <string name="reader_empty">No long readable text found on this page.</string>
     <string name="reader_theme_glass">Glass</string>
     <string name="reader_theme_amoled">AMOLED Dark</string>
     <string name="reader_theme_sepia">Sepia</string>
-    <string name="reader_font_decrease">A−</string>
-    <string name="reader_font_increase">A+</string>
 
-    <!-- Settings hub -->
+    <!-- History, Bookmarks, Downloads -->
+    <string name="history_title">History</string>
+    <string name="history_search_hint">Search history…</string>
+    <string name="history_empty">No browsing history yet</string>
+    <string name="history_clear_all">Clear history</string>
+    <string name="history_today">Today</string>
+    <string name="history_yesterday">Yesterday</string>
+    <string name="history_older">Older</string>
+    <string name="bookmarks_title">Bookmarks</string>
+    <string name="bookmarks_search_hint">Search bookmarks…</string>
+    <string name="bookmarks_empty">No bookmarks saved yet</string>
+    <string name="bookmarks_add_current">Bookmark current page</string>
+    <string name="downloads_title">Downloads</string>
+    <string name="downloads_empty">No downloads recorded yet</string>
+    <string name="downloads_open">Open</string>
+    <string name="downloads_clear">Clear list</string>
+    <string name="downloads_open_error">No app found to open this file</string>
+
+    <!-- Settings Hub -->
     <string name="settings_title">Settings</string>
     <string name="settings_search_hint">Search settings…</string>
+    <string name="settings_search_results">Search results</string>
+    <string name="settings_search_empty">No matching settings for \"%1$s\"</string>
     <string name="settings_recommended">Recommended</string>
+    <string name="settings_all_categories">Categories</string>
     <string name="settings_appearance">Appearance, Glass &amp; Typography</string>
+    <string name="settings_appearance_sub">Theme, AMOLED, Material You, icons, glass, fonts &amp; languages</string>
+    <string name="settings_appearance_crumb">Settings &gt; Appearance</string>
     <string name="settings_navbar">Navigation Bar &amp; Gestures</string>
+    <string name="settings_navbar_sub">Floating pill or classic bar, top/bottom position &amp; gestures</string>
+    <string name="settings_navbar_crumb">Settings &gt; Navigation Bar</string>
     <string name="settings_home">Home Page (Playground)</string>
-    <string name="settings_search">Search &amp; Web Engine</string>
-    <string name="settings_privacy">Privacy &amp; Shields</string>
+    <string name="settings_home_sub">Wallpaper, drag-and-drop widgets &amp; Quick Access layout</string>
+    <string name="settings_home_crumb">Settings &gt; Home Page</string>
+    <string name="settings_search">Search &amp; Suggestions</string>
+    <string name="settings_search_sub">Default search engine and live URL suggestions</string>
+    <string name="settings_search_crumb">Settings &gt; Search</string>
+    <string name="settings_tabs_general">Tabs, User-Agent &amp; General</string>
+    <string name="settings_tabs_general_sub">Tab restoration, background links, downloads &amp; User-Agent</string>
+    <string name="settings_tabs_general_crumb">Settings &gt; Tabs &amp; General</string>
+    <string name="settings_privacy">Privacy &amp; uBO Lite</string>
+    <string name="settings_privacy_sub">uBlock Lite engine, HTTPS-Only, cookies, backup &amp; data</string>
+    <string name="settings_privacy_crumb">Settings &gt; Privacy</string>
     <string name="settings_web">Web &amp; Accessibility</string>
-    <string name="settings_languages">Languages</string>
+    <string name="settings_web_sub">Algorithmic dark mode, text zoom, JavaScript &amp; pop-ups</string>
+    <string name="settings_web_crumb">Settings &gt; Web</string>
     <string name="settings_about">About Kiri</string>
-    <string name="settings_backup_export">Export backup</string>
-    <string name="settings_backup_import">Import backup</string>
+    <string name="settings_about_sub">Version, creator, GitHub &amp; open-source credits</string>
+    <string name="settings_about_crumb">Settings &gt; About</string>
 
-    <!-- Appearance -->
-    <string name="appearance_theme">Theme</string>
+    <!-- Settings — Appearance -->
+    <string name="appearance_preview_pill">Kiri Frosted Pill</string>
+    <string name="appearance_theme_section">Theme &amp; Colors</string>
+    <string name="appearance_theme">App theme</string>
     <string name="appearance_theme_system">Follow system</string>
     <string name="appearance_theme_light">Light</string>
     <string name="appearance_theme_dark">Dark</string>
+    <string name="appearance_theme_amoled">AMOLED Black</string>
     <string name="appearance_dynamic_colors">Dynamic colors (Material You)</string>
+    <string name="appearance_dynamic_colors_sub">Tint interface from your wallpaper (Android 12+)</string>
+    <string name="appearance_icon_section">App Icon</string>
+    <string name="appearance_icon_title">Kiri launcher icon</string>
+    <string name="appearance_icon_mist">Mist</string>
+    <string name="appearance_icon_ocean">Ocean</string>
+    <string name="appearance_icon_emerald">Emerald</string>
+    <string name="appearance_icon_sunset">Sunset</string>
+    <string name="appearance_icon_monolith">Monolith</string>
+    <string name="appearance_icon_updated">Launcher icon updated</string>
+    <string name="appearance_glass_section">Frosted Glass Controls</string>
     <string name="appearance_blur_radius">Blur radius</string>
     <string name="appearance_glass_opacity">Glass opacity</string>
     <string name="appearance_top_fade">Top fade intensity</string>
-    <string name="appearance_custom_font">Custom font</string>
+    <string name="appearance_font_section">Custom Typography (.ttf / .otf)</string>
+    <string name="appearance_font_active">Active font</string>
+    <string name="appearance_font_system">System default</string>
     <string name="appearance_import_font">Import .ttf / .otf</string>
-    <string name="appearance_reset_font">Reset to default font</string>
+    <string name="appearance_reset_font">Restore</string>
+    <string name="appearance_font_imported">Font imported successfully</string>
+    <string name="appearance_font_import_error">Could not import font</string>
+    <string name="appearance_font_restored">Default font restored</string>
 
-    <!-- Navigation bar settings -->
+    <!-- Settings — Navigation Bar -->
+    <string name="navbar_dual_section">Dual Bar System</string>
     <string name="navbar_style">Bar style</string>
     <string name="navbar_style_pill">Floating pill</string>
     <string name="navbar_style_classic">Classic (wide)</string>
-    <string name="navbar_position">Position</string>
+    <string name="navbar_position">Screen position</string>
     <string name="navbar_position_bottom">Bottom</string>
     <string name="navbar_position_top">Top</string>
     <string name="navbar_behavior">Scroll behavior</string>
     <string name="navbar_behavior_fixed">Fixed</string>
-    <string name="navbar_behavior_hide">Hide on scroll</string>
+    <string name="navbar_behavior_hide">Collapse / hide on scroll</string>
+    <string name="navbar_gestures_section">Status Bar &amp; Gestures</string>
     <string name="navbar_chameleon">Adaptive top bar</string>
+    <string name="navbar_chameleon_sub">Tints the top blur with each website header</string>
     <string name="navbar_pull_refresh">Pull to refresh</string>
+    <string name="navbar_pull_refresh_sub">Refresh page when pulling down at top</string>
     <string name="navbar_swipe_tabs">Swipe bar to switch tabs</string>
+    <string name="navbar_swipe_tabs_sub">Swipe left or right on the navigation bar</string>
 
-    <!-- Home settings -->
+    <!-- Settings — Home & Playground -->
+    <string name="home_set_section">Start &amp; Background</string>
     <string name="home_start_page">Start page</string>
     <string name="home_start_kiri">Kiri Home (native)</string>
     <string name="home_start_custom">Custom URL</string>
-    <string name="home_show_greeting">Show greeting</string>
-    <string name="home_show_search">Show search bar</string>
-    <string name="home_show_shortcuts">Show shortcuts</string>
-    <string name="home_background">Background style</string>
-    <string name="home_bg_dynamic">Dynamic gradient</string>
+    <string name="home_custom_url_label">Custom home URL</string>
+    <string name="home_bg_style">Background style</string>
+    <string name="home_bg_dynamic">Material You gradient</string>
     <string name="home_bg_minimal">Minimal</string>
     <string name="home_bg_image">Gallery image</string>
+    <string name="home_pick_wallpaper">Pick image</string>
+    <string name="home_remove_wallpaper">Remove</string>
+    <string name="home_wallpaper_dim">Background dim</string>
+    <string name="home_wallpaper_blur">Background blur</string>
+    <string name="home_wallpaper_applied">Wallpaper applied</string>
+    <string name="home_wallpaper_error">Could not load image</string>
+    <string name="home_elements_section">Home Elements &amp; Quick Access</string>
+    <string name="home_open_playground">Edit Playground</string>
+    <string name="home_open_playground_sub">Drag clocks, custom text, and stickers on Kiri Home</string>
+    <string name="home_show_greeting">Show clock and greeting</string>
+    <string name="home_show_greeting_sub">Time and dynamic greeting at the top</string>
+    <string name="home_show_search">Show search bar</string>
+    <string name="home_show_search_sub">Quick Frosted Glass search bar</string>
+    <string name="home_show_shortcuts">Show Quick Access</string>
+    <string name="home_show_shortcuts_sub">Grid or carousel of saved sites</string>
+    <string name="home_shortcuts_style">Display mode</string>
+    <string name="home_shortcuts_grid">Classic grid</string>
+    <string name="home_shortcuts_carousel">Quick Access Carousel</string>
+    <string name="home_shortcuts_pos">Vertical position</string>
+    <string name="home_pos_top">Top</string>
+    <string name="home_pos_center">Center</string>
+    <string name="home_pos_bottom">Bottom</string>
+    <string name="home_pos_custom">Adjustable</string>
+    <string name="home_vertical_bias">Custom vertical height</string>
 
-    <!-- Search -->
+    <!-- Settings — Search -->
+    <string name="search_engine_section">Search Engine</string>
     <string name="search_engine">Default search engine</string>
+    <string name="search_suggestions_toggle">Live search suggestions</string>
+    <string name="search_suggestions_sub">Autocomplete suggestions while typing in the URL bar</string>
 
-    <!-- Privacy -->
-    <string name="privacy_adblock">Ad blocker</string>
+    <!-- Settings — Tabs, User-Agent & General -->
+    <string name="tabs_behavior_section">Tab Behavior</string>
+    <string name="tabs_restore_startup">Restore tabs on startup</string>
+    <string name="tabs_restore_startup_sub">Reopen normal tabs from your previous session</string>
+    <string name="tabs_open_background">Open links in background</string>
+    <string name="tabs_open_background_sub">Keep focus on the current page when opening new tabs</string>
+    <string name="tabs_close_focus">When closing active tab</string>
+    <string name="tabs_focus_previous">Focus previous tab</string>
+    <string name="tabs_focus_next">Focus next tab</string>
+    <string name="tabs_focus_last_active">Focus last active tab</string>
+    <string name="general_section">Downloads &amp; User-Agent</string>
+    <string name="general_external_downloads">Open downloads in external app</string>
+    <string name="general_external_downloads_sub">Send download links directly to external browser or manager</string>
+    <string name="ua_title">Browser User-Agent</string>
+    <string name="ua_default">Android WebView (Default)</string>
+    <string name="ua_chrome_mobile">Chrome Mobile</string>
+    <string name="ua_firefox_mobile">Firefox Mobile</string>
+    <string name="ua_desktop">Desktop Chrome</string>
+    <string name="ua_custom">Custom</string>
+    <string name="ua_custom_hint">Enter custom User-Agent string</string>
+
+    <!-- Settings — Privacy & uBO Lite -->
+    <string name="privacy_ubo_section">uBlock Lite Engine</string>
+    <string name="privacy_adblock">uBO Lite Shield</string>
+    <string name="privacy_blocked_count">Total blocked: %1$d</string>
+    <string name="privacy_ubo_level">Filtering level</string>
+    <string name="privacy_ubo_basic">Basic</string>
+    <string name="privacy_ubo_balanced">Balanced</string>
+    <string name="privacy_ubo_strict">Strict (Cosmetic + Cookies)</string>
+    <string name="privacy_ubo_update_lists">Update static filter lists</string>
+    <string name="privacy_ubo_updating">Updating filter lists…</string>
+    <string name="privacy_ubo_lists_status">%1$d custom rules cached</string>
+    <string name="privacy_ubo_update_ok">Filter lists updated (%1$d rules)</string>
+    <string name="privacy_ubo_update_err">Could not update filter lists</string>
+    <string name="privacy_protection_section">Network &amp; Storage Privacy</string>
     <string name="privacy_https_only">HTTPS-Only mode</string>
+    <string name="privacy_https_only_sub">Automatically upgrades HTTP links to HTTPS</string>
     <string name="privacy_third_party_cookies">Block third-party cookies</string>
+    <string name="privacy_third_party_cookies_sub">Reduces cross-site tracking</string>
     <string name="privacy_dnt">Send Do Not Track</string>
-    <string name="privacy_clear_on_exit">Clear data on exit</string>
+    <string name="privacy_dnt_sub">Includes DNT: 1 header on requests</string>
     <string name="privacy_no_images">Block images (data saver)</string>
-    <string name="privacy_blocked_count">Blocked: %d</string>
+    <string name="privacy_no_images_sub">Skips image loading for ultra-fast browsing</string>
+    <string name="privacy_clear_on_exit">Clear data on exit</string>
+    <string name="privacy_clear_on_exit_sub">Erases cookies, cache and history when closing Kiri</string>
+    <string name="privacy_backup_section">Backup &amp; Data</string>
+    <string name="settings_backup_export">Export backup (.json)</string>
+    <string name="settings_backup_import">Import backup (.json)</string>
+    <string name="backup_exported">Backup exported successfully</string>
+    <string name="backup_export_error">Could not export backup</string>
+    <string name="backup_imported">Settings restored from backup</string>
+    <string name="backup_import_error">Invalid backup file</string>
+    <string name="privacy_clear_all_now">Clear browsing data now</string>
+    <string name="privacy_clear_all_sub">Wipes cookies, WebStorage, form data, and cache</string>
+    <string name="privacy_data_cleared">Browsing data cleared</string>
 
-    <!-- Web & Accessibility -->
+    <!-- Settings — Web & Accessibility -->
+    <string name="web_section">Web Rendering</string>
     <string name="web_dark_mode">Algorithmic dark mode</string>
-    <string name="web_text_zoom">Text zoom</string>
+    <string name="web_dark_mode_sub">Adapts bright websites to match dark mode</string>
+    <string name="web_text_zoom">Text zoom (%1$d%%)</string>
     <string name="web_javascript">JavaScript</string>
+    <string name="web_javascript_sub">Disable only for strict security or reading</string>
     <string name="web_block_popups">Block pop-ups</string>
+    <string name="web_block_popups_sub">Prevents unwanted pop-up windows</string>
 
-    <!-- Languages -->
+    <!-- Languages Manager -->
     <string name="lang_title">Languages</string>
+    <string name="lang_subtitle">Built-in English or OTA / custom .xml packs</string>
     <string name="lang_builtin">Built-in</string>
+    <string name="lang_custom_imported">Custom XML</string>
+    <string name="lang_apply">Apply</string>
     <string name="lang_download">Download</string>
     <string name="lang_downloading">Downloading…</string>
     <string name="lang_applied">Applied ✓</string>
     <string name="lang_delete">Delete cache</string>
+    <string name="lang_import_xml">Import .xml file</string>
     <string name="lang_error_download">Download failed. Check your connection.</string>
-    <string name="lang_apply_success">Language applied successfully!</string>
+    <string name="lang_import_error">Invalid .xml translation file.</string>
+    <string name="lang_apply_success">Language applied!</string>
 
-    <!-- About -->
+    <!-- About Kiri -->
     <string name="about_title">About Kiri</string>
-    <string name="about_version">Version</string>
+    <string name="about_version">Kiri v1.2.0</string>
     <string name="about_slogan">Weightless browsing.</string>
     <string name="about_creator">Created by Jhayder · @JHayDEr21</string>
     <string name="about_github_profile">GitHub Profile</string>
-    <string name="about_github_repo">View repository</string>
+    <string name="about_github_repo">Repository</string>
     <string name="about_view_onboarding">View welcome screen</string>
-    <string name="about_oss_credits">Open source credits</string>
+    <string name="about_oss_credits">Open-Source Technologies</string>
+    <string name="about_credit_compose">UI &amp; Material 3 Expressive</string>
+    <string name="about_credit_haze">Frosted Glass &amp; Progressive Blur</string>
+    <string name="about_credit_webkit">Algorithmic WebView Darkening</string>
+    <string name="about_credit_webview">Native System Web Engine</string>
 
     <!-- Onboarding -->
     <string name="onboarding_skip">Skip</string>
     <string name="onboarding_next">Next</string>
     <string name="onboarding_start">Start Browsing</string>
-    <string name="onboarding_set_default">Set as default browser</string>
+    <string name="onboarding_set_default">Set Kiri as default browser</string>
     <string name="onboarding_p1_title">Welcome to Kiri</string>
     <string name="onboarding_p1_subtitle">Weightless browsing.</string>
-    <string name="onboarding_p1_pill1_title">Ultra-light</string>
-    <string name="onboarding_p1_pill1_body">~2.5 MB APK</string>
-    <string name="onboarding_p1_pill2_title">Frosted Glass</string>
-    <string name="onboarding_p1_pill2_body">Real-time blur</string>
-    <string name="onboarding_p1_pill3_title">AdBlock</string>
-    <string name="onboarding_p1_pill3_body">Native O(1)</string>
-    <string name="onboarding_p1_choose_language">Choose your language</string>
-    <string name="onboarding_p2_title">Style &amp; Navigation</string>
-    <string name="onboarding_p2_subtitle">Make it yours.</string>
-    <string name="onboarding_p2_bar_style">Bar style</string>
+    <string name="onboarding_p1_choose_language">Language</string>
+    <string name="onboarding_p2_title">Layout &amp; Appearance</string>
+    <string name="onboarding_p2_subtitle">Shape how Kiri feels.</string>
+    <string name="onboarding_p2_bar_style">Navigation bar style</string>
     <string name="onboarding_p2_position">Position</string>
-    <string name="onboarding_p2_dynamic_colors">Dynamic colors</string>
-    <string name="onboarding_p3_title">Search &amp; Privacy</string>
-    <string name="onboarding_p3_subtitle">Your data, your rules.</string>
+    <string name="onboarding_p2_theme">Theme</string>
+    <string name="onboarding_p2_dynamic_colors">Material You dynamic colors</string>
+    <string name="onboarding_p3_title">Search &amp; Shields</string>
+    <string name="onboarding_p3_subtitle">Private by default.</string>
     <string name="onboarding_p3_engine">Default search engine</string>
-    <string name="onboarding_p3_adblock">AdBlock Shield</string>
+    <string name="onboarding_p3_adblock">uBlock Lite Shield</string>
     <string name="onboarding_p3_https">HTTPS-Only mode</string>
-    <string name="onboarding_p4_title">All set!</string>
-    <string name="onboarding_p4_subtitle">Kiri is ready. Enjoy weightless browsing.</string>
+    <string name="onboarding_p4_title">Ready to Browse</string>
+    <string name="onboarding_p4_subtitle">Everything is configured. Enjoy weightless browsing.</string>
 
     <!-- Generic -->
     <string name="ok">OK</string>

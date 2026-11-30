@@ -22,8 +22,8 @@ import java.util.UUID
 import kotlin.math.abs
 
 /**
- * WebView ligero que observa scroll vertical, coordina Pull-to-Refresh en scrollY == 0
- * y reemplaza la barra flotante blanca de selección de texto de Android por la de Kiri.
+ * WebView subclass tracking scroll deltas, pull-to-refresh at scrollY == 0,
+ * and custom Frosted text selection ActionMode.
  */
 class ObservableWebView(context: Context) : WebView(context) {
     var onScrollDelta: ((dy: Int, scrollY: Int) -> Unit)? = null
@@ -154,7 +154,7 @@ class ObservableWebView(context: Context) : WebView(context) {
 }
 
 /**
- * Representa una pestaña activa en memoria junto a su WebView, color camaleónico y miniatura ligera.
+ * In-memory browser tab holding its WebView, adaptive top color, and lightweight preview.
  */
 @Stable
 class BrowserTab(
@@ -164,7 +164,7 @@ class BrowserTab(
     val isPrivate: Boolean = false
 ) {
     var title by mutableStateOf(
-        if (isPrivate) "Pestaña privada" else "Inicio Kiri"
+        if (isPrivate) "Private tab" else "Kiri Home"
     )
     var url by mutableStateOf(initialUrl)
     var progress by mutableFloatStateOf(0f)

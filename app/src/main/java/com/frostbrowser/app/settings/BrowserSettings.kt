@@ -1,9 +1,12 @@
 package com.frostbrowser.app.settings
 
+import android.content.ComponentName
 import android.content.Context
 import android.content.SharedPreferences
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.OpenableColumns
+import androidx.annotation.StringRes
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -12,30 +15,32 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.frostbrowser.app.R
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.util.UUID
 
-enum class AppThemeMode(val label: String) {
-    SYSTEM("Seguir sistema"),
-    LIGHT("Claro"),
-    DARK("Oscuro")
+enum class AppThemeMode(val labelKey: String, @StringRes val labelRes: Int) {
+    SYSTEM("appearance_theme_system", R.string.appearance_theme_system),
+    LIGHT("appearance_theme_light", R.string.appearance_theme_light),
+    DARK("appearance_theme_dark", R.string.appearance_theme_dark),
+    AMOLED("appearance_theme_amoled", R.string.appearance_theme_amoled)
 }
 
-enum class NavBarStyle(val label: String) {
-    PILL("Píldora flotante"),
-    CLASSIC("Clásica (ancha)")
+enum class NavBarStyle(val labelKey: String, @StringRes val labelRes: Int) {
+    PILL("navbar_style_pill", R.string.navbar_style_pill),
+    CLASSIC("navbar_style_classic", R.string.navbar_style_classic)
 }
 
-enum class NavBarPosition(val label: String) {
-    BOTTOM("Inferior"),
-    TOP("Superior")
+enum class NavBarPosition(val labelKey: String, @StringRes val labelRes: Int) {
+    BOTTOM("navbar_position_bottom", R.string.navbar_position_bottom),
+    TOP("navbar_position_top", R.string.navbar_position_top)
 }
 
-enum class ToolbarBehavior(val label: String) {
-    FIXED("Fija"),
-    HIDE_ON_SCROLL("Contraer / ocultar al scroll")
+enum class ToolbarBehavior(val labelKey: String, @StringRes val labelRes: Int) {
+    FIXED("navbar_behavior_fixed", R.string.navbar_behavior_fixed),
+    HIDE_ON_SCROLL("navbar_behavior_hide", R.string.navbar_behavior_hide)
 }
 
 enum class SearchEngine(val label: String, val searchUrlTemplate: String) {
@@ -46,50 +51,92 @@ enum class SearchEngine(val label: String, val searchUrlTemplate: String) {
     ECOSIA("Ecosia", "https://www.ecosia.org/search?q=%s")
 }
 
-enum class StartPageMode(val label: String) {
-    FROST_HOME("Inicio Kiri (nativo)"),
-    CUSTOM_URL("URL personalizada")
+enum class StartPageMode(val labelKey: String, @StringRes val labelRes: Int) {
+    FROST_HOME("home_start_kiri", R.string.home_start_kiri),
+    CUSTOM_URL("home_start_custom", R.string.home_start_custom)
 }
 
-enum class HomeBackgroundStyle(val label: String) {
-    DYNAMIC_GRADIENT("Degradado Material You"),
-    MINIMAL("Minimalista"),
-    CUSTOM_IMAGE("Imagen de galería")
+enum class HomeBackgroundStyle(val labelKey: String, @StringRes val labelRes: Int) {
+    DYNAMIC_GRADIENT("home_bg_dynamic", R.string.home_bg_dynamic),
+    MINIMAL("home_bg_minimal", R.string.home_bg_minimal),
+    CUSTOM_IMAGE("home_bg_image", R.string.home_bg_image)
 }
 
-enum class ShortcutsDisplayMode(val label: String) {
-    GRID("Cuadrícula clásica"),
-    CAROUSEL("Acceso Directo")
+enum class ShortcutsDisplayMode(val labelKey: String, @StringRes val labelRes: Int) {
+    GRID("home_shortcuts_grid", R.string.home_shortcuts_grid),
+    CAROUSEL("home_shortcuts_carousel", R.string.home_shortcuts_carousel)
 }
 
-enum class ShortcutsPosition(val label: String) {
-    TOP("Arriba"),
-    CENTER("Centro"),
-    BOTTOM("Abajo"),
-    CUSTOM("Ajustable")
+enum class ShortcutsPosition(val labelKey: String, @StringRes val labelRes: Int) {
+    TOP("home_pos_top", R.string.home_pos_top),
+    CENTER("home_pos_center", R.string.home_pos_center),
+    BOTTOM("home_pos_bottom", R.string.home_pos_bottom),
+    CUSTOM("home_pos_custom", R.string.home_pos_custom)
 }
 
-enum class TabSwitcherLayout(val label: String) {
-    GRID("Cuadrícula"),
-    LIST("Lista compacta")
+enum class TabSwitcherLayout { GRID, LIST }
+
+enum class ReaderTheme(val labelKey: String, @StringRes val labelRes: Int) {
+    GLASS("reader_theme_glass", R.string.reader_theme_glass),
+    AMOLED("reader_theme_amoled", R.string.reader_theme_amoled),
+    SEPIA("reader_theme_sepia", R.string.reader_theme_sepia)
 }
 
-enum class ReaderTheme(val label: String) {
-    GLASS("Cristal"),
-    AMOLED("Oscuro AMOLED"),
-    SEPIA("Sepia")
+enum class UboFilterLevel(val labelKey: String, @StringRes val labelRes: Int) {
+    BASIC("privacy_ubo_basic", R.string.privacy_ubo_basic),
+    BALANCED("privacy_ubo_balanced", R.string.privacy_ubo_balanced),
+    STRICT("privacy_ubo_strict", R.string.privacy_ubo_strict)
 }
 
-enum class PlaygroundItemType {
-    CLOCK,
-    TEXT,
-    STICKER
+enum class TabCloseFocusMode(val labelKey: String, @StringRes val labelRes: Int) {
+    PREVIOUS("tabs_focus_previous", R.string.tabs_focus_previous),
+    NEXT("tabs_focus_next", R.string.tabs_focus_next),
+    LAST_ACTIVE("tabs_focus_last_active", R.string.tabs_focus_last_active)
 }
 
-enum class ClockVisualStyle(val label: String) {
-    MINIMAL("Minimalista"),
-    FROST_CAPSULE("Cápsula Frosted"),
-    BOLD("Negrita")
+enum class UserAgentProfile(
+    val labelKey: String,
+    @StringRes val labelRes: Int,
+    val uaString: String?
+) {
+    DEFAULT("ua_default", R.string.ua_default, null),
+    CHROME_MOBILE(
+        "ua_chrome_mobile",
+        R.string.ua_chrome_mobile,
+        "Mozilla/5.0 (Linux; Android 15; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
+    ),
+    FIREFOX_MOBILE(
+        "ua_firefox_mobile",
+        R.string.ua_firefox_mobile,
+        "Mozilla/5.0 (Android 15; Mobile; rv:132.0) Gecko/132.0 Firefox/132.0"
+    ),
+    DESKTOP_CHROME(
+        "ua_desktop",
+        R.string.ua_desktop,
+        "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+    ),
+    CUSTOM("ua_custom", R.string.ua_custom, null)
+}
+
+enum class KiriIconStyle(
+    val aliasSuffix: String,
+    val labelKey: String,
+    @StringRes val labelRes: Int,
+    val previewColorHex: Long
+) {
+    MIST(".LauncherMist", "appearance_icon_mist", R.string.appearance_icon_mist, 0xFF1E293B),
+    OCEAN(".LauncherOcean", "appearance_icon_ocean", R.string.appearance_icon_ocean, 0xFF0369A1),
+    EMERALD(".LauncherEmerald", "appearance_icon_emerald", R.string.appearance_icon_emerald, 0xFF047857),
+    SUNSET(".LauncherSunset", "appearance_icon_sunset", R.string.appearance_icon_sunset, 0xFFB45309),
+    MONOLITH(".LauncherMonolith", "appearance_icon_monolith", R.string.appearance_icon_monolith, 0xFF09090B)
+}
+
+enum class PlaygroundItemType { CLOCK, TEXT, STICKER }
+
+enum class ClockVisualStyle(val labelKey: String, @StringRes val labelRes: Int) {
+    MINIMAL("pg_clock_minimal", R.string.pg_clock_minimal),
+    FROST_CAPSULE("pg_clock_capsule", R.string.pg_clock_capsule),
+    BOLD("pg_clock_bold", R.string.pg_clock_bold)
 }
 
 @Immutable
@@ -118,10 +165,6 @@ data class PlaygroundItem(
     val flippedHorizontally: Boolean = false
 )
 
-/**
- * Almacenamiento reactivo de preferencias, fuentes .ttf, Patio de Juegos, Modo Lectura,
- * ahorro de datos y respaldo JSON de Kiri.
- */
 @Stable
 class BrowserSettingsStore(context: Context) {
 
@@ -129,7 +172,7 @@ class BrowserSettingsStore(context: Context) {
     private val prefs: SharedPreferences =
         appContext.getSharedPreferences("frost_settings", Context.MODE_PRIVATE)
 
-    // Apariencia, Cristal y Tipografia
+    // Appearance, Glass & Typography
     var themeMode by mutableStateOf(readEnum(KEY_THEME_MODE, AppThemeMode.SYSTEM))
         private set
     var dynamicColors by mutableStateOf(prefs.getBoolean(KEY_DYNAMIC_COLORS, true))
@@ -144,8 +187,10 @@ class BrowserSettingsStore(context: Context) {
         private set
     var customFontName by mutableStateOf(prefs.getString(KEY_CUSTOM_FONT_NAME, null))
         private set
+    var appIconStyle by mutableStateOf(readEnum(KEY_APP_ICON, KiriIconStyle.MIST))
+        private set
 
-    // Barra de Navegacion y Gestos
+    // Navigation Bar & Gestures
     var navBarStyle by mutableStateOf(readEnum(KEY_NAV_STYLE, NavBarStyle.PILL))
         private set
     var navBarPosition by mutableStateOf(readEnum(KEY_NAV_POSITION, NavBarPosition.BOTTOM))
@@ -159,7 +204,7 @@ class BrowserSettingsStore(context: Context) {
     var swipeBarToSwitchTabs by mutableStateOf(prefs.getBoolean(KEY_SWIPE_BAR_TABS, true))
         private set
 
-    // Pagina de Inicio y Patio de Juegos
+    // Home Page & Playground
     var startPageMode by mutableStateOf(readEnum(KEY_START_PAGE_MODE, StartPageMode.FROST_HOME))
         private set
     var customHomeUrl by mutableStateOf(
@@ -194,13 +239,34 @@ class BrowserSettingsStore(context: Context) {
         addAll(loadPlaygroundItems())
     }
 
-    // Busqueda
+    // Search
     var searchEngine by mutableStateOf(readEnum(KEY_SEARCH_ENGINE, SearchEngine.DUCKDUCKGO))
         private set
+    var searchSuggestionsEnabled by mutableStateOf(prefs.getBoolean(KEY_SEARCH_SUGGESTIONS, true))
+        private set
 
-    // Privacidad, Escudos y Ahorro de Datos
+    // Tabs, User-Agent & General
+    var restoreTabsOnStartup by mutableStateOf(prefs.getBoolean(KEY_RESTORE_TABS, true))
+        private set
+    var openLinksInBackground by mutableStateOf(prefs.getBoolean(KEY_OPEN_IN_BG, false))
+        private set
+    var onCloseTabFocus by mutableStateOf(readEnum(KEY_CLOSE_TAB_FOCUS, TabCloseFocusMode.PREVIOUS))
+        private set
+    var userAgentProfile by mutableStateOf(readEnum(KEY_UA_PROFILE, UserAgentProfile.DEFAULT))
+        private set
+    var customUserAgent by mutableStateOf(prefs.getString(KEY_CUSTOM_UA, "") ?: "")
+        private set
+    var openDownloadsExternally by mutableStateOf(prefs.getBoolean(KEY_EXTERNAL_DOWNLOADS, false))
+        private set
+
+    // Privacy, uBO Lite & Data Saver
     var adBlockerEnabled by mutableStateOf(prefs.getBoolean(KEY_AD_BLOCKER, true))
         private set
+    var uboFilterLevel by mutableStateOf(readEnum(KEY_UBO_LEVEL, UboFilterLevel.BALANCED))
+        private set
+    val whitelistedSites = mutableStateListOf<String>().apply {
+        addAll(loadWhitelist())
+    }
     var totalBlockedCount by mutableIntStateOf(prefs.getInt(KEY_TOTAL_BLOCKED, 0))
         private set
     var httpsOnlyMode by mutableStateOf(prefs.getBoolean(KEY_HTTPS_ONLY, true))
@@ -214,7 +280,7 @@ class BrowserSettingsStore(context: Context) {
     var blockImagesMode by mutableStateOf(prefs.getBoolean(KEY_BLOCK_IMAGES, false))
         private set
 
-    // Web y Accesibilidad + Modo Lectura
+    // Web, Accessibility & Reader Mode
     var webDarkeningEnabled by mutableStateOf(prefs.getBoolean(KEY_WEB_DARKENING, true))
         private set
     var webTextZoom by mutableIntStateOf(prefs.getInt(KEY_WEB_TEXT_ZOOM, 100).coerceIn(75, 150))
@@ -228,7 +294,7 @@ class BrowserSettingsStore(context: Context) {
     var readerFontSizeSp by mutableFloatStateOf(prefs.getFloat(KEY_READER_FONT_SIZE, 18f).coerceIn(14f, 26f))
         private set
 
-    // Gestor de pestanas
+    // Tab Switcher
     var tabSwitcherLayout by mutableStateOf(readEnum(KEY_TAB_LAYOUT, TabSwitcherLayout.GRID))
         private set
 
@@ -260,6 +326,28 @@ class BrowserSettingsStore(context: Context) {
         prefs.edit().putFloat(KEY_TOP_FADE, clamped).apply()
     }
 
+    fun updateAppIconStyle(style: KiriIconStyle): Boolean {
+        val pm = appContext.packageManager
+        val pkg = appContext.packageName
+        val success = runCatching {
+            KiriIconStyle.entries.forEach { entry ->
+                val component = ComponentName(pkg, "$pkg${entry.aliasSuffix}")
+                val state = if (entry == style) {
+                    PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+                } else {
+                    PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+                }
+                pm.setComponentEnabledSetting(component, state, PackageManager.DONT_KILL_APP)
+            }
+            true
+        }.getOrDefault(false)
+        if (success) {
+            appIconStyle = style
+            prefs.edit().putString(KEY_APP_ICON, style.name).apply()
+        }
+        return success
+    }
+
     fun importFontFromUri(uri: Uri): Boolean {
         return runCatching {
             val fontsDir = File(appContext.filesDir, "fonts").apply { mkdirs() }
@@ -267,7 +355,7 @@ class BrowserSettingsStore(context: Context) {
             appContext.contentResolver.openInputStream(uri)?.use { input ->
                 destFile.outputStream().use { output -> input.copyTo(output) }
             } ?: return false
-            val displayName = resolveDisplayName(uri) ?: "Fuente personalizada"
+            val displayName = resolveDisplayName(uri) ?: "custom_font.ttf"
             customFontPath = destFile.absolutePath
             customFontName = displayName
             prefs.edit()
@@ -318,6 +406,52 @@ class BrowserSettingsStore(context: Context) {
     fun updateSearchEngine(value: SearchEngine) {
         searchEngine = value
         prefs.edit().putString(KEY_SEARCH_ENGINE, value.name).apply()
+    }
+
+    fun updateSearchSuggestionsEnabled(value: Boolean) {
+        searchSuggestionsEnabled = value
+        prefs.edit().putBoolean(KEY_SEARCH_SUGGESTIONS, value).apply()
+    }
+
+    fun updateRestoreTabsOnStartup(value: Boolean) {
+        restoreTabsOnStartup = value
+        prefs.edit().putBoolean(KEY_RESTORE_TABS, value).apply()
+    }
+
+    fun updateOpenLinksInBackground(value: Boolean) {
+        openLinksInBackground = value
+        prefs.edit().putBoolean(KEY_OPEN_IN_BG, value).apply()
+    }
+
+    fun updateOnCloseTabFocus(value: TabCloseFocusMode) {
+        onCloseTabFocus = value
+        prefs.edit().putString(KEY_CLOSE_TAB_FOCUS, value.name).apply()
+    }
+
+    fun updateUserAgentProfile(value: UserAgentProfile) {
+        userAgentProfile = value
+        prefs.edit().putString(KEY_UA_PROFILE, value.name).apply()
+    }
+
+    fun updateCustomUserAgent(value: String) {
+        customUserAgent = value.trim()
+        prefs.edit().putString(KEY_CUSTOM_UA, customUserAgent).apply()
+    }
+
+    fun effectiveUserAgent(desktopMode: Boolean): String? {
+        if (desktopMode) {
+            return UserAgentProfile.DESKTOP_CHROME.uaString
+        }
+        return when (userAgentProfile) {
+            UserAgentProfile.DEFAULT -> null
+            UserAgentProfile.CUSTOM -> customUserAgent.takeIf { it.isNotBlank() }
+            else -> userAgentProfile.uaString
+        }
+    }
+
+    fun updateOpenDownloadsExternally(value: Boolean) {
+        openDownloadsExternally = value
+        prefs.edit().putBoolean(KEY_EXTERNAL_DOWNLOADS, value).apply()
     }
 
     fun updateStartPageMode(value: StartPageMode) {
@@ -534,6 +668,31 @@ class BrowserSettingsStore(context: Context) {
         prefs.edit().putBoolean(KEY_AD_BLOCKER, value).apply()
     }
 
+    fun updateUboFilterLevel(level: UboFilterLevel) {
+        uboFilterLevel = level
+        prefs.edit().putString(KEY_UBO_LEVEL, level.name).apply()
+    }
+
+    fun isSiteWhitelisted(host: String?): Boolean {
+        val clean = host?.lowercase()?.removePrefix("www.") ?: return false
+        return whitelistedSites.any { it.equals(clean, ignoreCase = true) }
+    }
+
+    fun toggleSiteWhitelist(host: String?): Boolean {
+        val clean = host?.lowercase()?.removePrefix("www.") ?: return false
+        if (clean.isEmpty()) return false
+        val idx = whitelistedSites.indexOfFirst { it.equals(clean, ignoreCase = true) }
+        val whitelisted = if (idx >= 0) {
+            whitelistedSites.removeAt(idx)
+            false
+        } else {
+            whitelistedSites.add(clean)
+            true
+        }
+        saveWhitelist()
+        return whitelisted
+    }
+
     fun incrementTotalBlockedCount() {
         totalBlockedCount += 1
         prefs.edit().putInt(KEY_TOTAL_BLOCKED, totalBlockedCount).apply()
@@ -601,6 +760,34 @@ class BrowserSettingsStore(context: Context) {
         prefs.edit().putString(KEY_TAB_LAYOUT, value.name).apply()
     }
 
+    fun saveOpenTabsSession(urls: List<String>, activeIndex: Int) {
+        if (!restoreTabsOnStartup) {
+            prefs.edit().remove(KEY_SAVED_SESSION).apply()
+            return
+        }
+        val obj = JSONObject().apply {
+            put("activeIndex", activeIndex)
+            put("urls", JSONArray(urls))
+        }
+        prefs.edit().putString(KEY_SAVED_SESSION, obj.toString()).apply()
+    }
+
+    fun loadSavedTabsSession(): Pair<List<String>, Int>? {
+        if (!restoreTabsOnStartup) return null
+        val raw = prefs.getString(KEY_SAVED_SESSION, null) ?: return null
+        return runCatching {
+            val obj = JSONObject(raw)
+            val arr = obj.optJSONArray("urls") ?: return null
+            val list = buildList {
+                for (i in 0 until arr.length()) {
+                    val u = arr.optString(i)
+                    if (u.isNotBlank()) add(u)
+                }
+            }
+            if (list.isEmpty()) null else list to obj.optInt("activeIndex", 0).coerceIn(0, list.lastIndex)
+        }.getOrNull()
+    }
+
     fun exportBackupToUri(uri: Uri): Boolean {
         return runCatching {
             val json = exportBackupJson()
@@ -623,7 +810,7 @@ class BrowserSettingsStore(context: Context) {
     private fun exportBackupJson(): String {
         val root = JSONObject().apply {
             put("app", "Kiri")
-            put("version", 1)
+            put("version", 2)
             put(KEY_THEME_MODE, themeMode.name)
             put(KEY_DYNAMIC_COLORS, dynamicColors)
             put(KEY_BLUR_RADIUS, blurRadiusDp.toDouble())
@@ -636,6 +823,13 @@ class BrowserSettingsStore(context: Context) {
             put(KEY_PULL_TO_REFRESH, pullToRefreshEnabled)
             put(KEY_SWIPE_BAR_TABS, swipeBarToSwitchTabs)
             put(KEY_SEARCH_ENGINE, searchEngine.name)
+            put(KEY_SEARCH_SUGGESTIONS, searchSuggestionsEnabled)
+            put(KEY_RESTORE_TABS, restoreTabsOnStartup)
+            put(KEY_OPEN_IN_BG, openLinksInBackground)
+            put(KEY_CLOSE_TAB_FOCUS, onCloseTabFocus.name)
+            put(KEY_UA_PROFILE, userAgentProfile.name)
+            put(KEY_CUSTOM_UA, customUserAgent)
+            put(KEY_EXTERNAL_DOWNLOADS, openDownloadsExternally)
             put(KEY_START_PAGE_MODE, startPageMode.name)
             put(KEY_CUSTOM_HOME_URL, customHomeUrl)
             put(KEY_HOME_SHOW_GREETING, homeShowGreeting)
@@ -648,6 +842,8 @@ class BrowserSettingsStore(context: Context) {
             put(KEY_SHORTCUTS_POSITION, shortcutsPosition.name)
             put(KEY_SHORTCUTS_BIAS, shortcutsVerticalBias.toDouble())
             put(KEY_AD_BLOCKER, adBlockerEnabled)
+            put(KEY_UBO_LEVEL, uboFilterLevel.name)
+            put(KEY_WHITELIST, JSONArray(whitelistedSites))
             put(KEY_HTTPS_ONLY, httpsOnlyMode)
             put(KEY_BLOCK_THIRD_PARTY_COOKIES, blockThirdPartyCookies)
             put(KEY_SEND_DNT, sendDoNotTrack)
@@ -692,6 +888,17 @@ class BrowserSettingsStore(context: Context) {
         obj.optString(KEY_SEARCH_ENGINE).takeIf { it.isNotBlank() }?.let {
             runCatching { updateSearchEngine(SearchEngine.valueOf(it)) }
         }
+        if (obj.has(KEY_SEARCH_SUGGESTIONS)) updateSearchSuggestionsEnabled(obj.optBoolean(KEY_SEARCH_SUGGESTIONS, true))
+        if (obj.has(KEY_RESTORE_TABS)) updateRestoreTabsOnStartup(obj.optBoolean(KEY_RESTORE_TABS, true))
+        if (obj.has(KEY_OPEN_IN_BG)) updateOpenLinksInBackground(obj.optBoolean(KEY_OPEN_IN_BG, false))
+        obj.optString(KEY_CLOSE_TAB_FOCUS).takeIf { it.isNotBlank() }?.let {
+            runCatching { updateOnCloseTabFocus(TabCloseFocusMode.valueOf(it)) }
+        }
+        obj.optString(KEY_UA_PROFILE).takeIf { it.isNotBlank() }?.let {
+            runCatching { updateUserAgentProfile(UserAgentProfile.valueOf(it)) }
+        }
+        if (obj.has(KEY_CUSTOM_UA)) updateCustomUserAgent(obj.optString(KEY_CUSTOM_UA))
+        if (obj.has(KEY_EXTERNAL_DOWNLOADS)) updateOpenDownloadsExternally(obj.optBoolean(KEY_EXTERNAL_DOWNLOADS, false))
         obj.optString(KEY_START_PAGE_MODE).takeIf { it.isNotBlank() }?.let {
             runCatching { updateStartPageMode(StartPageMode.valueOf(it)) }
         }
@@ -712,6 +919,17 @@ class BrowserSettingsStore(context: Context) {
         }
         if (obj.has(KEY_SHORTCUTS_BIAS)) updateShortcutsVerticalBias(obj.optDouble(KEY_SHORTCUTS_BIAS, 0.45).toFloat())
         if (obj.has(KEY_AD_BLOCKER)) updateAdBlockerEnabled(obj.optBoolean(KEY_AD_BLOCKER, true))
+        obj.optString(KEY_UBO_LEVEL).takeIf { it.isNotBlank() }?.let {
+            runCatching { updateUboFilterLevel(UboFilterLevel.valueOf(it)) }
+        }
+        obj.optJSONArray(KEY_WHITELIST)?.let { arr ->
+            whitelistedSites.clear()
+            for (i in 0 until arr.length()) {
+                val h = arr.optString(i).trim()
+                if (h.isNotEmpty()) whitelistedSites.add(h)
+            }
+            saveWhitelist()
+        }
         if (obj.has(KEY_HTTPS_ONLY)) updateHttpsOnlyMode(obj.optBoolean(KEY_HTTPS_ONLY, true))
         if (obj.has(KEY_BLOCK_THIRD_PARTY_COOKIES)) updateBlockThirdPartyCookies(obj.optBoolean(KEY_BLOCK_THIRD_PARTY_COOKIES, true))
         if (obj.has(KEY_SEND_DNT)) updateSendDoNotTrack(obj.optBoolean(KEY_SEND_DNT, true))
@@ -753,6 +971,23 @@ class BrowserSettingsStore(context: Context) {
     private inline fun <reified T : Enum<T>> readEnum(key: String, default: T): T {
         val raw = prefs.getString(key, null) ?: return default
         return runCatching { enumValueOf<T>(raw) }.getOrDefault(default)
+    }
+
+    private fun loadWhitelist(): List<String> {
+        val raw = prefs.getString(KEY_WHITELIST, null) ?: return emptyList()
+        return runCatching {
+            val arr = JSONArray(raw)
+            buildList {
+                for (i in 0 until arr.length()) {
+                    val v = arr.optString(i).trim()
+                    if (v.isNotEmpty()) add(v)
+                }
+            }
+        }.getOrDefault(emptyList())
+    }
+
+    private fun saveWhitelist() {
+        prefs.edit().putString(KEY_WHITELIST, JSONArray(whitelistedSites).toString()).apply()
     }
 
     private fun loadShortcuts(): List<QuickShortcut> {
@@ -866,7 +1101,7 @@ class BrowserSettingsStore(context: Context) {
 
     private fun defaultShortcuts(): List<QuickShortcut> = listOf(
         QuickShortcut(title = "YouTube", url = "https://m.youtube.com"),
-        QuickShortcut(title = "Wikipedia", url = "https://es.wikipedia.org"),
+        QuickShortcut(title = "Wikipedia", url = "https://en.wikipedia.org"),
         QuickShortcut(title = "GitHub", url = "https://github.com"),
         QuickShortcut(title = "Reddit", url = "https://www.reddit.com"),
         QuickShortcut(title = "DuckDuckGo", url = "https://duckduckgo.com"),
@@ -881,6 +1116,7 @@ class BrowserSettingsStore(context: Context) {
         private const val KEY_TOP_FADE = "top_fade_intensity"
         private const val KEY_CUSTOM_FONT_PATH = "custom_font_path"
         private const val KEY_CUSTOM_FONT_NAME = "custom_font_name"
+        private const val KEY_APP_ICON = "app_icon_style"
         private const val KEY_NAV_STYLE = "nav_bar_style"
         private const val KEY_NAV_POSITION = "nav_bar_position"
         private const val KEY_TOOLBAR_BEHAVIOR = "toolbar_behavior"
@@ -888,6 +1124,14 @@ class BrowserSettingsStore(context: Context) {
         private const val KEY_PULL_TO_REFRESH = "pull_to_refresh"
         private const val KEY_SWIPE_BAR_TABS = "swipe_bar_tabs"
         private const val KEY_SEARCH_ENGINE = "search_engine"
+        private const val KEY_SEARCH_SUGGESTIONS = "search_suggestions"
+        private const val KEY_RESTORE_TABS = "restore_tabs"
+        private const val KEY_OPEN_IN_BG = "open_links_in_bg"
+        private const val KEY_CLOSE_TAB_FOCUS = "close_tab_focus"
+        private const val KEY_UA_PROFILE = "ua_profile"
+        private const val KEY_CUSTOM_UA = "custom_ua"
+        private const val KEY_EXTERNAL_DOWNLOADS = "external_downloads"
+        private const val KEY_SAVED_SESSION = "saved_tabs_session"
         private const val KEY_START_PAGE_MODE = "start_page_mode"
         private const val KEY_CUSTOM_HOME_URL = "custom_home_url"
         private const val KEY_HOME_SHOW_GREETING = "home_show_greeting"
@@ -903,6 +1147,8 @@ class BrowserSettingsStore(context: Context) {
         private const val KEY_SHORTCUTS = "home_shortcuts"
         private const val KEY_PLAYGROUND_ITEMS = "playground_items"
         private const val KEY_AD_BLOCKER = "ad_blocker"
+        private const val KEY_UBO_LEVEL = "ubo_filter_level"
+        private const val KEY_WHITELIST = "ubo_whitelisted_sites"
         private const val KEY_TOTAL_BLOCKED = "total_blocked"
         private const val KEY_HTTPS_ONLY = "https_only"
         private const val KEY_BLOCK_THIRD_PARTY_COOKIES = "block_third_party_cookies"

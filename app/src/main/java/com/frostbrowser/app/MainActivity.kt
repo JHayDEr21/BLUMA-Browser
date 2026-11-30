@@ -32,6 +32,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
+import com.frostbrowser.app.browser.BrowserDataStore
 import com.frostbrowser.app.browser.BrowserTab
 import com.frostbrowser.app.browser.GeolocationPrompt
 import com.frostbrowser.app.browser.LongPressContextTarget
@@ -52,6 +53,7 @@ import com.frostbrowser.app.ui.theme.resolveDarkTheme
 class MainActivity : ComponentActivity() {
 
     private lateinit var settingsStore: BrowserSettingsStore
+    private lateinit var dataStore: BrowserDataStore
     private lateinit var tabManager: TabManager
     private lateinit var localeManager: LocaleManager
     private var deferredDownload: PendingDownload? = null
@@ -90,7 +92,11 @@ class MainActivity : ComponentActivity() {
         if (granted && pending != null) {
             enqueueDownload(pending)
         } else if (!granted) {
-            Toast.makeText(this, "Permiso de almacenamiento denegado", Toast.LENGTH_SHORT).show()
+            Toast.makeText(
+                this,
+                localeManager.resolve("perm_storage_denied", R.string.perm_storage_denied),
+                Toast.LENGTH_SHORT
+            ).show()
         }
     }
 
@@ -108,10 +114,13 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
 
         settingsStore = BrowserSettingsStore(this)
+        dataStore = BrowserDataStore(this)
         localeManager = LocaleManager(this)
         tabManager = TabManager(
             context = this,
             settings = settingsStore,
+            dataStore = dataStore,
+            localeManager = localeManager,
             onDownloadRequested = ::handleDownload,
             onWebScrollDelta = ::handleWebScrollDelta,
             onPullProgress = { fraction ->
@@ -149,11 +158,7 @@ class MainActivity : ComponentActivity() {
         )
 
         val initialInput = extractTargetFromIntent(intent)
-        if (!initialInput.isNullOrBlank()) {
-            tabManager.openNewTab(initialInput, select = true)
-        } else {
-            tabManager.openNewTab(select = true)
-        }
+        tabManager.restoreSessionOrOpenDefault(initialInput)
 
         setContent {
             val isDark = resolveDarkTheme(settingsStore.themeMode)
@@ -257,6 +262,11 @@ class MainActivity : ComponentActivity() {
             isScrolledCompact = false
             tabManager.openNewTab(target, select = true)
         }
+    }
+
+    override fun onPause() {
+        super.onPause()
+        tabManager.persistSession()
     }
 
     override fun onDestroy() {
@@ -364,6 +374,16 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun enqueueDownload(download: PendingDownload) {
+        if (settingsStore.openDownloadsExternally) {
+            val handledExternally = runCatching {
+                val extIntent = Intent(Intent.ACTION_VIEW, Uri.parse(download.url)).apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+                startActivity(Intent.createChooser(extIntent, localeManager.resolve("open_link_with", R.string.open_link_with)))
+                true
+            }.getOrDefault(false)
+            if (handledExternally) return
+        }
         runCatching {
             val fileName = URLUtil.guessFileName(
                 download.url,
@@ -372,7 +392,7 @@ class MainActivity : ComponentActivity() {
             )
             val request = DownloadManager.Request(Uri.parse(download.url)).apply {
                 setTitle(fileName)
-                setDescription("Descargando con Kiri")
+                setDescription(localeManager.resolve("download_started", R.string.download_started, fileName))
                 if (download.mimeType.isNotBlank()) {
                     setMimeType(download.mimeType)
                 }
@@ -387,10 +407,15 @@ class MainActivity : ComponentActivity() {
                 setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, fileName)
             }
             val manager = getSystemService(DOWNLOAD_SERVICE) as DownloadManager
-            manager.enqueue(request)
-            Toast.makeText(this, "Descargando $fileName", Toast.LENGTH_SHORT).show()
+            val downloadId = manager.enqueue(request)
+            dataStore.recordDownload(download.url, fileName, download.mimeType, downloadId)
+            Toast.makeText(
+                this,
+                localeManager.resolve("download_started", R.string.download_started, fileName),
+                Toast.LENGTH_SHORT
+            ).show()
         }.onFailure {
-            Toast.makeText(this, "No se pudo iniciar la descarga", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, localeManager.resolve("error_generic", R.string.error_generic), Toast.LENGTH_SHORT).show()
         }
     }
 }

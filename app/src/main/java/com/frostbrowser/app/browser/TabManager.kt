@@ -27,9 +27,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.webkit.WebSettingsCompat
 import androidx.webkit.WebViewFeature
-import com.frostbrowser.app.adblock.AdBlocker
+import com.frostbrowser.app.R
+import com.frostbrowser.app.adblock.UBOLiteEngine
+import com.frostbrowser.app.i18n.LocaleManager
 import com.frostbrowser.app.settings.BrowserSettingsStore
 import com.frostbrowser.app.settings.StartPageMode
+import com.frostbrowser.app.settings.TabCloseFocusMode
 import org.json.JSONObject
 
 data class PendingDownload(
@@ -69,14 +72,12 @@ data class ClosedTabSnapshot(
     val isPrivate: Boolean
 )
 
-/**
- * Gestor multi-pestaña en memoria de Kiri con esquemas externos, ahorro de imágenes,
- * menú de selección, long-press, Modo Lectura y deshacer cierre de pestaña.
- */
 @Stable
 class TabManager(
     private val context: Context,
     val settings: BrowserSettingsStore,
+    val dataStore: BrowserDataStore,
+    val localeManager: LocaleManager,
     private val onDownloadRequested: (PendingDownload) -> Unit,
     private val onWebScrollDelta: (tab: BrowserTab, dy: Int, scrollY: Int) -> Unit,
     private val onPullProgress: (fraction: Float) -> Unit,
@@ -91,12 +92,45 @@ class TabManager(
     var lastClosedTab by mutableStateOf<ClosedTabSnapshot?>(null)
         private set
 
+    private val accessOrder = mutableListOf<String>()
+
+    init {
+        UBOLiteEngine.initialize(context)
+    }
+
     val activeTab: BrowserTab?
         get() = tabs.firstOrNull { it.id == activeTabId } ?: tabs.firstOrNull()
 
     fun defaultStartUrl(): String = when (settings.startPageMode) {
         StartPageMode.FROST_HOME -> FROST_HOME_URL
         StartPageMode.CUSTOM_URL -> normalizeUrlOrSearch(settings.customHomeUrl)
+    }
+
+    fun restoreSessionOrOpenDefault(externalTarget: String?) {
+        if (!externalTarget.isNullOrBlank()) {
+            openNewTab(externalTarget, select = true)
+            return
+        }
+        val restored = settings.loadSavedTabsSession()
+        if (restored != null) {
+            val (urls, activeIdx) = restored
+            urls.forEachIndexed { idx, url ->
+                openNewTab(initialInput = url, select = idx == activeIdx)
+            }
+        } else {
+            openNewTab(select = true)
+        }
+    }
+
+    fun persistSession() {
+        val normalTabs = tabs.filter { !it.isPrivate }
+        if (normalTabs.isEmpty()) {
+            settings.saveOpenTabsSession(emptyList(), 0)
+            return
+        }
+        val urls = normalTabs.map { it.url }
+        val activeIdx = normalTabs.indexOfFirst { it.id == activeTabId }.coerceAtLeast(0)
+        settings.saveOpenTabsSession(urls, activeIdx)
     }
 
     fun openNewTab(
@@ -116,20 +150,32 @@ class TabManager(
         applySettingsToTab(tab)
         tabs.add(tab)
         if (select || activeTabId == null) {
-            activeTabId = tab.id
+            setActiveTabInternal(tab.id)
         }
         if (targetUrl != FROST_HOME_URL) {
             loadWithHeaders(tab.webView, targetUrl)
         } else {
-            tab.title = if (isPrivate) "Pestaña privada" else "Inicio Kiri"
+            tab.title = if (isPrivate) {
+                localeManager.resolve("home_private_title", R.string.home_private_title)
+            } else {
+                localeManager.resolve("home_title", R.string.home_title)
+            }
         }
+        persistSession()
         return tab
     }
 
     fun selectTab(tabId: String) {
         if (tabs.any { it.id == tabId }) {
-            activeTabId = tabId
+            setActiveTabInternal(tabId)
+            persistSession()
         }
+    }
+
+    private fun setActiveTabInternal(tabId: String) {
+        activeTabId = tabId
+        accessOrder.remove(tabId)
+        accessOrder.add(tabId)
     }
 
     fun switchRelativeTab(offset: Int): Boolean {
@@ -137,7 +183,8 @@ class TabManager(
         val currentIndex = tabs.indexOfFirst { it.id == activeTabId }.coerceAtLeast(0)
         val nextIndex = (currentIndex + offset).mod(tabs.size)
         if (nextIndex == currentIndex) return false
-        activeTabId = tabs[nextIndex].id
+        setActiveTabInternal(tabs[nextIndex].id)
+        persistSession()
         return true
     }
 
@@ -157,6 +204,7 @@ class TabManager(
         tab.currentScrollY = 0
         tab.chameleonTopColor = null
         loadWithHeaders(tab.webView, normalized)
+        persistSession()
     }
 
     fun goBackInActiveTab(): Boolean {
@@ -192,20 +240,20 @@ class TabManager(
         tab.url = FROST_HOME_URL
         tab.currentScrollY = 0
         tab.chameleonTopColor = null
-        tab.title = if (tab.isPrivate) "Pestaña privada" else "Inicio Kiri"
+        tab.title = if (tab.isPrivate) {
+            localeManager.resolve("home_private_title", R.string.home_private_title)
+        } else {
+            localeManager.resolve("home_title", R.string.home_title)
+        }
         tab.canGoBack = false
         tab.canGoForward = tab.webView.url != null && tab.webView.url != "about:blank"
+        persistSession()
     }
 
     fun toggleDesktopModeForActiveTab() {
         val tab = activeTab ?: return
-        val nextMode = !tab.desktopMode
-        tab.desktopMode = nextMode
-        tab.webView.settings.apply {
-            userAgentString = if (nextMode) DESKTOP_USER_AGENT else null
-            useWideViewPort = true
-            loadWithOverviewMode = true
-        }
+        tab.desktopMode = !tab.desktopMode
+        applySettingsToTab(tab)
         if (tab.url != FROST_HOME_URL) {
             tab.webView.reload()
         }
@@ -229,6 +277,9 @@ class TabManager(
             loadsImagesAutomatically = !settings.blockImagesMode
             javaScriptCanOpenWindowsAutomatically = !settings.blockPopups
             setSupportMultipleWindows(settings.blockPopups)
+            userAgentString = settings.effectiveUserAgent(tab.desktopMode)
+            useWideViewPort = true
+            loadWithOverviewMode = true
             if (tab.isPrivate) {
                 cacheMode = WebSettings.LOAD_NO_CACHE
             }
@@ -313,11 +364,25 @@ class TabManager(
         onDownloadRequested(
             PendingDownload(
                 url = url,
-                userAgent = "Kiri/1.0.0 Android",
+                userAgent = "Kiri/1.2.0 Android",
                 contentDisposition = "",
                 mimeType = mimeTypeHint
             )
         )
+    }
+
+    fun clearSiteData(url: String) {
+        runCatching {
+            val cm = CookieManager.getInstance()
+            val origin = runCatching {
+                val u = Uri.parse(url)
+                "${u.scheme}://${u.host}"
+            }.getOrNull()
+            if (origin != null) {
+                WebStorage.getInstance().deleteOrigin(origin)
+            }
+            cm.flush()
+        }
     }
 
     fun clearBrowsingData() {
@@ -326,6 +391,7 @@ class TabManager(
             CookieManager.getInstance().removeAllCookies(null)
             CookieManager.getInstance().flush()
             WebViewDatabase.getInstance(context).clearFormData()
+            dataStore.clearHistory()
             tabs.forEach { tab ->
                 tab.webView.clearCache(true)
                 tab.webView.clearHistory()
@@ -341,6 +407,7 @@ class TabManager(
         if (index < 0) return
 
         val tab = tabs.removeAt(index)
+        accessOrder.remove(tabId)
         if (tab.url != FROST_HOME_URL || tabs.isNotEmpty()) {
             lastClosedTab = ClosedTabSnapshot(
                 url = tab.url,
@@ -353,9 +420,17 @@ class TabManager(
         if (tabs.isEmpty()) {
             openNewTab(defaultStartUrl(), select = true)
         } else if (activeTabId == tabId) {
-            val nextIndex = index.coerceAtMost(tabs.lastIndex)
-            activeTabId = tabs[nextIndex].id
+            val nextTabId = when (settings.onCloseTabFocus) {
+                TabCloseFocusMode.PREVIOUS -> tabs[(index - 1).coerceIn(0, tabs.lastIndex)].id
+                TabCloseFocusMode.NEXT -> tabs[index.coerceAtMost(tabs.lastIndex)].id
+                TabCloseFocusMode.LAST_ACTIVE -> {
+                    accessOrder.lastOrNull { id -> tabs.any { it.id == id } }
+                        ?: tabs[index.coerceAtMost(tabs.lastIndex)].id
+                }
+            }
+            setActiveTabInternal(nextTabId)
         }
+        persistSession()
     }
 
     fun undoCloseTab() {
@@ -371,6 +446,7 @@ class TabManager(
     fun closeAllTabs() {
         val snapshot = tabs.toList()
         tabs.clear()
+        accessOrder.clear()
         snapshot.forEach { releaseTabResources(it) }
         activeTabId = null
         lastClosedTab = null
@@ -378,11 +454,13 @@ class TabManager(
     }
 
     fun destroyAll() {
+        persistSession()
         if (settings.clearDataOnExit) {
             clearBrowsingData()
         }
         tabs.forEach { releaseTabResources(it) }
         tabs.clear()
+        accessOrder.clear()
         activeTabId = null
     }
 
@@ -494,15 +572,22 @@ class TabManager(
                 request: WebResourceRequest?
             ): WebResourceResponse? {
                 val requestUrl = request?.url?.toString()
-                if (settings.adBlockerEnabled && AdBlocker.isBlocked(requestUrl)) {
+                val pageHost = runCatching { Uri.parse(tab.url).host }.getOrNull()
+                if (settings.adBlockerEnabled && UBOLiteEngine.isBlocked(
+                        url = requestUrl,
+                        pageHost = pageHost,
+                        level = settings.uboFilterLevel,
+                        whitelist = settings.whitelistedSites
+                    )
+                ) {
                     view?.post {
                         tab.blockedAdsCount++
                         settings.incrementTotalBlockedCount()
                     }
-                    return AdBlocker.emptyResponse()
+                    return UBOLiteEngine.emptyResponse()
                 }
                 if (settings.blockImagesMode && request != null && !request.isForMainFrame && isImageRequest(request, requestUrl)) {
-                    return AdBlocker.emptyResponse()
+                    return UBOLiteEngine.emptyResponse()
                 }
                 return super.shouldInterceptRequest(view, request)
             }
@@ -520,7 +605,9 @@ class TabManager(
                     loadWithHeaders(tab.webView, upgraded)
                     return true
                 }
-                if (scheme == "http" || scheme == "https" || scheme == "about" || scheme == "data" || scheme == "blob") {
+                if (scheme == "http" || scheme == "https" || scheme == "about" ||
+                    scheme == "data" || scheme == "blob" || scheme == "view-source"
+                ) {
                     return false
                 }
 
@@ -553,7 +640,7 @@ class TabManager(
                     runCatching {
                         val chooser = Intent.createChooser(
                             Intent(Intent.ACTION_VIEW, uri),
-                            "Abrir enlace con"
+                            localeManager.resolve("open_link_with", R.string.open_link_with)
                         ).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
                         context.startActivity(chooser)
                     }
@@ -588,7 +675,19 @@ class TabManager(
                     } else {
                         Uri.parse(tab.url).host ?: tab.url
                     }
+                    dataStore.recordHistory(tab.url, tab.title, tab.isPrivate)
+                    persistSession()
                     detectChameleonTopColor(tab)
+
+                    val pageHost = runCatching { Uri.parse(tab.url).host }.getOrNull()
+                    if (settings.adBlockerEnabled &&
+                        settings.javaScriptEnabled &&
+                        !UBOLiteEngine.isSiteWhitelisted(pageHost, settings.whitelistedSites)
+                    ) {
+                        UBOLiteEngine.cosmeticCssScript(settings.uboFilterLevel)?.let { script ->
+                            view?.evaluateJavascript(script, null)
+                        }
+                    }
                 }
             }
         }
@@ -608,7 +707,7 @@ class TabManager(
 
             override fun onPermissionRequest(request: PermissionRequest?) {
                 if (request == null) return
-                val origin = request.origin?.host ?: request.origin?.toString() ?: "este sitio"
+                val origin = request.origin?.host ?: request.origin?.toString() ?: tab.url
                 onWebPermissionRequest(WebPermissionPrompt(origin = origin, request = request))
             }
 
@@ -617,7 +716,7 @@ class TabManager(
                 callback: GeolocationPermissions.Callback?
             ) {
                 if (callback == null) return
-                val cleanOrigin = origin?.let { runCatching { Uri.parse(it).host ?: it }.getOrDefault(it) } ?: "este sitio"
+                val cleanOrigin = origin?.let { runCatching { Uri.parse(it).host ?: it }.getOrDefault(it) } ?: tab.url
                 onGeolocationPermissionRequest(GeolocationPrompt(origin = cleanOrigin, callback = callback))
             }
         }
@@ -674,7 +773,7 @@ class TabManager(
         if (trimmed.isEmpty()) return defaultStartUrl()
         val lower = trimmed.lowercase()
         if (lower == FROST_HOME_URL) return FROST_HOME_URL
-        if (lower.startsWith("https://") || lower.startsWith("about:")) {
+        if (lower.startsWith("https://") || lower.startsWith("about:") || lower.startsWith("view-source:")) {
             return trimmed
         }
         if (lower.startsWith("http://")) {
@@ -698,8 +797,6 @@ class TabManager(
 
     companion object {
         const val FROST_HOME_URL = "frost://home"
-        private const val DESKTOP_USER_AGENT =
-            "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
 
         private val IMAGE_EXTENSIONS = setOf("jpg", "jpeg", "png", "gif", "webp", "svg", "avif", "ico", "bmp")
 

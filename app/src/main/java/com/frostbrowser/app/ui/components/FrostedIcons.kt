@@ -347,6 +347,124 @@ object FrostedIcons {
         }
     }
 
+    val Bookmark: ImageVector by lazy {
+        vector("Bookmark") {
+            path(fill = SolidColor(Color.Black)) {
+                moveTo(17f, 3f); horizontalLineTo(7f); curveTo(5.9f, 3f, 5f, 3.9f, 5f, 5f); verticalLineTo(21f)
+                lineTo(12f, 18f); lineTo(19f, 21f); verticalLineTo(5f); curveTo(19f, 3.9f, 18.1f, 3f, 17f, 3f); close()
+            }
+        }
+    }
+
+    val BookmarkOutline: ImageVector by lazy {
+        vector("BookmarkOutline") {
+            path(fill = SolidColor(Color.Black)) {
+                moveTo(17f, 3f); horizontalLineTo(7f); curveTo(5.9f, 3f, 5f, 3.9f, 5f, 5f); verticalLineTo(21f)
+                lineTo(12f, 18f); lineTo(19f, 21f); verticalLineTo(5f); curveTo(19f, 3.9f, 18.1f, 3f, 17f, 3f); close()
+                moveTo(17f, 18f); lineTo(12f, 15.82f); lineTo(7f, 18f); verticalLineTo(5f); horizontalLineTo(17f); verticalLineTo(18f); close()
+            }
+        }
+    }
+
+    val History: ImageVector by lazy {
+        vector("History") {
+            path(fill = SolidColor(Color.Black)) {
+                moveTo(13f, 3f); curveTo(8.03f, 3f, 4f, 7.03f, 4f, 12f); horizontalLineTo(1f)
+                lineTo(4.89f, 15.89f); lineTo(4.96f, 16.03f); lineTo(9f, 12f); horizontalLineTo(6f)
+                curveTo(6f, 8.13f, 9.13f, 5f, 13f, 5f); curveTo(16.87f, 5f, 20f, 8.13f, 20f, 12f)
+                curveTo(20f, 15.87f, 16.87f, 19f, 13f, 19f); curveTo(11.07f, 19f, 9.32f, 18.21f, 8.06f, 16.94f)
+                lineTo(6.64f, 18.36f); curveTo(8.27f, 19.99f, 10.51f, 21f, 13f, 21f)
+                curveTo(17.97f, 21f, 22f, 16.97f, 22f, 12f); curveTo(22f, 7.03f, 17.97f, 3f, 13f, 3f); close()
+                moveTo(12f, 8f); verticalLineTo(13f); lineTo(16.28f, 15.54f); lineTo(17f, 14.33f)
+                lineTo(13.5f, 12.25f); verticalLineTo(8f); horizontalLineTo(12f); close()
+            }
+        }
+    }
+
+    val Download: ImageVector by lazy {
+        vector("Download") {
+            path(fill = SolidColor(Color.Black)) {
+                moveTo(5f, 20f); horizontalLineTo(19f); verticalLineTo(18f); horizontalLineTo(5f); verticalLineTo(20f); close()
+                moveTo(19f, 9f); horizontalLineTo(15f); verticalLineTo(3f); horizontalLineTo(9f); verticalLineTo(9f)
+                horizontalLineTo(5f); lineTo(12f, 16f); lineTo(19f, 9f); close()
+            }
+        }
+    }
+
+    val Print: ImageVector by lazy {
+        vector("Print") {
+            path(fill = SolidColor(Color.Black)) {
+                moveTo(19f, 8f); horizontalLineTo(5f); curveTo(3.34f, 8f, 2f, 9.34f, 2f, 11f); verticalLineTo(17f)
+                horizontalLineTo(6f); verticalLineTo(21f); horizontalLineTo(18f); verticalLineTo(17f); horizontalLineTo(22f)
+                verticalLineTo(11f); curveTo(22f, 9.34f, 20.66f, 8f, 19f, 8f); close()
+                moveTo(16f, 19f); horizontalLineTo(8f); verticalLineTo(14f); horizontalLineTo(16f); verticalLineTo(19f); close()
+                moveTo(19f, 12f); curveTo(18.45f, 12f, 18f, 11.55f, 18f, 11f); curveTo(18f, 10.45f, 18.45f, 10f, 19f, 10f)
+                curveTo(19.55f, 10f, 20f, 10.45f, 20f, 11f); curveTo(20f, 11.55f, 19.55f, 12f, 19f, 12f); close()
+                moveTo(18f, 3f); horizontalLineTo(6f); verticalLineTo(7f); horizontalLineTo(18f); verticalLineTo(3f); close()
+            }
+        }
+    }
+
+    val Fullscreen: ImageVector by lazy {
+        vector("Fullscreen") {
+            path(fill = SolidColor(Color.Black)) {
+                moveTo(7f, 14f); horizontalLineTo(5f); verticalLineTo(19f); horizontalLineTo(10f); verticalLineTo(17f)
+                horizontalLineTo(7f); verticalLineTo(14f); close()
+                moveTo(5f, 10f); horizontalLineTo(7f); verticalLineTo(7f); horizontalLineTo(10f); verticalLineTo(5f)
+                horizontalLineTo(5f); verticalLineTo(10f); close()
+                moveTo(17f, 17f); horizontalLineTo(14f); verticalLineTo(19f); horizontalLineTo(19f); verticalLineTo(14f)
+                horizontalLineTo(17f); verticalLineTo(17f); close()
+                moveTo(14f, 5f); verticalLineTo(7f); horizontalLineTo(17f); verticalLineTo(10f); horizontalLineTo(19f)
+                verticalLineTo(5f); horizontalLineTo(14f); close()
+            }
+        }
+    }
+
+    val Code: ImageVector by lazy {
+        vector("Code") {
+            path(fill = SolidColor(Color.Black)) {
+                moveTo(9.4f, 16.6f); lineTo(4.8f, 12f); lineTo(9.4f, 7.4f); lineTo(8f, 6f); lineTo(2f, 12f)
+                lineTo(8f, 18f); lineTo(9.4f, 16.6f); close()
+                moveTo(14.6f, 16.6f); lineTo(19.2f, 12f); lineTo(14.6f, 7.4f); lineTo(16f, 6f); lineTo(22f, 12f)
+                lineTo(16f, 18f); lineTo(14.6f, 16.6f); close()
+            }
+        }
+    }
+
+    val Translate: ImageVector by lazy {
+        vector("Translate") {
+            path(fill = SolidColor(Color.Black)) {
+                moveTo(12.87f, 15.07f); lineTo(10.33f, 12.56f); lineTo(10.36f, 12.53f)
+                curveTo(12.1f, 10.59f, 13.34f, 8.36f, 14.07f, 6f); horizontalLineTo(17f); verticalLineTo(4f)
+                horizontalLineTo(10f); verticalLineTo(2f); horizontalLineTo(8f); verticalLineTo(4f); horizontalLineTo(1f)
+                verticalLineTo(6f); horizontalLineTo(12.17f); curveTo(11.5f, 7.92f, 10.44f, 9.75f, 9f, 11.35f)
+                curveTo(8.07f, 10.32f, 7.3f, 9.19f, 6.69f, 8f); horizontalLineTo(4.69f)
+                curveTo(5.42f, 9.63f, 6.42f, 11.17f, 7.67f, 12.56f); lineTo(2.58f, 17.58f); lineTo(4f, 19f)
+                lineTo(9f, 14f); lineTo(12.11f, 17.11f); lineTo(12.87f, 15.07f); close()
+                moveTo(18.5f, 10f); horizontalLineTo(16.5f); lineTo(12f, 22f); horizontalLineTo(14f)
+                lineTo(15.12f, 19f); horizontalLineTo(19.87f); lineTo(21f, 22f); horizontalLineTo(23f)
+                lineTo(18.5f, 10f); close()
+                moveTo(15.88f, 17f); lineTo(17.5f, 12.67f); lineTo(19.12f, 17f); horizontalLineTo(15.88f); close()
+            }
+        }
+    }
+
+    val Globe: ImageVector by lazy {
+        vector("Globe") {
+            path(fill = SolidColor(Color.Black)) {
+                moveTo(12f, 2f); curveTo(6.48f, 2f, 2f, 6.48f, 2f, 12f); curveTo(2f, 17.52f, 6.48f, 22f, 12f, 22f)
+                curveTo(17.52f, 22f, 22f, 17.52f, 22f, 12f); curveTo(22f, 6.48f, 17.52f, 2f, 12f, 2f); close()
+                moveTo(11f, 19.93f); curveTo(7.05f, 19.44f, 4f, 16.08f, 4f, 12f); curveTo(4f, 11.38f, 4.08f, 10.79f, 4.21f, 10.21f)
+                lineTo(9f, 15f); verticalLineTo(16f); curveTo(9f, 17.1f, 9.9f, 18f, 11f, 18f); verticalLineTo(19.93f); close()
+                moveTo(17.9f, 17.39f); curveTo(17.64f, 16.58f, 16.9f, 16f, 16f, 16f); horizontalLineTo(15f)
+                verticalLineTo(13f); curveTo(15f, 12.45f, 14.55f, 12f, 14f, 12f); horizontalLineTo(8f); verticalLineTo(10f)
+                horizontalLineTo(10f); curveTo(10.55f, 10f, 11f, 9.55f, 11f, 9f); verticalLineTo(7f); horizontalLineTo(13f)
+                curveTo(14.1f, 7f, 15f, 6.1f, 15f, 5f); verticalLineTo(4.59f)
+                curveTo(17.93f, 5.78f, 20f, 8.65f, 20f, 12f); curveTo(20f, 14.08f, 19.2f, 15.97f, 17.9f, 17.39f); close()
+            }
+        }
+    }
+
     private inline fun vector(
         name: String,
         block: ImageVector.Builder.() -> Unit
