@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
@@ -44,21 +45,24 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.frostbrowser.app.settings.FrostIntensity
+import com.frostbrowser.app.settings.NavBarPosition
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.HazeStyle
 import dev.chrisbanes.haze.HazeTint
 import dev.chrisbanes.haze.hazeEffect
 
 /**
- * Menú pop-up flotante con efecto Frosted Glass, desenfoque en tiempo real y animación spring().
+ * Menú pop-up flotante con efecto Frosted Glass adaptado a barra superior o inferior.
  */
 @Composable
 fun FrostedPopupMenu(
     visible: Boolean,
     hazeState: HazeState,
-    frostIntensity: FrostIntensity,
+    blurRadius: Dp,
+    glassOpacity: Float,
+    navBarPosition: NavBarPosition,
     adBlockerEnabled: Boolean,
     blockedAdsCount: Int,
     desktopMode: Boolean,
@@ -74,31 +78,32 @@ fun FrostedPopupMenu(
     onOpenSettings: () -> Unit
 ) {
     val surfaceHigh = MaterialTheme.colorScheme.surfaceContainerHigh
-    val glassColor = surfaceHigh.copy(alpha = frostIntensity.menuAlpha)
-    val glassStyle = remember(glassColor, frostIntensity) {
+    val effectiveAlpha = (glassOpacity + 0.04f).coerceIn(0.20f, 0.95f)
+    val glassColor = surfaceHigh.copy(alpha = effectiveAlpha)
+    val glassStyle = remember(glassColor, blurRadius) {
         HazeStyle(
             backgroundColor = glassColor,
             tint = HazeTint(glassColor),
-            blurRadius = frostIntensity.blurRadius
+            blurRadius = blurRadius
         )
     }
+
+    val isTop = navBarPosition == NavBarPosition.TOP
+    val origin = if (isTop) TransformOrigin(0.92f, 0f) else TransformOrigin(0.92f, 1f)
 
     AnimatedVisibility(
         visible = visible,
         enter = fadeIn(spring(stiffness = Spring.StiffnessMedium)) +
             scaleIn(
                 initialScale = 0.86f,
-                transformOrigin = TransformOrigin(0.92f, 1f),
+                transformOrigin = origin,
                 animationSpec = spring(
                     dampingRatio = Spring.DampingRatioLowBouncy,
                     stiffness = Spring.StiffnessMedium
                 )
             ),
         exit = fadeOut(spring(stiffness = Spring.StiffnessMediumLow)) +
-            scaleOut(
-                targetScale = 0.90f,
-                transformOrigin = TransformOrigin(0.92f, 1f)
-            )
+            scaleOut(targetScale = 0.90f, transformOrigin = origin)
     ) {
         Box(
             modifier = Modifier
@@ -109,18 +114,27 @@ fun FrostedPopupMenu(
                     onClick = onDismiss
                 )
         ) {
+            val anchorModifier = if (isTop) {
+                Modifier
+                    .align(Alignment.TopEnd)
+                    .statusBarsPadding()
+                    .padding(end = 14.dp, top = 74.dp)
+            } else {
+                Modifier
+                    .align(Alignment.BottomEnd)
+                    .navigationBarsPadding()
+                    .padding(end = 14.dp, bottom = 82.dp)
+            }
+
             CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
                 Column(
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .navigationBarsPadding()
-                        .padding(end = 14.dp, bottom = 82.dp)
+                    modifier = anchorModifier
                         .widthIn(min = 264.dp, max = 304.dp)
                         .clip(RoundedCornerShape(26.dp))
                         .hazeEffect(state = hazeState, style = glassStyle)
                         .border(
                             width = 0.5.dp,
-                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.58f),
                             shape = RoundedCornerShape(26.dp)
                         )
                         .clickable(
@@ -218,12 +232,11 @@ fun FrostedPopupMenu(
 
                     Spacer(modifier = Modifier.height(6.dp))
 
-                    // Boton destacado de Configuracion al final
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.88f))
+                            .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.90f))
                             .clickable {
                                 onDismiss()
                                 onOpenSettings()
@@ -338,7 +351,7 @@ private fun FrostedCompactChip(
     Row(
         modifier = modifier
             .clip(RoundedCornerShape(16.dp))
-            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.42f))
+            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.45f))
             .clickable(onClick = onClick)
             .padding(horizontal = 10.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,

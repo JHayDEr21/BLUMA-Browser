@@ -8,6 +8,10 @@ import android.view.ViewGroup
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
@@ -19,10 +23,14 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.windowInsetsTopHeight
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.material3.pulltorefresh.PullToRefreshState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -37,7 +45,10 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.frostbrowser.app.browser.TabManager
+import com.frostbrowser.app.settings.NavBarPosition
+import com.frostbrowser.app.settings.NavBarStyle
 import com.frostbrowser.app.settings.TabSwitcherLayout
+import com.frostbrowser.app.settings.ToolbarBehavior
 import com.frostbrowser.app.ui.components.FrostHomePage
 import com.frostbrowser.app.ui.components.FrostedFloatingToolbar
 import com.frostbrowser.app.ui.components.FrostedPopupMenu
@@ -50,11 +61,14 @@ import dev.chrisbanes.haze.hazeEffect
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BrowserScreen(
     tabManager: TabManager,
-    isToolbarVisible: Boolean,
-    onShowToolbar: () -> Unit,
+    isScrolledCompact: Boolean,
+    pullToRefreshState: PullToRefreshState,
+    isPullRefreshing: Boolean,
+    onExpandCompactBar: () -> Unit,
     onExitApp: () -> Unit
 ) {
     val context = LocalContext.current
@@ -65,37 +79,88 @@ fun BrowserScreen(
     var showPopupMenu by remember { mutableStateOf(false) }
     var showSettings by remember { mutableStateOf(false) }
     var isEditingUrl by remember { mutableStateOf(false) }
+    var isPlaygroundEditing by remember { mutableStateOf(false) }
     var findInPageVisible by remember { mutableStateOf(false) }
     var findQuery by remember { mutableStateOf("") }
 
     val activeTab = tabManager.activeTab
     val isHomePage = activeTab?.url == TabManager.FROST_HOME_URL
+    val isTopNav = settings.navBarPosition == NavBarPosition.TOP
+    val isCompactNow = isScrolledCompact && settings.toolbarBehavior == ToolbarBehavior.HIDE_ON_SCROLL
+
+    LaunchedEffect(activeTab?.id, settings.chameleonTopBarEnabled) {
+        if (activeTab != null && !isHomePage && settings.chameleonTopBarEnabled) {
+            tabManager.detectChameleonTopColor(activeTab)
+        }
+    }
 
     BackHandler {
         when {
             showSettings -> showSettings = false
             showPopupMenu -> showPopupMenu = false
             showTabSwitcher -> showTabSwitcher = false
+            isPlaygroundEditing -> isPlaygroundEditing = false
             findInPageVisible -> {
                 findInPageVisible = false
                 findQuery = ""
                 tabManager.clearFindInActivePage()
             }
             isEditingUrl -> isEditingUrl = false
-            tabManager.goBackInActiveTab() -> onShowToolbar()
+            tabManager.goBackInActiveTab() -> onExpandCompactBar()
             else -> onExitApp()
         }
     }
 
+    val density = LocalDensity.current
+    val statusBarHeightDp = with(density) {
+        WindowInsets.statusBars.getTop(density).toDp()
+    }
+    val surfaceColor = MaterialTheme.colorScheme.surface
+    val chameleonTarget = if (
+        settings.chameleonTopBarEnabled &&
+        !isHomePage &&
+        activeTab?.chameleonTopColor != null
+    ) {
+        activeTab.chameleonTopColor!!
+    } else {
+        surfaceColor
+    }
+    val animatedChameleonColor by animateColorAsState(
+        targetValue = chameleonTarget,
+        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        label = "chameleonTopColor"
+    )
+
+    val scrollY = activeTab?.currentScrollY ?: 0
+    val useInitialTopMargin = !isHomePage && (
+        (isTopNav && !isCompactNow) ||
+            (!isTopNav && settings.chameleonTopBarEnabled && scrollY <= 4)
+        )
+
+    val topContentPaddingDp by animateDpAsState(
+        targetValue = when {
+            isHomePage -> 0.dp
+            isTopNav && settings.navBarStyle == NavBarStyle.CLASSIC ->
+                if (isCompactNow) statusBarHeightDp + 38.dp else statusBarHeightDp + 58.dp
+            isTopNav && settings.navBarStyle == NavBarStyle.PILL ->
+                if (isCompactNow) 0.dp else statusBarHeightDp + 64.dp
+            useInitialTopMargin -> statusBarHeightDp
+            else -> 0.dp
+        },
+        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        label = "webTopPadding"
+    )
+
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.surface)
+            .background(animatedChameleonColor)
     ) {
         // Contenido Web / Inicio Frost capturado como fuente de desenfoque para Haze
         Box(
             modifier = Modifier
                 .fillMaxSize()
+                .padding(top = topContentPaddingDp)
                 .hazeSource(state = hazeState)
         ) {
             if (activeTab != null) {
@@ -104,12 +169,14 @@ fun BrowserScreen(
                         FrostHomePage(
                             settings = settings,
                             isPrivate = activeTab.isPrivate,
+                            isPlaygroundEditing = isPlaygroundEditing,
+                            onPlaygroundEditingChange = { isPlaygroundEditing = it },
                             onNavigate = { target ->
-                                onShowToolbar()
+                                onExpandCompactBar()
                                 tabManager.loadUrlInActiveTab(target)
                             },
                             onSearchClick = {
-                                onShowToolbar()
+                                onExpandCompactBar()
                                 isEditingUrl = true
                             }
                         )
@@ -130,55 +197,80 @@ fun BrowserScreen(
             }
         }
 
-        // Capa de transición suave con desenfoque progresivo en la barra de estado superior
-        val density = LocalDensity.current
-        val surfaceColor = MaterialTheme.colorScheme.surface
-        val statusBarHeightDp = with(density) {
-            WindowInsets.statusBars.getTop(density).toDp()
-        }
-        val topBlurStyle = remember(settings.frostIntensity, surfaceColor) {
-            HazeStyle(
-                backgroundColor = Color.Transparent,
-                tint = HazeTint(Color.Transparent),
-                blurRadius = settings.frostIntensity.blurRadius
-            )
-        }
+        // Capa superior: Camaleónica en scrollY==0, Desenfoque progresivo al scrollear, o micro-blur bajo notch
         if (!isHomePage && !showTabSwitcher && !showSettings) {
-            Spacer(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(statusBarHeightDp + 16.dp)
-                    .align(Alignment.TopCenter)
-                    .hazeEffect(state = hazeState, style = topBlurStyle) {
-                        progressive = HazeProgressive.verticalGradient(
-                            startIntensity = 1f,
-                            endIntensity = 0f
-                        )
-                    }
-                    .background(
-                        Brush.verticalGradient(
-                            colors = listOf(
-                                MaterialTheme.colorScheme.surface.copy(alpha = 0.65f),
-                                Color.Transparent
+            val isClassicTop = isTopNav && settings.navBarStyle == NavBarStyle.CLASSIC
+            val isMiniPillShrunk = isTopNav && settings.navBarStyle == NavBarStyle.PILL && isCompactNow
+
+            if (!isClassicTop) {
+                val blurStyle = remember(settings.blurRadiusDp, animatedChameleonColor, isMiniPillShrunk) {
+                    HazeStyle(
+                        backgroundColor = Color.Transparent,
+                        tint = HazeTint(Color.Transparent),
+                        blurRadius = if (isMiniPillShrunk) {
+                            (settings.blurRadiusDp * 0.7f).coerceAtLeast(10f).dp
+                        } else {
+                            settings.blurRadiusDp.dp
+                        }
+                    )
+                }
+                val overlayHeight = when {
+                    isMiniPillShrunk -> statusBarHeightDp + 6.dp
+                    scrollY > 4 -> statusBarHeightDp + 16.dp
+                    else -> statusBarHeightDp
+                }
+                val topAlpha = if (scrollY > 4) settings.topFadeIntensity else 0.72f
+
+                Spacer(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(overlayHeight)
+                        .align(Alignment.TopCenter)
+                        .hazeEffect(state = hazeState, style = blurStyle) {
+                            progressive = HazeProgressive.verticalGradient(
+                                startIntensity = 1f,
+                                endIntensity = 0f
+                            )
+                        }
+                        .background(
+                            Brush.verticalGradient(
+                                colors = listOf(
+                                    animatedChameleonColor.copy(alpha = topAlpha),
+                                    if (scrollY > 4) Color.Transparent else animatedChameleonColor.copy(alpha = 0.25f)
+                                )
                             )
                         )
-                    )
-            )
-        } else {
-            Spacer(
+                )
+            }
+        }
+
+        // Indicador Pull-to-Refresh de Material 3 cuando se desliza en scrollY == 0
+        if (!isHomePage && !showTabSwitcher && !showSettings &&
+            (pullToRefreshState.distanceFraction > 0.02f || isPullRefreshing)
+        ) {
+            PullToRefreshDefaults.Indicator(
+                state = pullToRefreshState,
+                isRefreshing = isPullRefreshing,
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .windowInsetsTopHeight(WindowInsets.statusBars)
                     .align(Alignment.TopCenter)
+                    .padding(top = statusBarHeightDp + if (isTopNav) 66.dp else 10.dp),
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                color = MaterialTheme.colorScheme.primary
             )
         }
 
-        // Barra flotante inferior Frosted Glass tipo píldora
-        if (activeTab != null && !showTabSwitcher && !showSettings) {
+        // Barra de Navegación Dual (Clásica o Píldora, Superior/Mini-Isla o Inferior)
+        if (activeTab != null && !showTabSwitcher && !showSettings && !(isHomePage && isPlaygroundEditing)) {
+            val showBottomBar = isHomePage || !isCompactNow
             FrostedFloatingToolbar(
-                visible = isToolbarVisible || isHomePage,
+                navBarStyle = settings.navBarStyle,
+                navBarPosition = settings.navBarPosition,
+                visible = showBottomBar,
+                isCompactOnScroll = !isHomePage && isCompactNow,
                 hazeState = hazeState,
-                frostIntensity = settings.frostIntensity,
+                blurRadius = settings.blurRadiusDp.dp,
+                glassOpacity = settings.glassOpacity,
+                swipeToSwitchTabsEnabled = settings.swipeBarToSwitchTabs,
                 url = activeTab.url,
                 isPrivate = activeTab.isPrivate,
                 isLoading = activeTab.isLoading,
@@ -194,14 +286,13 @@ fun BrowserScreen(
                 findActiveMatch = activeTab.findActiveMatch,
                 findTotalMatches = activeTab.findTotalMatches,
                 onEditingUrlChange = { isEditingUrl = it },
+                onExpandFromCompact = onExpandCompactBar,
                 onBack = {
-                    if (tabManager.goBackInActiveTab()) {
-                        onShowToolbar()
-                    }
+                    if (tabManager.goBackInActiveTab()) onExpandCompactBar()
                 },
                 onForward = {
                     tabManager.goForwardInActiveTab()
-                    onShowToolbar()
+                    onExpandCompactBar()
                 },
                 onReloadOrStop = {
                     if (activeTab.isLoading) {
@@ -212,7 +303,7 @@ fun BrowserScreen(
                     }
                 },
                 onSubmitUrl = { query ->
-                    onShowToolbar()
+                    onExpandCompactBar()
                     tabManager.loadUrlInActiveTab(query)
                 },
                 onOpenTabSwitcher = {
@@ -220,22 +311,26 @@ fun BrowserScreen(
                     showPopupMenu = false
                     showTabSwitcher = true
                 },
-                onOpenPopupMenu = {
-                    showPopupMenu = !showPopupMenu
+                onOpenPopupMenu = { showPopupMenu = !showPopupMenu },
+                onSwitchTabRelative = { delta ->
+                    if (tabManager.switchRelativeTab(delta)) {
+                        findInPageVisible = false
+                        findQuery = ""
+                    }
                 },
                 onFindQueryChange = { query ->
                     findQuery = query
                     tabManager.findInActivePage(query)
                 },
-                onFindNext = { forward ->
-                    tabManager.findNextInActivePage(forward)
-                },
+                onFindNext = { forward -> tabManager.findNextInActivePage(forward) },
                 onCloseFindInPage = {
                     findInPageVisible = false
                     findQuery = ""
                     tabManager.clearFindInActivePage()
                 },
-                modifier = Modifier.align(Alignment.BottomCenter)
+                modifier = Modifier.align(
+                    if (isTopNav) Alignment.TopCenter else Alignment.BottomCenter
+                )
             )
         }
 
@@ -244,18 +339,20 @@ fun BrowserScreen(
             FrostedPopupMenu(
                 visible = showPopupMenu,
                 hazeState = hazeState,
-                frostIntensity = settings.frostIntensity,
+                blurRadius = settings.blurRadiusDp.dp,
+                glassOpacity = settings.glassOpacity,
+                navBarPosition = settings.navBarPosition,
                 adBlockerEnabled = settings.adBlockerEnabled,
                 blockedAdsCount = activeTab.blockedAdsCount,
                 desktopMode = activeTab.desktopMode,
                 canFindInPage = !isHomePage,
                 onDismiss = { showPopupMenu = false },
                 onNewTab = {
-                    onShowToolbar()
+                    onExpandCompactBar()
                     tabManager.openNewTab()
                 },
                 onNewPrivateTab = {
-                    onShowToolbar()
+                    onExpandCompactBar()
                     tabManager.openNewTab(isPrivate = true)
                 },
                 onToggleAdBlocker = {
@@ -264,9 +361,7 @@ fun BrowserScreen(
                 onToggleDesktopMode = {
                     tabManager.toggleDesktopModeForActiveTab()
                 },
-                onFindInPage = {
-                    findInPageVisible = true
-                },
+                onFindInPage = { findInPageVisible = true },
                 onShareUrl = {
                     val shareUrl = if (isHomePage) "https://github.com/JHayDEr21/Frost-Browser" else activeTab.url
                     runCatching {
@@ -283,9 +378,7 @@ fun BrowserScreen(
                     clipboard.setPrimaryClip(ClipData.newPlainText("URL", copyUrl))
                     Toast.makeText(context, "Enlace copiado", Toast.LENGTH_SHORT).show()
                 },
-                onOpenSettings = {
-                    showSettings = true
-                }
+                onOpenSettings = { showSettings = true }
             )
         }
 
@@ -308,31 +401,29 @@ fun BrowserScreen(
                 findInPageVisible = false
                 findQuery = ""
                 tabManager.selectTab(tabId)
-                onShowToolbar()
+                onExpandCompactBar()
                 showTabSwitcher = false
             },
-            onCloseTab = { tabId ->
-                tabManager.closeTab(tabId)
-            },
+            onCloseTab = { tabId -> tabManager.closeTab(tabId) },
             onCloseAllTabs = {
                 tabManager.closeAllTabs()
-                onShowToolbar()
+                onExpandCompactBar()
                 showTabSwitcher = false
             },
             onNewTab = {
                 tabManager.openNewTab()
-                onShowToolbar()
+                onExpandCompactBar()
                 showTabSwitcher = false
             },
             onNewPrivateTab = {
                 tabManager.openNewTab(isPrivate = true)
-                onShowToolbar()
+                onExpandCompactBar()
                 showTabSwitcher = false
             },
             onDismiss = { showTabSwitcher = false }
         )
 
-        // Pantalla completa de Configuración Material 3 Expressive
+        // Pantalla jerárquica de Configuración Material 3 Expressive
         AnimatedVisibility(
             visible = showSettings,
             enter = fadeIn() + slideInHorizontally(initialOffsetX = { it / 4 }),
@@ -344,6 +435,11 @@ fun BrowserScreen(
                 onClearBrowsingData = {
                     tabManager.clearBrowsingData()
                     Toast.makeText(context, "Datos de navegación borrados", Toast.LENGTH_SHORT).show()
+                },
+                onOpenPlaygroundEdit = {
+                    showSettings = false
+                    tabManager.loadUrlInActiveTab(TabManager.FROST_HOME_URL)
+                    isPlaygroundEditing = true
                 },
                 onBack = { showSettings = false }
             )

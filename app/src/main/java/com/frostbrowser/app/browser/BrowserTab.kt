@@ -3,6 +3,8 @@ package com.frostbrowser.app.browser
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.view.MotionEvent
+import android.view.ViewConfiguration
 import android.webkit.WebView
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -10,22 +12,94 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Color
 import java.util.UUID
+import kotlin.math.abs
 
 /**
- * WebView ligero que expone deltas de desplazamiento vertical para animar la barra inferior.
+ * WebView ligero con observación de scroll vertical y Pull-to-Refresh coordinado solo cuando scrollY == 0.
  */
 class ObservableWebView(context: Context) : WebView(context) {
     var onScrollDelta: ((dy: Int, scrollY: Int) -> Unit)? = null
+    var pullToRefreshEnabled: Boolean = true
+    var onPullProgress: ((fraction: Float) -> Unit)? = null
+    var onPullRelease: ((triggered: Boolean) -> Unit)? = null
+
+    private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop.toFloat()
+    private val refreshThresholdPx = 190f * resources.displayMetrics.density / 2.5f
+    private var pullStartX = 0f
+    private var pullStartY = 0f
+    private var isCandidate = false
+    private var isPullingDown = false
+    private var lastPullPx = 0f
 
     override fun onScrollChanged(l: Int, t: Int, oldl: Int, oldt: Int) {
         super.onScrollChanged(l, t, oldl, oldt)
         onScrollDelta?.invoke(t - oldt, t)
     }
+
+    override fun onTouchEvent(event: MotionEvent): Boolean {
+        if (!pullToRefreshEnabled) {
+            return super.onTouchEvent(event)
+        }
+
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                pullStartX = event.x
+                pullStartY = event.y
+                isCandidate = scrollY == 0 && !canScrollVertically(-1)
+                isPullingDown = false
+                lastPullPx = 0f
+            }
+
+            MotionEvent.ACTION_MOVE -> {
+                if (isCandidate) {
+                    val dx = abs(event.x - pullStartX)
+                    val dy = event.y - pullStartY
+                    if (!isPullingDown) {
+                        if (dy < -touchSlop || dx > touchSlop * 1.2f || scrollY > 0) {
+                            isCandidate = false
+                        } else if (dy > touchSlop && scrollY == 0 && !canScrollVertically(-1)) {
+                            isPullingDown = true
+                            parent?.requestDisallowInterceptTouchEvent(true)
+                        }
+                    }
+                    if (isPullingDown) {
+                        if (dy <= 0f) {
+                            isPullingDown = false
+                            isCandidate = false
+                            lastPullPx = 0f
+                            onPullRelease?.invoke(false)
+                            return super.onTouchEvent(event)
+                        }
+                        val damped = ((dy - touchSlop) * 0.52f).coerceAtLeast(0f)
+                        lastPullPx = damped
+                        onPullProgress?.invoke((damped / refreshThresholdPx).coerceIn(0f, 1.35f))
+                        return true
+                    }
+                }
+            }
+
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                if (isPullingDown) {
+                    val triggered = event.actionMasked == MotionEvent.ACTION_UP &&
+                        lastPullPx >= refreshThresholdPx
+                    isPullingDown = false
+                    isCandidate = false
+                    lastPullPx = 0f
+                    onPullRelease?.invoke(triggered)
+                    return true
+                }
+                isCandidate = false
+            }
+        }
+
+        return super.onTouchEvent(event)
+    }
 }
 
 /**
- * Representa una pestana activa en memoria junto a su WebView y miniatura ligera opcional.
+ * Representa una pestaña activa en memoria junto a su WebView, color camaleónico y miniatura ligera.
  */
 @Stable
 class BrowserTab(
@@ -45,10 +119,12 @@ class BrowserTab(
     var blockedAdsCount by mutableIntStateOf(0)
     var desktopMode by mutableStateOf(false)
     var startedOnFrostHome by mutableStateOf(initialUrl == TabManager.FROST_HOME_URL)
+    var currentScrollY by mutableIntStateOf(0)
+    var chameleonTopColor by mutableStateOf<Color?>(null)
     var previewBitmap by mutableStateOf<Bitmap?>(null)
         private set
 
-    // Estado de busqueda dentro de la pagina
+    // Estado de búsqueda dentro de la página
     var findActiveMatch by mutableIntStateOf(0)
     var findTotalMatches by mutableIntStateOf(0)
 
@@ -69,6 +145,48 @@ class BrowserTab(
             previewBitmap?.recycle()
             previewBitmap = bitmap
         }
+    }
+
+    /**
+     * Muestrea 1 sola fila de píxeles en el borde superior del WebView como respaldo camaleónico.
+     */
+    fun sampleTopEdgePixelColor(): Color? {
+        if (url == TabManager.FROST_HOME_URL || webView.width <= 0 || webView.height <= 0) {
+            return null
+        }
+        return runCatching {
+            val sampleW = 16
+            val rowBitmap = Bitmap.createBitmap(sampleW, 1, Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(rowBitmap)
+            canvas.scale(sampleW.toFloat() / webView.width.toFloat(), 1f)
+            canvas.translate(-webView.scrollX.toFloat(), -2f)
+            webView.draw(canvas)
+
+            var rSum = 0L
+            var gSum = 0L
+            var bSum = 0L
+            var count = 0
+            for (x in 0 until sampleW) {
+                val px = rowBitmap.getPixel(x, 0)
+                val alpha = (px ushr 24) and 0xFF
+                if (alpha > 24) {
+                    rSum += (px ushr 16) and 0xFF
+                    gSum += (px ushr 8) and 0xFF
+                    bSum += px and 0xFF
+                    count++
+                }
+            }
+            rowBitmap.recycle()
+            if (count == 0) {
+                null
+            } else {
+                Color(
+                    red = (rSum / count).toInt(),
+                    green = (gSum / count).toInt(),
+                    blue = (bSum / count).toInt()
+                )
+            }
+        }.getOrNull()
     }
 
     fun recyclePreview() {

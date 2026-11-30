@@ -17,11 +17,18 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.VectorConverter
+import androidx.compose.animation.core.spring
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.pulltorefresh.PullToRefreshState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.lifecycleScope
+import com.frostbrowser.app.browser.BrowserTab
 import com.frostbrowser.app.browser.PendingDownload
 import com.frostbrowser.app.browser.TabManager
 import com.frostbrowser.app.settings.BrowserSettingsStore
@@ -29,14 +36,32 @@ import com.frostbrowser.app.settings.ToolbarBehavior
 import com.frostbrowser.app.ui.BrowserScreen
 import com.frostbrowser.app.ui.theme.FrostBrowserTheme
 import com.frostbrowser.app.ui.theme.resolveDarkTheme
+import kotlinx.coroutines.launch
 
+@OptIn(ExperimentalMaterial3Api::class)
 class MainActivity : ComponentActivity() {
 
     private lateinit var settingsStore: BrowserSettingsStore
     private lateinit var tabManager: TabManager
     private var deferredDownload: PendingDownload? = null
-    private var isToolbarVisible by mutableStateOf(true)
+    private var isScrolledCompact by mutableStateOf(false)
+    private var isPullRefreshing by mutableStateOf(false)
     private var accumulatedScrollDy = 0
+
+    private val pullAnim = Animatable(0f, Float.VectorConverter)
+    private val pullToRefreshState = object : PullToRefreshState {
+        override val distanceFraction: Float get() = pullAnim.value
+        override val isAnimating: Boolean get() = pullAnim.isRunning
+        override suspend fun animateToThreshold() {
+            pullAnim.animateTo(1f, spring())
+        }
+        override suspend fun animateToHidden() {
+            pullAnim.animateTo(0f, spring())
+        }
+        override suspend fun snapTo(targetValue: Float) {
+            pullAnim.snapTo(targetValue)
+        }
+    }
 
     private val storagePermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -59,7 +84,20 @@ class MainActivity : ComponentActivity() {
             context = this,
             settings = settingsStore,
             onDownloadRequested = ::handleDownload,
-            onWebScrollDelta = ::handleWebScrollDelta
+            onWebScrollDelta = ::handleWebScrollDelta,
+            onPullProgress = { fraction ->
+                lifecycleScope.launch { pullToRefreshState.snapTo(fraction) }
+            },
+            onPullRelease = { triggered ->
+                if (triggered) {
+                    isPullRefreshing = true
+                    lifecycleScope.launch { pullToRefreshState.animateToThreshold() }
+                    tabManager.activeTab?.webView?.reload()
+                } else {
+                    isPullRefreshing = false
+                    lifecycleScope.launch { pullToRefreshState.animateToHidden() }
+                }
+            }
         )
 
         val initialUrl = intent?.dataString
@@ -80,16 +118,27 @@ class MainActivity : ComponentActivity() {
                 enableEdgeToEdge(statusBarStyle = barStyle, navigationBarStyle = barStyle)
             }
 
+            val activeLoading = tabManager.activeTab?.isLoading == true
+            LaunchedEffect(activeLoading, isPullRefreshing) {
+                if (isPullRefreshing && !activeLoading) {
+                    isPullRefreshing = false
+                    pullToRefreshState.animateToHidden()
+                }
+            }
+
             FrostBrowserTheme(
                 themeMode = settingsStore.themeMode,
-                dynamicColors = settingsStore.dynamicColors
+                dynamicColors = settingsStore.dynamicColors,
+                customFontPath = settingsStore.customFontPath
             ) {
                 BrowserScreen(
                     tabManager = tabManager,
-                    isToolbarVisible = isToolbarVisible,
-                    onShowToolbar = {
+                    isScrolledCompact = isScrolledCompact,
+                    pullToRefreshState = pullToRefreshState,
+                    isPullRefreshing = isPullRefreshing,
+                    onExpandCompactBar = {
                         accumulatedScrollDy = 0
-                        isToolbarVisible = true
+                        isScrolledCompact = false
                     },
                     onExitApp = { moveTaskToBack(true) }
                 )
@@ -101,7 +150,7 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         val url = intent.dataString
         if (!url.isNullOrBlank()) {
-            isToolbarVisible = true
+            isScrolledCompact = false
             tabManager.openNewTab(url, select = true)
         }
     }
@@ -113,14 +162,15 @@ class MainActivity : ComponentActivity() {
         super.onDestroy()
     }
 
-    private fun handleWebScrollDelta(dy: Int, scrollY: Int) {
+    private fun handleWebScrollDelta(tab: BrowserTab, dy: Int, scrollY: Int) {
+        if (tab.id != tabManager.activeTabId) return
         if (settingsStore.toolbarBehavior == ToolbarBehavior.FIXED) {
-            if (!isToolbarVisible) isToolbarVisible = true
+            if (isScrolledCompact) isScrolledCompact = false
             return
         }
         if (scrollY <= 12) {
             accumulatedScrollDy = 0
-            isToolbarVisible = true
+            isScrolledCompact = false
             return
         }
         if ((dy > 0 && accumulatedScrollDy < 0) || (dy < 0 && accumulatedScrollDy > 0)) {
@@ -128,10 +178,10 @@ class MainActivity : ComponentActivity() {
         }
         accumulatedScrollDy += dy
         if (accumulatedScrollDy > 28) {
-            isToolbarVisible = false
+            isScrolledCompact = true
             accumulatedScrollDy = 0
         } else if (accumulatedScrollDy < -18) {
-            isToolbarVisible = true
+            isScrolledCompact = false
             accumulatedScrollDy = 0
         }
     }

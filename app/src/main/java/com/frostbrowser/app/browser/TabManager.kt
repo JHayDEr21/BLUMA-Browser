@@ -21,6 +21,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Color
 import androidx.webkit.WebSettingsCompat
 import androidx.webkit.WebViewFeature
 import com.frostbrowser.app.adblock.AdBlocker
@@ -35,15 +36,17 @@ data class PendingDownload(
 )
 
 /**
- * Gestor multi-pestana en memoria con soporte de Inicio Frost, pestanas privadas,
- * configuracion dinamica de WebView y liberacion completa de RAM al cerrar.
+ * Gestor multi-pestaña en memoria con soporte de Inicio Frost, pestañas privadas,
+ * muestreo camaleónico superior, pull-to-refresh y liberación completa de RAM.
  */
 @Stable
 class TabManager(
     private val context: Context,
     val settings: BrowserSettingsStore,
     private val onDownloadRequested: (PendingDownload) -> Unit,
-    private val onWebScrollDelta: (dy: Int, scrollY: Int) -> Unit
+    private val onWebScrollDelta: (tab: BrowserTab, dy: Int, scrollY: Int) -> Unit,
+    private val onPullProgress: (fraction: Float) -> Unit,
+    private val onPullRelease: (triggered: Boolean) -> Unit
 ) {
     val tabs = mutableStateListOf<BrowserTab>()
     var activeTabId by mutableStateOf<String?>(null)
@@ -89,6 +92,15 @@ class TabManager(
         }
     }
 
+    fun switchRelativeTab(offset: Int): Boolean {
+        if (tabs.size <= 1) return false
+        val currentIndex = tabs.indexOfFirst { it.id == activeTabId }.coerceAtLeast(0)
+        val nextIndex = (currentIndex + offset).mod(tabs.size)
+        if (nextIndex == currentIndex) return false
+        activeTabId = tabs[nextIndex].id
+        return true
+    }
+
     fun captureAllPreviews() {
         activeTab?.captureLightweightPreview()
     }
@@ -102,6 +114,8 @@ class TabManager(
         }
         val normalized = normalizeUrlOrSearch(trimmed)
         tab.url = normalized
+        tab.currentScrollY = 0
+        tab.chameleonTopColor = null
         loadWithHeaders(tab.webView, normalized)
     }
 
@@ -136,6 +150,8 @@ class TabManager(
         tab.isLoading = false
         tab.progress = 1f
         tab.url = FROST_HOME_URL
+        tab.currentScrollY = 0
+        tab.chameleonTopColor = null
         tab.title = if (tab.isPrivate) "Pestaña privada" else "Inicio Frost"
         tab.canGoBack = false
         tab.canGoForward = tab.webView.url != null && tab.webView.url != "about:blank"
@@ -162,6 +178,7 @@ class TabManager(
     @SuppressLint("SetJavaScriptEnabled")
     private fun applySettingsToTab(tab: BrowserTab) {
         val webView = tab.webView
+        webView.pullToRefreshEnabled = settings.pullToRefreshEnabled
         CookieManager.getInstance().setAcceptThirdPartyCookies(
             webView,
             !settings.blockThirdPartyCookies && !tab.isPrivate
@@ -219,9 +236,6 @@ class TabManager(
         }
     }
 
-    /**
-     * Libera completamente el WebView y su miniatura para evitar fugas de memoria RAM.
-     */
     fun closeTab(tabId: String) {
         val index = tabs.indexOfFirst { it.id == tabId }
         if (index < 0) return
@@ -265,6 +279,8 @@ class TabManager(
             }
         }
         webView.onScrollDelta = null
+        webView.onPullProgress = null
+        webView.onPullRelease = null
         webView.stopLoading()
         (webView.parent as? ViewGroup)?.removeView(webView)
         webView.removeAllViews()
@@ -280,7 +296,9 @@ class TabManager(
             )
             setLayerType(WebView.LAYER_TYPE_HARDWARE, null)
             CookieManager.getInstance().setAcceptCookie(true)
-            onScrollDelta = onWebScrollDelta
+            pullToRefreshEnabled = this@TabManager.settings.pullToRefreshEnabled
+            onPullProgress = this@TabManager.onPullProgress
+            onPullRelease = this@TabManager.onPullRelease
 
             settings.apply {
                 javaScriptEnabled = this@TabManager.settings.javaScriptEnabled
@@ -297,6 +315,11 @@ class TabManager(
     }
 
     private fun attachClients(tab: BrowserTab) {
+        tab.webView.onScrollDelta = { dy, scrollY ->
+            tab.currentScrollY = scrollY
+            onWebScrollDelta(tab, dy, scrollY)
+        }
+
         tab.webView.setFindListener { activeMatchOrdinal, numberOfMatches, _ ->
             tab.findTotalMatches = numberOfMatches
             tab.findActiveMatch = if (numberOfMatches > 0) activeMatchOrdinal + 1 else 0
@@ -348,6 +371,7 @@ class TabManager(
                 tab.isLoading = true
                 tab.progress = 0.12f
                 tab.blockedAdsCount = 0
+                tab.currentScrollY = view?.scrollY ?: 0
                 syncNavFlags(tab)
             }
 
@@ -357,6 +381,7 @@ class TabManager(
                 }
                 tab.isLoading = false
                 tab.progress = 1f
+                tab.currentScrollY = view?.scrollY ?: 0
                 syncNavFlags(tab)
                 val pageTitle = view?.title?.trim()
                 if (tab.url != FROST_HOME_URL) {
@@ -365,6 +390,7 @@ class TabManager(
                     } else {
                         Uri.parse(tab.url).host ?: tab.url
                     }
+                    detectChameleonTopColor(tab)
                 }
             }
         }
@@ -397,6 +423,22 @@ class TabManager(
                 }
             }
         )
+    }
+
+    /**
+     * Combina meta[name="theme-color"], getComputedStyle del borde superior y muestreo de 1 fila de píxeles.
+     */
+    fun detectChameleonTopColor(tab: BrowserTab) {
+        if (!settings.chameleonTopBarEnabled || tab.url == FROST_HOME_URL) return
+        if (settings.javaScriptEnabled) {
+            tab.webView.evaluateJavascript(CHAMELEON_JS) { result ->
+                val cleaned = result?.trim('"')?.takeIf { it.isNotBlank() && it != "null" }
+                val parsed = cleaned?.let(::parseCssColor)
+                tab.chameleonTopColor = parsed ?: tab.sampleTopEdgePixelColor()
+            }
+        } else {
+            tab.chameleonTopColor = tab.sampleTopEdgePixelColor()
+        }
     }
 
     private fun syncNavFlags(tab: BrowserTab) {
@@ -448,6 +490,66 @@ class TabManager(
         const val FROST_HOME_URL = "frost://home"
         private const val DESKTOP_USER_AGENT =
             "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+
+        private val CHAMELEON_JS = """
+            (function() {
+              try {
+                var m = document.querySelector('meta[name="theme-color"]');
+                if (m && m.content) return m.content.trim();
+                var el = document.elementFromPoint(Math.floor(window.innerWidth / 2), 4);
+                while (el) {
+                  var bg = getComputedStyle(el).backgroundColor;
+                  if (bg && bg !== 'transparent' && bg !== 'rgba(0, 0, 0, 0)') {
+                    return bg;
+                  }
+                  el = el.parentElement;
+                }
+                var bodyBg = document.body ? getComputedStyle(document.body).backgroundColor : '';
+                if (bodyBg && bodyBg !== 'transparent' && bodyBg !== 'rgba(0, 0, 0, 0)') return bodyBg;
+                var htmlBg = document.documentElement ? getComputedStyle(document.documentElement).backgroundColor : '';
+                return htmlBg || '';
+              } catch (e) { return ''; }
+            })();
+        """.trimIndent()
+
+        private fun parseCssColor(raw: String): Color? {
+            val text = raw.trim().lowercase()
+            if (text.startsWith("#")) {
+                return runCatching {
+                    val hex = text.removePrefix("#")
+                    when (hex.length) {
+                        3 -> {
+                            val r = hex[0].toString().repeat(2).toInt(16)
+                            val g = hex[1].toString().repeat(2).toInt(16)
+                            val b = hex[2].toString().repeat(2).toInt(16)
+                            Color(r, g, b)
+                        }
+                        6 -> Color((0xFF000000L or hex.toLong(16)).toInt())
+                        8 -> {
+                            val r = hex.substring(0, 2).toInt(16)
+                            val g = hex.substring(2, 4).toInt(16)
+                            val b = hex.substring(4, 6).toInt(16)
+                            val a = hex.substring(6, 8).toInt(16)
+                            if (a < 32) null else Color(r, g, b, a)
+                        }
+                        else -> null
+                    }
+                }.getOrNull()
+            }
+            if (text.startsWith("rgb")) {
+                val inner = text.substringAfter("(").substringBefore(")")
+                val parts = inner.split(",").map { it.trim() }
+                if (parts.size >= 3) {
+                    val r = parts[0].toFloatOrNull()?.toInt()?.coerceIn(0, 255) ?: return null
+                    val g = parts[1].toFloatOrNull()?.toInt()?.coerceIn(0, 255) ?: return null
+                    val b = parts[2].toFloatOrNull()?.toInt()?.coerceIn(0, 255) ?: return null
+                    val a = parts.getOrNull(3)?.toFloatOrNull() ?: 1f
+                    if (a < 0.15f) return null
+                    return Color(r, g, b)
+                }
+            }
+            return null
+        }
 
         private fun isLocalHost(host: String?): Boolean {
             if (host.isNullOrBlank()) return false

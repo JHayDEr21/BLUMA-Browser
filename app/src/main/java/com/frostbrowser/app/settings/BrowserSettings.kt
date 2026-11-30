@@ -2,17 +2,19 @@ package com.frostbrowser.app.settings
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.net.Uri
+import android.provider.OpenableColumns
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.File
 import java.util.UUID
 
 enum class AppThemeMode(val label: String) {
@@ -21,20 +23,19 @@ enum class AppThemeMode(val label: String) {
     DARK("Oscuro")
 }
 
-enum class FrostIntensity(
-    val label: String,
-    val blurRadius: Dp,
-    val surfaceAlpha: Float,
-    val menuAlpha: Float
-) {
-    SUBTLE("Sutil", 12.dp, 0.62f, 0.70f),
-    BALANCED("Equilibrado", 20.dp, 0.74f, 0.78f),
-    INTENSE("Intenso", 28.dp, 0.86f, 0.88f)
+enum class NavBarStyle(val label: String) {
+    PILL("Píldora flotante"),
+    CLASSIC("Clásica (ancha)")
+}
+
+enum class NavBarPosition(val label: String) {
+    BOTTOM("Inferior"),
+    TOP("Superior")
 }
 
 enum class ToolbarBehavior(val label: String) {
     FIXED("Fija"),
-    HIDE_ON_SCROLL("Ocultar al hacer scroll")
+    HIDE_ON_SCROLL("Contraer / ocultar al scroll")
 }
 
 enum class SearchEngine(val label: String, val searchUrlTemplate: String) {
@@ -52,12 +53,30 @@ enum class StartPageMode(val label: String) {
 
 enum class HomeBackgroundStyle(val label: String) {
     DYNAMIC_GRADIENT("Degradado Material You"),
-    MINIMAL("Minimalista")
+    MINIMAL("Minimalista"),
+    CUSTOM_IMAGE("Imagen de galería")
+}
+
+enum class ShortcutsDisplayMode(val label: String) {
+    GRID("Cuadrícula clásica"),
+    CAROUSEL("Carrusel YouTube Music")
 }
 
 enum class TabSwitcherLayout(val label: String) {
     GRID("Cuadrícula"),
     LIST("Lista compacta")
+}
+
+enum class PlaygroundItemType {
+    CLOCK,
+    TEXT,
+    STICKER
+}
+
+enum class ClockVisualStyle(val label: String) {
+    MINIMAL("Minimalista"),
+    LARGE("Grande"),
+    CUSTOM_FONT("Fuente importada")
 }
 
 @Immutable
@@ -67,132 +86,119 @@ data class QuickShortcut(
     val url: String
 )
 
+@Immutable
+data class PlaygroundItem(
+    val id: String = UUID.randomUUID().toString(),
+    val type: PlaygroundItemType,
+    val xFraction: Float = 0.5f,
+    val yFraction: Float = 0.25f,
+    val scale: Float = 1f,
+    val text: String = "",
+    val colorArgb: Long = 0L,
+    val imagePath: String? = null
+)
+
 /**
- * Almacenamiento reactivo y ligero de preferencias mediante SharedPreferences nativo.
+ * Almacenamiento reactivo y ligero de preferencias, fuentes .ttf, fondos y elementos del Patio de Juegos.
  */
 @Stable
 class BrowserSettingsStore(context: Context) {
 
+    private val appContext = context.applicationContext
     private val prefs: SharedPreferences =
-        context.applicationContext.getSharedPreferences("frost_settings", Context.MODE_PRIVATE)
+        appContext.getSharedPreferences("frost_settings", Context.MODE_PRIVATE)
 
-    // Apariencia y Cristal
-    var themeMode by mutableStateOf(
-        readEnum(KEY_THEME_MODE, AppThemeMode.SYSTEM)
-    )
+    // Apariencia, Cristal y Tipografia
+    var themeMode by mutableStateOf(readEnum(KEY_THEME_MODE, AppThemeMode.SYSTEM))
+        private set
+    var dynamicColors by mutableStateOf(prefs.getBoolean(KEY_DYNAMIC_COLORS, true))
+        private set
+    var blurRadiusDp by mutableFloatStateOf(prefs.getFloat(KEY_BLUR_RADIUS, 20f).coerceIn(0f, 40f))
+        private set
+    var glassOpacity by mutableFloatStateOf(prefs.getFloat(KEY_GLASS_OPACITY, 0.76f).coerceIn(0.10f, 0.95f))
+        private set
+    var topFadeIntensity by mutableFloatStateOf(prefs.getFloat(KEY_TOP_FADE, 0.65f).coerceIn(0.10f, 1.0f))
+        private set
+    var customFontPath by mutableStateOf(prefs.getString(KEY_CUSTOM_FONT_PATH, null))
+        private set
+    var customFontName by mutableStateOf(prefs.getString(KEY_CUSTOM_FONT_NAME, null))
         private set
 
-    var dynamicColors by mutableStateOf(
-        prefs.getBoolean(KEY_DYNAMIC_COLORS, true)
-    )
+    // Barra de Navegacion y Gestos
+    var navBarStyle by mutableStateOf(readEnum(KEY_NAV_STYLE, NavBarStyle.PILL))
+        private set
+    var navBarPosition by mutableStateOf(readEnum(KEY_NAV_POSITION, NavBarPosition.BOTTOM))
+        private set
+    var toolbarBehavior by mutableStateOf(readEnum(KEY_TOOLBAR_BEHAVIOR, ToolbarBehavior.HIDE_ON_SCROLL))
+        private set
+    var chameleonTopBarEnabled by mutableStateOf(prefs.getBoolean(KEY_CHAMELEON_TOP, true))
+        private set
+    var pullToRefreshEnabled by mutableStateOf(prefs.getBoolean(KEY_PULL_TO_REFRESH, true))
+        private set
+    var swipeBarToSwitchTabs by mutableStateOf(prefs.getBoolean(KEY_SWIPE_BAR_TABS, true))
         private set
 
-    var frostIntensity by mutableStateOf(
-        readEnum(KEY_FROST_INTENSITY, FrostIntensity.BALANCED)
-    )
+    // Pagina de Inicio y Patio de Juegos
+    var startPageMode by mutableStateOf(readEnum(KEY_START_PAGE_MODE, StartPageMode.FROST_HOME))
         private set
-
-    var toolbarBehavior by mutableStateOf(
-        readEnum(KEY_TOOLBAR_BEHAVIOR, ToolbarBehavior.HIDE_ON_SCROLL)
-    )
-        private set
-
-    // Inicio y Busqueda
-    var searchEngine by mutableStateOf(
-        readEnum(KEY_SEARCH_ENGINE, SearchEngine.DUCKDUCKGO)
-    )
-        private set
-
-    var startPageMode by mutableStateOf(
-        readEnum(KEY_START_PAGE_MODE, StartPageMode.FROST_HOME)
-    )
-        private set
-
     var customHomeUrl by mutableStateOf(
         prefs.getString(KEY_CUSTOM_HOME_URL, "https://duckduckgo.com") ?: "https://duckduckgo.com"
     )
         private set
-
-    var homeShowGreeting by mutableStateOf(
-        prefs.getBoolean(KEY_HOME_SHOW_GREETING, true)
-    )
+    var homeShowGreeting by mutableStateOf(prefs.getBoolean(KEY_HOME_SHOW_GREETING, true))
         private set
-
-    var homeShowSearchBar by mutableStateOf(
-        prefs.getBoolean(KEY_HOME_SHOW_SEARCH, true)
-    )
+    var homeShowSearchBar by mutableStateOf(prefs.getBoolean(KEY_HOME_SHOW_SEARCH, true))
         private set
-
-    var homeShowShortcuts by mutableStateOf(
-        prefs.getBoolean(KEY_HOME_SHOW_SHORTCUTS, true)
-    )
+    var homeShowShortcuts by mutableStateOf(prefs.getBoolean(KEY_HOME_SHOW_SHORTCUTS, true))
         private set
-
-    var homeBackgroundStyle by mutableStateOf(
-        readEnum(KEY_HOME_BG_STYLE, HomeBackgroundStyle.DYNAMIC_GRADIENT)
-    )
+    var homeBackgroundStyle by mutableStateOf(readEnum(KEY_HOME_BG_STYLE, HomeBackgroundStyle.DYNAMIC_GRADIENT))
+        private set
+    var homeWallpaperPath by mutableStateOf(prefs.getString(KEY_HOME_WALLPAPER_PATH, null))
+        private set
+    var homeWallpaperDim by mutableFloatStateOf(prefs.getFloat(KEY_HOME_WALLPAPER_DIM, 0.35f).coerceIn(0f, 0.85f))
+        private set
+    var homeWallpaperBlurDp by mutableFloatStateOf(prefs.getFloat(KEY_HOME_WALLPAPER_BLUR, 0f).coerceIn(0f, 32f))
+        private set
+    var shortcutsDisplayMode by mutableStateOf(readEnum(KEY_SHORTCUTS_MODE, ShortcutsDisplayMode.GRID))
         private set
 
     val shortcuts = mutableStateListOf<QuickShortcut>().apply {
         addAll(loadShortcuts())
     }
+    val playgroundItems = mutableStateListOf<PlaygroundItem>().apply {
+        addAll(loadPlaygroundItems())
+    }
+
+    // Busqueda
+    var searchEngine by mutableStateOf(readEnum(KEY_SEARCH_ENGINE, SearchEngine.DUCKDUCKGO))
+        private set
 
     // Privacidad y Escudos
-    var adBlockerEnabled by mutableStateOf(
-        prefs.getBoolean(KEY_AD_BLOCKER, true)
-    )
+    var adBlockerEnabled by mutableStateOf(prefs.getBoolean(KEY_AD_BLOCKER, true))
         private set
-
-    var totalBlockedCount by mutableIntStateOf(
-        prefs.getInt(KEY_TOTAL_BLOCKED, 0)
-    )
+    var totalBlockedCount by mutableIntStateOf(prefs.getInt(KEY_TOTAL_BLOCKED, 0))
         private set
-
-    var httpsOnlyMode by mutableStateOf(
-        prefs.getBoolean(KEY_HTTPS_ONLY, true)
-    )
+    var httpsOnlyMode by mutableStateOf(prefs.getBoolean(KEY_HTTPS_ONLY, true))
         private set
-
-    var blockThirdPartyCookies by mutableStateOf(
-        prefs.getBoolean(KEY_BLOCK_THIRD_PARTY_COOKIES, true)
-    )
+    var blockThirdPartyCookies by mutableStateOf(prefs.getBoolean(KEY_BLOCK_THIRD_PARTY_COOKIES, true))
         private set
-
-    var sendDoNotTrack by mutableStateOf(
-        prefs.getBoolean(KEY_SEND_DNT, true)
-    )
+    var sendDoNotTrack by mutableStateOf(prefs.getBoolean(KEY_SEND_DNT, true))
         private set
-
-    var clearDataOnExit by mutableStateOf(
-        prefs.getBoolean(KEY_CLEAR_ON_EXIT, false)
-    )
+    var clearDataOnExit by mutableStateOf(prefs.getBoolean(KEY_CLEAR_ON_EXIT, false))
         private set
 
     // Web y Accesibilidad
-    var webDarkeningEnabled by mutableStateOf(
-        prefs.getBoolean(KEY_WEB_DARKENING, true)
-    )
+    var webDarkeningEnabled by mutableStateOf(prefs.getBoolean(KEY_WEB_DARKENING, true))
         private set
-
-    var webTextZoom by mutableIntStateOf(
-        prefs.getInt(KEY_WEB_TEXT_ZOOM, 100).coerceIn(75, 150)
-    )
+    var webTextZoom by mutableIntStateOf(prefs.getInt(KEY_WEB_TEXT_ZOOM, 100).coerceIn(75, 150))
         private set
-
-    var javaScriptEnabled by mutableStateOf(
-        prefs.getBoolean(KEY_JS_ENABLED, true)
-    )
+    var javaScriptEnabled by mutableStateOf(prefs.getBoolean(KEY_JS_ENABLED, true))
         private set
-
-    var blockPopups by mutableStateOf(
-        prefs.getBoolean(KEY_BLOCK_POPUPS, true)
-    )
+    var blockPopups by mutableStateOf(prefs.getBoolean(KEY_BLOCK_POPUPS, true))
         private set
 
     // Gestor de pestanas
-    var tabSwitcherLayout by mutableStateOf(
-        readEnum(KEY_TAB_LAYOUT, TabSwitcherLayout.GRID)
-    )
+    var tabSwitcherLayout by mutableStateOf(readEnum(KEY_TAB_LAYOUT, TabSwitcherLayout.GRID))
         private set
 
     fun updateThemeMode(value: AppThemeMode) {
@@ -205,14 +211,82 @@ class BrowserSettingsStore(context: Context) {
         prefs.edit().putBoolean(KEY_DYNAMIC_COLORS, value).apply()
     }
 
-    fun updateFrostIntensity(value: FrostIntensity) {
-        frostIntensity = value
-        prefs.edit().putString(KEY_FROST_INTENSITY, value.name).apply()
+    fun updateBlurRadiusDp(value: Float) {
+        val clamped = value.coerceIn(0f, 40f)
+        blurRadiusDp = clamped
+        prefs.edit().putFloat(KEY_BLUR_RADIUS, clamped).apply()
+    }
+
+    fun updateGlassOpacity(value: Float) {
+        val clamped = value.coerceIn(0.10f, 0.95f)
+        glassOpacity = clamped
+        prefs.edit().putFloat(KEY_GLASS_OPACITY, clamped).apply()
+    }
+
+    fun updateTopFadeIntensity(value: Float) {
+        val clamped = value.coerceIn(0.10f, 1.0f)
+        topFadeIntensity = clamped
+        prefs.edit().putFloat(KEY_TOP_FADE, clamped).apply()
+    }
+
+    fun importFontFromUri(uri: Uri): Boolean {
+        return runCatching {
+            val fontsDir = File(appContext.filesDir, "fonts").apply { mkdirs() }
+            val destFile = File(fontsDir, "custom_font.ttf")
+            appContext.contentResolver.openInputStream(uri)?.use { input ->
+                destFile.outputStream().use { output -> input.copyTo(output) }
+            } ?: return false
+            val displayName = resolveDisplayName(uri) ?: "Fuente personalizada"
+            customFontPath = destFile.absolutePath
+            customFontName = displayName
+            prefs.edit()
+                .putString(KEY_CUSTOM_FONT_PATH, destFile.absolutePath)
+                .putString(KEY_CUSTOM_FONT_NAME, displayName)
+                .apply()
+            true
+        }.getOrDefault(false)
+    }
+
+    fun resetCustomFont() {
+        runCatching {
+            customFontPath?.let { File(it).delete() }
+        }
+        customFontPath = null
+        customFontName = null
+        prefs.edit()
+            .remove(KEY_CUSTOM_FONT_PATH)
+            .remove(KEY_CUSTOM_FONT_NAME)
+            .apply()
+    }
+
+    fun updateNavBarStyle(value: NavBarStyle) {
+        navBarStyle = value
+        prefs.edit().putString(KEY_NAV_STYLE, value.name).apply()
+    }
+
+    fun updateNavBarPosition(value: NavBarPosition) {
+        navBarPosition = value
+        prefs.edit().putString(KEY_NAV_POSITION, value.name).apply()
     }
 
     fun updateToolbarBehavior(value: ToolbarBehavior) {
         toolbarBehavior = value
         prefs.edit().putString(KEY_TOOLBAR_BEHAVIOR, value.name).apply()
+    }
+
+    fun updateChameleonTopBarEnabled(value: Boolean) {
+        chameleonTopBarEnabled = value
+        prefs.edit().putBoolean(KEY_CHAMELEON_TOP, value).apply()
+    }
+
+    fun updatePullToRefreshEnabled(value: Boolean) {
+        pullToRefreshEnabled = value
+        prefs.edit().putBoolean(KEY_PULL_TO_REFRESH, value).apply()
+    }
+
+    fun updateSwipeBarToSwitchTabs(value: Boolean) {
+        swipeBarToSwitchTabs = value
+        prefs.edit().putBoolean(KEY_SWIPE_BAR_TABS, value).apply()
     }
 
     fun updateSearchEngine(value: SearchEngine) {
@@ -251,6 +325,53 @@ class BrowserSettingsStore(context: Context) {
         prefs.edit().putString(KEY_HOME_BG_STYLE, value.name).apply()
     }
 
+    fun importHomeWallpaper(uri: Uri): Boolean {
+        return runCatching {
+            val dir = File(appContext.filesDir, "wallpapers").apply { mkdirs() }
+            val dest = File(dir, "home_wallpaper_${System.currentTimeMillis()}.jpg")
+            dir.listFiles()?.forEach { it.delete() }
+            appContext.contentResolver.openInputStream(uri)?.use { input ->
+                dest.outputStream().use { output -> input.copyTo(output) }
+            } ?: return false
+            homeWallpaperPath = dest.absolutePath
+            homeBackgroundStyle = HomeBackgroundStyle.CUSTOM_IMAGE
+            prefs.edit()
+                .putString(KEY_HOME_WALLPAPER_PATH, dest.absolutePath)
+                .putString(KEY_HOME_BG_STYLE, HomeBackgroundStyle.CUSTOM_IMAGE.name)
+                .apply()
+            true
+        }.getOrDefault(false)
+    }
+
+    fun clearHomeWallpaper() {
+        runCatching { homeWallpaperPath?.let { File(it).delete() } }
+        homeWallpaperPath = null
+        if (homeBackgroundStyle == HomeBackgroundStyle.CUSTOM_IMAGE) {
+            homeBackgroundStyle = HomeBackgroundStyle.DYNAMIC_GRADIENT
+        }
+        prefs.edit()
+            .remove(KEY_HOME_WALLPAPER_PATH)
+            .putString(KEY_HOME_BG_STYLE, homeBackgroundStyle.name)
+            .apply()
+    }
+
+    fun updateHomeWallpaperDim(value: Float) {
+        val clamped = value.coerceIn(0f, 0.85f)
+        homeWallpaperDim = clamped
+        prefs.edit().putFloat(KEY_HOME_WALLPAPER_DIM, clamped).apply()
+    }
+
+    fun updateHomeWallpaperBlurDp(value: Float) {
+        val clamped = value.coerceIn(0f, 32f)
+        homeWallpaperBlurDp = clamped
+        prefs.edit().putFloat(KEY_HOME_WALLPAPER_BLUR, clamped).apply()
+    }
+
+    fun updateShortcutsDisplayMode(value: ShortcutsDisplayMode) {
+        shortcutsDisplayMode = value
+        prefs.edit().putString(KEY_SHORTCUTS_MODE, value.name).apply()
+    }
+
     fun addShortcut(title: String, rawUrl: String) {
         val cleanTitle = title.trim()
         val cleanUrl = rawUrl.trim()
@@ -271,6 +392,72 @@ class BrowserSettingsStore(context: Context) {
         if (shortcuts.removeAll { it.id == id }) {
             saveShortcuts()
         }
+    }
+
+    fun addPlaygroundClock(style: ClockVisualStyle = ClockVisualStyle.MINIMAL) {
+        playgroundItems.add(
+            PlaygroundItem(
+                type = PlaygroundItemType.CLOCK,
+                xFraction = 0.5f,
+                yFraction = 0.18f,
+                scale = 1f,
+                text = style.name
+            )
+        )
+        savePlaygroundItems()
+    }
+
+    fun addPlaygroundText(text: String, colorArgb: Long = 0L) {
+        if (text.isBlank()) return
+        playgroundItems.add(
+            PlaygroundItem(
+                type = PlaygroundItemType.TEXT,
+                xFraction = 0.5f,
+                yFraction = 0.34f,
+                scale = 1f,
+                text = text.trim(),
+                colorArgb = colorArgb
+            )
+        )
+        savePlaygroundItems()
+    }
+
+    fun addPlaygroundSticker(uri: Uri): Boolean {
+        return runCatching {
+            val dir = File(appContext.filesDir, "stickers").apply { mkdirs() }
+            val id = UUID.randomUUID().toString()
+            val dest = File(dir, "$id.png")
+            appContext.contentResolver.openInputStream(uri)?.use { input ->
+                dest.outputStream().use { output -> input.copyTo(output) }
+            } ?: return false
+            playgroundItems.add(
+                PlaygroundItem(
+                    id = id,
+                    type = PlaygroundItemType.STICKER,
+                    xFraction = 0.5f,
+                    yFraction = 0.45f,
+                    scale = 1f,
+                    imagePath = dest.absolutePath
+                )
+            )
+            savePlaygroundItems()
+            true
+        }.getOrDefault(false)
+    }
+
+    fun updatePlaygroundItem(updated: PlaygroundItem) {
+        val index = playgroundItems.indexOfFirst { it.id == updated.id }
+        if (index >= 0) {
+            playgroundItems[index] = updated
+            savePlaygroundItems()
+        }
+    }
+
+    fun removePlaygroundItem(id: String) {
+        val item = playgroundItems.firstOrNull { it.id == id } ?: return
+        item.imagePath?.let { runCatching { File(it).delete() } }
+        playgroundItems.removeAll { it.id == id }
+        savePlaygroundItems()
     }
 
     fun updateAdBlockerEnabled(value: Boolean) {
@@ -329,6 +516,15 @@ class BrowserSettingsStore(context: Context) {
         prefs.edit().putString(KEY_TAB_LAYOUT, value.name).apply()
     }
 
+    private fun resolveDisplayName(uri: Uri): String? {
+        return runCatching {
+            appContext.contentResolver.query(uri, null, null, null, null)?.use { cursor ->
+                val idx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                if (idx >= 0 && cursor.moveToFirst()) cursor.getString(idx) else null
+            }
+        }.getOrNull() ?: uri.lastPathSegment
+    }
+
     private inline fun <reified T : Enum<T>> readEnum(key: String, default: T): T {
         val raw = prefs.getString(key, null) ?: return default
         return runCatching { enumValueOf<T>(raw) }.getOrDefault(default)
@@ -371,6 +567,56 @@ class BrowserSettingsStore(context: Context) {
         prefs.edit().putString(KEY_SHORTCUTS, array.toString()).apply()
     }
 
+    private fun loadPlaygroundItems(): List<PlaygroundItem> {
+        val raw = prefs.getString(KEY_PLAYGROUND_ITEMS, null) ?: return emptyList()
+        return runCatching {
+            val array = JSONArray(raw)
+            buildList {
+                for (i in 0 until array.length()) {
+                    val obj = array.optJSONObject(i) ?: continue
+                    val typeName = obj.optString("type")
+                    val type = runCatching { PlaygroundItemType.valueOf(typeName) }.getOrNull()
+                        ?: continue
+                    val imagePath = obj.optString("imagePath").takeIf { it.isNotBlank() }
+                    if (type == PlaygroundItemType.STICKER && (imagePath == null || !File(imagePath).exists())) {
+                        continue
+                    }
+                    add(
+                        PlaygroundItem(
+                            id = obj.optString("id").ifBlank { UUID.randomUUID().toString() },
+                            type = type,
+                            xFraction = obj.optDouble("xFraction", 0.5).toFloat().coerceIn(0.05f, 0.95f),
+                            yFraction = obj.optDouble("yFraction", 0.25).toFloat().coerceIn(0.05f, 0.90f),
+                            scale = obj.optDouble("scale", 1.0).toFloat().coerceIn(0.5f, 2.5f),
+                            text = obj.optString("text"),
+                            colorArgb = obj.optLong("colorArgb", 0L),
+                            imagePath = imagePath
+                        )
+                    )
+                }
+            }
+        }.getOrDefault(emptyList())
+    }
+
+    private fun savePlaygroundItems() {
+        val array = JSONArray()
+        playgroundItems.forEach { item ->
+            array.put(
+                JSONObject().apply {
+                    put("id", item.id)
+                    put("type", item.type.name)
+                    put("xFraction", item.xFraction.toDouble())
+                    put("yFraction", item.yFraction.toDouble())
+                    put("scale", item.scale.toDouble())
+                    put("text", item.text)
+                    put("colorArgb", item.colorArgb)
+                    put("imagePath", item.imagePath ?: "")
+                }
+            )
+        }
+        prefs.edit().putString(KEY_PLAYGROUND_ITEMS, array.toString()).apply()
+    }
+
     private fun defaultShortcuts(): List<QuickShortcut> = listOf(
         QuickShortcut(title = "YouTube", url = "https://m.youtube.com"),
         QuickShortcut(title = "Wikipedia", url = "https://es.wikipedia.org"),
@@ -383,8 +629,17 @@ class BrowserSettingsStore(context: Context) {
     companion object {
         private const val KEY_THEME_MODE = "theme_mode"
         private const val KEY_DYNAMIC_COLORS = "dynamic_colors"
-        private const val KEY_FROST_INTENSITY = "frost_intensity"
+        private const val KEY_BLUR_RADIUS = "blur_radius_dp"
+        private const val KEY_GLASS_OPACITY = "glass_opacity"
+        private const val KEY_TOP_FADE = "top_fade_intensity"
+        private const val KEY_CUSTOM_FONT_PATH = "custom_font_path"
+        private const val KEY_CUSTOM_FONT_NAME = "custom_font_name"
+        private const val KEY_NAV_STYLE = "nav_bar_style"
+        private const val KEY_NAV_POSITION = "nav_bar_position"
         private const val KEY_TOOLBAR_BEHAVIOR = "toolbar_behavior"
+        private const val KEY_CHAMELEON_TOP = "chameleon_top_bar"
+        private const val KEY_PULL_TO_REFRESH = "pull_to_refresh"
+        private const val KEY_SWIPE_BAR_TABS = "swipe_bar_tabs"
         private const val KEY_SEARCH_ENGINE = "search_engine"
         private const val KEY_START_PAGE_MODE = "start_page_mode"
         private const val KEY_CUSTOM_HOME_URL = "custom_home_url"
@@ -392,7 +647,12 @@ class BrowserSettingsStore(context: Context) {
         private const val KEY_HOME_SHOW_SEARCH = "home_show_search"
         private const val KEY_HOME_SHOW_SHORTCUTS = "home_show_shortcuts"
         private const val KEY_HOME_BG_STYLE = "home_bg_style"
+        private const val KEY_HOME_WALLPAPER_PATH = "home_wallpaper_path"
+        private const val KEY_HOME_WALLPAPER_DIM = "home_wallpaper_dim"
+        private const val KEY_HOME_WALLPAPER_BLUR = "home_wallpaper_blur"
+        private const val KEY_SHORTCUTS_MODE = "shortcuts_display_mode"
         private const val KEY_SHORTCUTS = "home_shortcuts"
+        private const val KEY_PLAYGROUND_ITEMS = "playground_items"
         private const val KEY_AD_BLOCKER = "ad_blocker"
         private const val KEY_TOTAL_BLOCKED = "total_blocked"
         private const val KEY_HTTPS_ONLY = "https_only"

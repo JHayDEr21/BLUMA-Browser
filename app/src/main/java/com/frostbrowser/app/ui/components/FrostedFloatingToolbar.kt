@@ -4,6 +4,7 @@ import android.net.Uri
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
@@ -13,17 +14,21 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -49,39 +54,57 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathMeasure
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.frostbrowser.app.browser.TabManager
-import com.frostbrowser.app.settings.FrostIntensity
+import com.frostbrowser.app.settings.NavBarPosition
+import com.frostbrowser.app.settings.NavBarStyle
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.HazeStyle
 import dev.chrisbanes.haze.HazeTint
 import dev.chrisbanes.haze.hazeEffect
 
 /**
- * Barra flotante inferior Frosted Glass tipo píldora con alto contraste,
- * animación al hacer scroll y soporte compacto de búsqueda en página.
+ * Barra de navegación dual (Clásica vs Píldora, Superior vs Inferior) con soporte de
+ * Mini-Isla bajo el notch, borde de progreso luminoso y gestos táctiles directos.
  */
 @Composable
 fun FrostedFloatingToolbar(
+    navBarStyle: NavBarStyle,
+    navBarPosition: NavBarPosition,
     visible: Boolean,
+    isCompactOnScroll: Boolean,
     hazeState: HazeState,
-    frostIntensity: FrostIntensity,
+    blurRadius: Dp,
+    glassOpacity: Float,
+    swipeToSwitchTabsEnabled: Boolean,
     url: String,
     isPrivate: Boolean,
     isLoading: Boolean,
@@ -97,28 +120,31 @@ fun FrostedFloatingToolbar(
     findActiveMatch: Int,
     findTotalMatches: Int,
     onEditingUrlChange: (Boolean) -> Unit,
+    onExpandFromCompact: () -> Unit,
     onBack: () -> Unit,
     onForward: () -> Unit,
     onReloadOrStop: () -> Unit,
     onSubmitUrl: (String) -> Unit,
     onOpenTabSwitcher: () -> Unit,
     onOpenPopupMenu: () -> Unit,
+    onSwitchTabRelative: (Int) -> Unit,
     onFindQueryChange: (String) -> Unit,
     onFindNext: (Boolean) -> Unit,
     onCloseFindInPage: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val surfaceHigh = MaterialTheme.colorScheme.surfaceContainerHigh
-    val glassColor = surfaceHigh.copy(alpha = frostIntensity.surfaceAlpha)
-    val glassStyle = remember(glassColor, frostIntensity) {
+    val glassColor = surfaceHigh.copy(alpha = glassOpacity)
+    val glassStyle = remember(glassColor, blurRadius) {
         HazeStyle(
             backgroundColor = glassColor,
             tint = HazeTint(glassColor),
-            blurRadius = frostIntensity.blurRadius
+            blurRadius = blurRadius
         )
     }
 
     val onSurface = MaterialTheme.colorScheme.onSurface
+    val primaryColor = MaterialTheme.colorScheme.primary
     val iconButtonColors = IconButtonDefaults.iconButtonColors(
         contentColor = onSurface,
         disabledContentColor = onSurface.copy(alpha = 0.36f)
@@ -139,14 +165,10 @@ fun FrostedFloatingToolbar(
     val findFocusRequester = remember { FocusRequester() }
 
     LaunchedEffect(isEditingUrl) {
-        if (isEditingUrl) {
-            urlFocusRequester.requestFocus()
-        }
+        if (isEditingUrl) urlFocusRequester.requestFocus()
     }
     LaunchedEffect(findInPageVisible) {
-        if (findInPageVisible) {
-            findFocusRequester.requestFocus()
-        }
+        if (findInPageVisible) findFocusRequester.requestFocus()
     }
 
     val animatedProgress by animateFloatAsState(
@@ -155,109 +177,222 @@ fun FrostedFloatingToolbar(
         label = "pageProgress"
     )
 
+    val isTop = navBarPosition == NavBarPosition.TOP
+    val isMiniPillMode = isTop && navBarStyle == NavBarStyle.PILL &&
+        isCompactOnScroll && !isEditingUrl && !findInPageVisible
+    val isClassicTopCompact = isTop && navBarStyle == NavBarStyle.CLASSIC &&
+        isCompactOnScroll && !isEditingUrl && !findInPageVisible
+
+    val isHome = url == TabManager.FROST_HOME_URL
+    val displayLabel = remember(url, isPrivate) {
+        when {
+            isHome && isPrivate -> "Pestaña privada"
+            isHome -> "Inicio Frost"
+            else -> runCatching {
+                val parsed = Uri.parse(url)
+                parsed.host?.removePrefix("www.") ?: url
+            }.getOrDefault(url)
+        }
+    }
+    val isSecure = url.startsWith("https://", ignoreCase = true)
+
+    val swipeGestureModifier = Modifier.pointerInput(swipeToSwitchTabsEnabled, navBarStyle, navBarPosition) {
+        if (!swipeToSwitchTabsEnabled) return@pointerInput
+        var dragSum = 0f
+        var switched = false
+        detectHorizontalDragGestures(
+            onDragStart = {
+                dragSum = 0f
+                switched = false
+            },
+            onHorizontalDrag = { _, dragAmount ->
+                dragSum += dragAmount
+                if (!switched && dragSum > 72f) {
+                    switched = true
+                    onSwitchTabRelative(-1)
+                } else if (!switched && dragSum < -72f) {
+                    switched = true
+                    onSwitchTabRelative(1)
+                }
+            }
+        )
+    }.then(
+        if (!isTop && navBarStyle == NavBarStyle.PILL) {
+            Modifier.pointerInput(Unit) {
+                var verticalDrag = 0f
+                var opened = false
+                detectVerticalDragGestures(
+                    onDragStart = {
+                        verticalDrag = 0f
+                        opened = false
+                    },
+                    onVerticalDrag = { _, dragAmount ->
+                        verticalDrag += dragAmount
+                        if (!opened && verticalDrag < -60f) {
+                            opened = true
+                            onOpenTabSwitcher()
+                        }
+                    }
+                )
+            }
+        } else {
+            Modifier
+        }
+    )
+
+    val shouldShowContainer = when {
+        isEditingUrl || findInPageVisible -> true
+        isTop -> true
+        else -> visible
+    }
+
     AnimatedVisibility(
-        visible = visible || isEditingUrl || findInPageVisible,
+        visible = shouldShowContainer,
         enter = slideInVertically(
-            initialOffsetY = { it },
+            initialOffsetY = { if (isTop) -it else it },
             animationSpec = spring(
                 dampingRatio = Spring.DampingRatioLowBouncy,
                 stiffness = Spring.StiffnessMedium
             )
         ) + fadeIn(spring(stiffness = Spring.StiffnessMedium)),
         exit = slideOutVertically(
-            targetOffsetY = { it },
+            targetOffsetY = { if (isTop) -it else it },
             animationSpec = spring(stiffness = Spring.StiffnessMediumLow)
         ) + fadeOut(spring(stiffness = Spring.StiffnessMediumLow)),
         modifier = modifier
     ) {
         CompositionLocalProvider(LocalContentColor provides onSurface) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .navigationBarsPadding()
-                    .imePadding()
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                // Barra compacta de "Buscar en la página"
-                AnimatedVisibility(visible = findInPageVisible) {
+            // Caso especial: Mini-Isla bajo el notch cuando está arriba y en estilo Píldora encogida
+            if (isMiniPillMode) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .statusBarsPadding()
+                        .displayCutoutPadding()
+                        .padding(top = 4.dp, bottom = 4.dp),
+                    contentAlignment = Alignment.TopCenter
+                ) {
+                    val miniWidth by animateDpAsState(
+                        targetValue = 152.dp,
+                        animationSpec = spring(
+                            dampingRatio = Spring.DampingRatioLowBouncy,
+                            stiffness = Spring.StiffnessMedium
+                        ),
+                        label = "miniPillWidth"
+                    )
                     Row(
                         modifier = Modifier
-                            .fillMaxWidth()
+                            .width(miniWidth)
+                            .height(32.dp)
                             .clip(CircleShape)
                             .hazeEffect(state = hazeState, style = glassStyle)
                             .border(
                                 width = 0.5.dp,
-                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
+                                color = if (isPrivate) {
+                                    MaterialTheme.colorScheme.tertiary.copy(alpha = 0.70f)
+                                } else {
+                                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.62f)
+                                },
                                 shape = CircleShape
                             )
-                            .padding(horizontal = 12.dp, vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            imageVector = FrostedIcons.FindInPage,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        BasicTextField(
-                            value = findQuery,
-                            onValueChange = onFindQueryChange,
-                            singleLine = true,
-                            textStyle = MaterialTheme.typography.bodyMedium.copy(color = onSurface),
-                            cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                            keyboardActions = KeyboardActions(onSearch = { onFindNext(true) }),
-                            modifier = Modifier
-                                .weight(1f)
-                                .focusRequester(findFocusRequester)
-                                .padding(vertical = 8.dp),
-                            decorationBox = { inner ->
-                                if (findQuery.isEmpty()) {
-                                    Text(
-                                        text = "Buscar en la página...",
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                            .drawWithContent {
+                                drawContent()
+                                if (isLoading) {
+                                    val path = Path().apply {
+                                        addRoundRect(
+                                            RoundRect(
+                                                rect = Rect(Offset.Zero, size),
+                                                cornerRadius = CornerRadius(size.height / 2f, size.height / 2f)
+                                            )
+                                        )
+                                    }
+                                    val measure = PathMeasure().apply { setPath(path, false) }
+                                    val segment = Path()
+                                    measure.getSegment(0f, measure.length * animatedProgress, segment, true)
+                                    drawPath(
+                                        path = segment,
+                                        color = primaryColor,
+                                        style = Stroke(width = 1.6.dp.toPx(), cap = StrokeCap.Round)
                                     )
                                 }
-                                inner()
                             }
+                            .then(swipeGestureModifier)
+                            .clickable(onClick = onExpandFromCompact)
+                            .padding(horizontal = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center
+                    ) {
+                        Icon(
+                            imageVector = when {
+                                isPrivate -> FrostedIcons.Incognito
+                                isHome -> FrostedIcons.Home
+                                isSecure -> Icons.Filled.Lock
+                                else -> Icons.Filled.Search
+                            },
+                            contentDescription = null,
+                            tint = if (isPrivate) MaterialTheme.colorScheme.tertiary else primaryColor,
+                            modifier = Modifier.size(13.dp)
                         )
-                        if (findQuery.isNotEmpty()) {
-                            Text(
-                                text = "$findActiveMatch/$findTotalMatches",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(horizontal = 4.dp)
-                            )
-                        }
-                        IconButton(
-                            onClick = { onFindNext(false) },
-                            colors = iconButtonColors,
-                            modifier = Modifier.size(34.dp)
-                        ) {
-                            Icon(FrostedIcons.ChevronUp, contentDescription = "Anterior", modifier = Modifier.size(18.dp))
-                        }
-                        IconButton(
-                            onClick = { onFindNext(true) },
-                            colors = iconButtonColors,
-                            modifier = Modifier.size(34.dp)
-                        ) {
-                            Icon(FrostedIcons.ChevronDown, contentDescription = "Siguiente", modifier = Modifier.size(18.dp))
-                        }
-                        IconButton(
-                            onClick = onCloseFindInPage,
-                            colors = iconButtonColors,
-                            modifier = Modifier.size(34.dp)
-                        ) {
-                            Icon(Icons.Filled.Close, contentDescription = "Cerrar búsqueda", modifier = Modifier.size(18.dp))
-                        }
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = displayLabel,
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
                 }
+                return@CompositionLocalProvider
+            }
 
-                // Píldora flotante principal
+            // Contenedor estándar para Píldora completa o Barra Clásica
+            val outerModifier = when {
+                navBarStyle == NavBarStyle.CLASSIC && isTop -> Modifier.fillMaxWidth()
+                navBarStyle == NavBarStyle.CLASSIC && !isTop -> Modifier
+                    .fillMaxWidth()
+                    .imePadding()
+                isTop -> Modifier
+                    .fillMaxWidth()
+                    .statusBarsPadding()
+                    .displayCutoutPadding()
+                    .padding(horizontal = 12.dp, vertical = 8.dp)
+                else -> Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .imePadding()
+                    .padding(horizontal = 12.dp, vertical = 10.dp)
+            }
+
+            val containerShape = when {
+                navBarStyle == NavBarStyle.CLASSIC && isTop ->
+                    RoundedCornerShape(bottomStart = 20.dp, bottomEnd = 20.dp)
+                navBarStyle == NavBarStyle.CLASSIC && !isTop ->
+                    RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
+                else -> RoundedCornerShape(28.dp)
+            }
+
+            Column(
+                modifier = outerModifier,
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                if (!isTop && findInPageVisible) {
+                    FindInPageBar(
+                        hazeState = hazeState,
+                        glassStyle = glassStyle,
+                        query = findQuery,
+                        activeMatch = findActiveMatch,
+                        totalMatches = findTotalMatches,
+                        focusRequester = findFocusRequester,
+                        iconButtonColors = iconButtonColors,
+                        onQueryChange = onFindQueryChange,
+                        onFindNext = onFindNext,
+                        onClose = onCloseFindInPage
+                    )
+                }
+
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -267,7 +402,7 @@ fun FrostedFloatingToolbar(
                                 stiffness = Spring.StiffnessMedium
                             )
                         )
-                        .clip(RoundedCornerShape(28.dp))
+                        .clip(containerShape)
                         .hazeEffect(state = hazeState, style = glassStyle)
                         .border(
                             width = 0.5.dp,
@@ -276,23 +411,30 @@ fun FrostedFloatingToolbar(
                             } else {
                                 MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.58f)
                             },
-                            shape = RoundedCornerShape(28.dp)
+                            shape = containerShape
                         )
+                        .then(swipeGestureModifier)
                 ) {
-                    Column(modifier = Modifier.fillMaxWidth()) {
-                        AnimatedVisibility(
-                            visible = isLoading,
-                            enter = fadeIn(),
-                            exit = fadeOut()
-                        ) {
-                            LinearProgressIndicator(
-                                progress = { animatedProgress },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(2.5.dp),
-                                color = MaterialTheme.colorScheme.primary,
-                                trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
-                            )
+                    val innerInsetModifier = when {
+                        navBarStyle == NavBarStyle.CLASSIC && isTop -> Modifier.statusBarsPadding()
+                        navBarStyle == NavBarStyle.CLASSIC && !isTop -> Modifier.navigationBarsPadding()
+                        else -> Modifier
+                    }
+
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .then(innerInsetModifier)
+                    ) {
+                        if (!isTop) {
+                            AnimatedVisibility(visible = isLoading, enter = fadeIn(), exit = fadeOut()) {
+                                LinearProgressIndicator(
+                                    progress = { animatedProgress },
+                                    modifier = Modifier.fillMaxWidth().height(2.5.dp),
+                                    color = primaryColor,
+                                    trackColor = primaryColor.copy(alpha = 0.14f)
+                                )
+                            }
                         }
 
                         if (isEditingUrl) {
@@ -305,7 +447,7 @@ fun FrostedFloatingToolbar(
                                 Icon(
                                     imageVector = Icons.Filled.Search,
                                     contentDescription = "Buscar",
-                                    tint = MaterialTheme.colorScheme.primary,
+                                    tint = primaryColor,
                                     modifier = Modifier.size(20.dp)
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
@@ -314,7 +456,7 @@ fun FrostedFloatingToolbar(
                                     onValueChange = { textFieldValue = it },
                                     singleLine = true,
                                     textStyle = MaterialTheme.typography.bodyMedium.copy(color = onSurface),
-                                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                                    cursorBrush = SolidColor(primaryColor),
                                     keyboardOptions = KeyboardOptions(
                                         keyboardType = KeyboardType.Uri,
                                         imeAction = ImeAction.Go
@@ -346,11 +488,7 @@ fun FrostedFloatingToolbar(
                                         colors = iconButtonColors,
                                         modifier = Modifier.size(36.dp)
                                     ) {
-                                        Icon(
-                                            imageVector = Icons.Filled.Close,
-                                            contentDescription = "Limpiar",
-                                            modifier = Modifier.size(18.dp)
-                                        )
+                                        Icon(Icons.Filled.Close, contentDescription = "Limpiar", modifier = Modifier.size(18.dp))
                                     }
                                 }
                                 IconButton(
@@ -364,12 +502,44 @@ fun FrostedFloatingToolbar(
                                     Text(
                                         text = "Ir",
                                         style = MaterialTheme.typography.labelLarge,
-                                        color = MaterialTheme.colorScheme.primary,
+                                        color = primaryColor,
                                         fontWeight = FontWeight.Bold
                                     )
                                 }
                             }
+                        } else if (isClassicTopCompact) {
+                            // Modo Clásico Superior contraído al hacer scroll: solo URL limpia y compacta
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable(onClick = onExpandFromCompact)
+                                    .padding(horizontal = 16.dp, vertical = 9.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.Center
+                            ) {
+                                Icon(
+                                    imageVector = when {
+                                        isPrivate -> FrostedIcons.Incognito
+                                        isHome -> FrostedIcons.Home
+                                        isSecure -> Icons.Filled.Lock
+                                        else -> Icons.Filled.Search
+                                    },
+                                    contentDescription = null,
+                                    tint = if (isPrivate) MaterialTheme.colorScheme.tertiary else primaryColor,
+                                    modifier = Modifier.size(14.dp)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = displayLabel,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = onSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
                         } else {
+                            // Barra completa (Clásica o Píldora)
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -403,19 +573,6 @@ fun FrostedFloatingToolbar(
                                     )
                                 }
 
-                                val isHome = url == TabManager.FROST_HOME_URL
-                                val displayLabel = remember(url, isPrivate) {
-                                    when {
-                                        isHome && isPrivate -> "Pestaña privada"
-                                        isHome -> "Inicio Frost"
-                                        else -> runCatching {
-                                            val parsed = Uri.parse(url)
-                                            parsed.host?.removePrefix("www.") ?: url
-                                        }.getOrDefault(url)
-                                    }
-                                }
-                                val isSecure = url.startsWith("https://", ignoreCase = true)
-
                                 Row(
                                     modifier = Modifier
                                         .weight(1f)
@@ -442,7 +599,7 @@ fun FrostedFloatingToolbar(
                                         contentDescription = null,
                                         tint = when {
                                             isPrivate -> MaterialTheme.colorScheme.tertiary
-                                            isSecure || isHome -> MaterialTheme.colorScheme.primary
+                                            isSecure || isHome -> primaryColor
                                             else -> MaterialTheme.colorScheme.onSurfaceVariant
                                         },
                                         modifier = Modifier.size(15.dp)
@@ -462,7 +619,7 @@ fun FrostedFloatingToolbar(
                                             text = "$blockedAdsCount",
                                             fontSize = 11.sp,
                                             fontWeight = FontWeight.SemiBold,
-                                            color = MaterialTheme.colorScheme.primary
+                                            color = primaryColor
                                         )
                                     }
                                 }
@@ -480,7 +637,6 @@ fun FrostedFloatingToolbar(
                                     )
                                 }
 
-                                // Botón selector de pestañas con alto contraste garantizado
                                 Box(
                                     modifier = Modifier
                                         .size(34.dp)
@@ -514,9 +670,112 @@ fun FrostedFloatingToolbar(
                                 }
                             }
                         }
+
+                        if (isTop) {
+                            AnimatedVisibility(visible = isLoading, enter = fadeIn(), exit = fadeOut()) {
+                                LinearProgressIndicator(
+                                    progress = { animatedProgress },
+                                    modifier = Modifier.fillMaxWidth().height(2.5.dp),
+                                    color = primaryColor,
+                                    trackColor = primaryColor.copy(alpha = 0.14f)
+                                )
+                            }
+                        }
                     }
                 }
+
+                if (isTop && findInPageVisible) {
+                    FindInPageBar(
+                        hazeState = hazeState,
+                        glassStyle = glassStyle,
+                        query = findQuery,
+                        activeMatch = findActiveMatch,
+                        totalMatches = findTotalMatches,
+                        focusRequester = findFocusRequester,
+                        iconButtonColors = iconButtonColors,
+                        onQueryChange = onFindQueryChange,
+                        onFindNext = onFindNext,
+                        onClose = onCloseFindInPage
+                    )
+                }
             }
+        }
+    }
+}
+
+@Composable
+private fun FindInPageBar(
+    hazeState: HazeState,
+    glassStyle: HazeStyle,
+    query: String,
+    activeMatch: Int,
+    totalMatches: Int,
+    focusRequester: FocusRequester,
+    iconButtonColors: androidx.compose.material3.IconButtonColors,
+    onQueryChange: (String) -> Unit,
+    onFindNext: (Boolean) -> Unit,
+    onClose: () -> Unit
+) {
+    val onSurface = MaterialTheme.colorScheme.onSurface
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(CircleShape)
+            .hazeEffect(state = hazeState, style = glassStyle)
+            .border(
+                width = 0.5.dp,
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
+                shape = CircleShape
+            )
+            .padding(horizontal = 12.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            imageVector = FrostedIcons.FindInPage,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(18.dp)
+        )
+        Spacer(modifier = Modifier.width(8.dp))
+        BasicTextField(
+            value = query,
+            onValueChange = onQueryChange,
+            singleLine = true,
+            textStyle = MaterialTheme.typography.bodyMedium.copy(color = onSurface),
+            cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            keyboardActions = KeyboardActions(onSearch = { onFindNext(true) }),
+            modifier = Modifier
+                .weight(1f)
+                .focusRequester(focusRequester)
+                .padding(vertical = 8.dp),
+            decorationBox = { inner ->
+                if (query.isEmpty()) {
+                    Text(
+                        text = "Buscar en la página...",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                inner()
+            }
+        )
+        if (query.isNotEmpty()) {
+            Text(
+                text = "$activeMatch/$totalMatches",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 4.dp)
+            )
+        }
+        IconButton(onClick = { onFindNext(false) }, colors = iconButtonColors, modifier = Modifier.size(34.dp)) {
+            Icon(FrostedIcons.ChevronUp, contentDescription = "Anterior", modifier = Modifier.size(18.dp))
+        }
+        IconButton(onClick = { onFindNext(true) }, colors = iconButtonColors, modifier = Modifier.size(34.dp)) {
+            Icon(FrostedIcons.ChevronDown, contentDescription = "Siguiente", modifier = Modifier.size(18.dp))
+        }
+        IconButton(onClick = onClose, colors = iconButtonColors, modifier = Modifier.size(34.dp)) {
+            Icon(Icons.Filled.Close, contentDescription = "Cerrar búsqueda", modifier = Modifier.size(18.dp))
         }
     }
 }

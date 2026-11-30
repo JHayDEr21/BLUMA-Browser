@@ -1,8 +1,22 @@
 package com.frostbrowser.app.ui.components
 
+import android.widget.Toast
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -18,16 +32,23 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -45,405 +66,884 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.frostbrowser.app.settings.AppThemeMode
 import com.frostbrowser.app.settings.BrowserSettingsStore
-import com.frostbrowser.app.settings.FrostIntensity
 import com.frostbrowser.app.settings.HomeBackgroundStyle
+import com.frostbrowser.app.settings.NavBarPosition
+import com.frostbrowser.app.settings.NavBarStyle
 import com.frostbrowser.app.settings.SearchEngine
+import com.frostbrowser.app.settings.ShortcutsDisplayMode
 import com.frostbrowser.app.settings.StartPageMode
 import com.frostbrowser.app.settings.ToolbarBehavior
+import dev.chrisbanes.haze.HazeStyle
+import dev.chrisbanes.haze.HazeTint
+import dev.chrisbanes.haze.hazeEffect
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
 import kotlin.math.roundToInt
 
+enum class SettingsRoute(val title: String, val breadcrumb: String) {
+    HUB("Configuración", "Ajustes"),
+    APPEARANCE("Apariencia, Cristal y Tipografía", "Ajustes > Apariencia y Cristal"),
+    NAVIGATION("Barra de Navegación y Gestos", "Ajustes > Barra de Navegación"),
+    HOME("Página de Inicio (Patio de Juegos)", "Ajustes > Página de Inicio"),
+    SEARCH("Búsqueda y Motor Web", "Ajustes > Búsqueda"),
+    PRIVACY("Privacidad y Escudos", "Ajustes > Privacidad"),
+    WEB("Web y Accesibilidad", "Ajustes > Web y Accesibilidad")
+}
+
+private data class SettingsSearchEntry(
+    val title: String,
+    val keywords: String,
+    val route: SettingsRoute
+)
+
 /**
- * Pantalla completa de Configuración con listas segmentadas estilo Material 3 Expressive.
+ * Pantalla jerárquica de Configuración estilo Material 3 Expressive con buscador en vivo,
+ * accesos rápidos recomendados y 6 subpantallas dedicadas.
  */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
     settings: BrowserSettingsStore,
     onSettingsApplied: () -> Unit,
     onClearBrowsingData: () -> Unit,
+    onOpenPlaygroundEdit: () -> Unit,
     onBack: () -> Unit
 ) {
-    var showClearConfirm by remember { mutableStateOf(false) }
-    var showCustomUrlDialog by remember { mutableStateOf(false) }
-    var showAddShortcutDialog by remember { mutableStateOf(false) }
+    var currentRoute by remember { mutableStateOf(SettingsRoute.HUB) }
+    var searchQuery by remember { mutableStateOf("") }
+
+    BackHandler(enabled = currentRoute != SettingsRoute.HUB) {
+        currentRoute = SettingsRoute.HUB
+    }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.surface,
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = "Configuración",
-                        fontWeight = FontWeight.Bold
+            if (currentRoute == SettingsRoute.HUB) {
+                LargeTopAppBar(
+                    title = { Text("Configuración", fontWeight = FontWeight.Bold) },
+                    navigationIcon = {
+                        IconButton(onClick = onBack) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver")
+                        }
+                    },
+                    colors = TopAppBarDefaults.largeTopAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.surface
                     )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Volver"
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface
                 )
-            )
+            } else {
+                TopAppBar(
+                    title = {
+                        Column {
+                            Text(currentRoute.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                            Text(currentRoute.breadcrumb, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    },
+                    navigationIcon = {
+                        IconButton(onClick = { currentRoute = SettingsRoute.HUB }) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Subir")
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.surface
+                    )
+                )
+            }
         }
     ) { innerPadding ->
-        LazyColumn(
+        AnimatedContent(
+            targetState = currentRoute,
+            transitionSpec = {
+                val forward = targetState != SettingsRoute.HUB
+                (fadeIn(spring(stiffness = Spring.StiffnessMedium)) +
+                    slideInHorizontally(
+                        initialOffsetX = { if (forward) it / 4 else -it / 4 },
+                        animationSpec = spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessMedium)
+                    )) togetherWith
+                    (fadeOut(spring(stiffness = Spring.StiffnessMediumLow)) +
+                        slideOutHorizontally(targetOffsetX = { if (forward) -it / 5 else it / 5 }))
+            },
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
-                .navigationBarsPadding(),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(20.dp)
-        ) {
-            // 1. Apariencia y Cristal
-            item {
-                SettingsSection(title = "Apariencia y Cristal (Frosted Glass)") {
-                    SegmentedChoiceCard(
-                        shape = topSegmentShape(),
-                        title = "Tema de la aplicación",
-                        subtitle = settings.themeMode.label
-                    ) {
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            AppThemeMode.entries.forEach { mode ->
-                                FilterChip(
-                                    selected = settings.themeMode == mode,
-                                    onClick = { settings.updateThemeMode(mode) },
-                                    label = { Text(mode.label) }
-                                )
-                            }
-                        }
+                .padding(innerPadding),
+            label = "settingsNavigation"
+        ) { route ->
+            when (route) {
+                SettingsRoute.HUB -> SettingsHubContent(
+                    searchQuery = searchQuery,
+                    onSearchQueryChange = { searchQuery = it },
+                    onNavigate = { target ->
+                        searchQuery = ""
+                        currentRoute = target
                     }
+                )
+                SettingsRoute.APPEARANCE -> AppearanceSettingsPage(settings)
+                SettingsRoute.NAVIGATION -> NavigationSettingsPage(settings, onSettingsApplied)
+                SettingsRoute.HOME -> HomePlaygroundSettingsPage(settings, onOpenPlaygroundEdit)
+                SettingsRoute.SEARCH -> SearchSettingsPage(settings)
+                SettingsRoute.PRIVACY -> PrivacySettingsPage(settings, onSettingsApplied, onClearBrowsingData)
+                SettingsRoute.WEB -> WebAccessibilitySettingsPage(settings, onSettingsApplied)
+            }
+        }
+    }
+}
 
-                    SegmentedSwitchCard(
-                        shape = middleSegmentShape(),
-                        title = "Colores dinámicos Material You",
-                        subtitle = "Teñir la interfaz con los colores de tu fondo de pantalla (Android 12+)",
-                        checked = settings.dynamicColors,
-                        onCheckedChange = { settings.updateDynamicColors(it) }
-                    )
+@Composable
+private fun SettingsHubContent(
+    searchQuery: String,
+    onSearchQueryChange: (String) -> Unit,
+    onNavigate: (SettingsRoute) -> Unit
+) {
+    val searchIndex = remember {
+        listOf(
+            SettingsSearchEntry("Tema y colores dinámicos Material You", "tema claro oscuro sistema material you", SettingsRoute.APPEARANCE),
+            SettingsSearchEntry("Desenfoque y opacidad Frosted Glass", "blur cristal radio opacidad haze", SettingsRoute.APPEARANCE),
+            SettingsSearchEntry("Fuente personalizada (.ttf / .otf)", "fuente tipografia ttf otf letra", SettingsRoute.APPEARANCE),
+            SettingsSearchEntry("Estilo de barra (Clásica o Píldora)", "barra pildora clasica chrome mini isla notch", SettingsRoute.NAVIGATION),
+            SettingsSearchEntry("Posición superior o inferior y blur camaleónico", "superior inferior notch camaleon status bar", SettingsRoute.NAVIGATION),
+            SettingsSearchEntry("Deslizar para recargar y gestos táctiles", "pull to refresh gestos deslizar pestañas", SettingsRoute.NAVIGATION),
+            SettingsSearchEntry("Fondo de pantalla y Patio de Juegos", "fondo galeria playground reloj stickers carrusel", SettingsRoute.HOME),
+            SettingsSearchEntry("Accesos rápidos (Cuadrícula o Carrusel YouTube Music)", "accesos favoritos carrusel cuadricula", SettingsRoute.HOME),
+            SettingsSearchEntry("Motor de búsqueda predeterminado", "duckduckgo google brave startpage ecosia", SettingsRoute.SEARCH),
+            SettingsSearchEntry("Escudo AdBlock y Solo HTTPS", "anuncios rastreadores https cookies dnt", SettingsRoute.PRIVACY),
+            SettingsSearchEntry("Borrar datos de navegación", "borrar cache cookies historial salir", SettingsRoute.PRIVACY),
+            SettingsSearchEntry("Modo oscuro en páginas web", "oscuro web webkit darkening", SettingsRoute.WEB),
+            SettingsSearchEntry("Tamaño de texto web, JavaScript y pop-ups", "zoom texto fuente javascript ventanas emergentes", SettingsRoute.WEB)
+        )
+    }
 
-                    SegmentedChoiceCard(
-                        shape = middleSegmentShape(),
-                        title = "Intensidad del Frosted Glass",
-                        subtitle = "Ajusta el radio de desenfoque y opacidad de barras y menús"
-                    ) {
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            FrostIntensity.entries.forEach { level ->
-                                FilterChip(
-                                    selected = settings.frostIntensity == level,
-                                    onClick = { settings.updateFrostIntensity(level) },
-                                    label = { Text(level.label) }
-                                )
-                            }
+    val filteredResults = remember(searchQuery) {
+        val q = searchQuery.trim().lowercase()
+        if (q.isEmpty()) emptyList()
+        else searchIndex.filter { it.title.lowercase().contains(q) || it.keywords.lowercase().contains(q) }
+    }
+
+    LazyColumn(
+        modifier = Modifier
+            .fillMaxSize()
+            .navigationBarsPadding(),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp)
+    ) {
+        // Buscador de ajustes en tiempo real
+        item {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(50.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.85f))
+                    .padding(horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(Icons.Filled.Search, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+                Spacer(modifier = Modifier.width(10.dp))
+                BasicTextField(
+                    value = searchQuery,
+                    onValueChange = onSearchQueryChange,
+                    singleLine = true,
+                    textStyle = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurface),
+                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                    modifier = Modifier.weight(1f),
+                    decorationBox = { inner ->
+                        if (searchQuery.isEmpty()) {
+                            Text("Buscar ajustes...", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
+                        inner()
                     }
-
-                    SegmentedChoiceCard(
-                        shape = bottomSegmentShape(),
-                        title = "Comportamiento de la píldora inferior",
-                        subtitle = settings.toolbarBehavior.label
-                    ) {
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            ToolbarBehavior.entries.forEach { behavior ->
-                                FilterChip(
-                                    selected = settings.toolbarBehavior == behavior,
-                                    onClick = { settings.updateToolbarBehavior(behavior) },
-                                    label = { Text(behavior.label) }
-                                )
-                            }
-                        }
+                )
+                if (searchQuery.isNotEmpty()) {
+                    IconButton(onClick = { onSearchQueryChange("") }, modifier = Modifier.size(30.dp)) {
+                        Icon(Icons.Filled.Close, contentDescription = "Limpiar", modifier = Modifier.size(16.dp))
                     }
                 }
             }
+        }
 
-            // 2. Pagina de Inicio y Busqueda
-            item {
-                SettingsSection(title = "Página de Inicio y Búsqueda") {
-                    SegmentedChoiceCard(
-                        shape = topSegmentShape(),
-                        title = "Motor de búsqueda predeterminado",
-                        subtitle = settings.searchEngine.label
-                    ) {
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            SearchEngine.entries.forEach { engine ->
-                                FilterChip(
-                                    selected = settings.searchEngine == engine,
-                                    onClick = { settings.updateSearchEngine(engine) },
-                                    label = { Text(engine.label) }
-                                )
-                            }
-                        }
-                    }
-
-                    SegmentedChoiceCard(
-                        shape = middleSegmentShape(),
-                        title = "Página de inicio al abrir pestaña",
-                        subtitle = if (settings.startPageMode == StartPageMode.CUSTOM_URL) {
-                            settings.customHomeUrl
-                        } else {
-                            StartPageMode.FROST_HOME.label
-                        }
-                    ) {
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            StartPageMode.entries.forEach { mode ->
-                                FilterChip(
-                                    selected = settings.startPageMode == mode,
-                                    onClick = {
-                                        settings.updateStartPageMode(mode)
-                                        if (mode == StartPageMode.CUSTOM_URL) {
-                                            showCustomUrlDialog = true
-                                        }
-                                    },
-                                    label = { Text(mode.label) }
-                                )
-                            }
-                        }
-                        if (settings.startPageMode == StartPageMode.CUSTOM_URL) {
-                            TextButton(onClick = { showCustomUrlDialog = true }) {
-                                Text("Editar URL personalizada")
-                            }
-                        }
-                    }
-
-                    SegmentedSwitchCard(
-                        shape = middleSegmentShape(),
-                        title = "Reloj y saludo en Inicio Frost",
-                        subtitle = "Mostrar hora y bienvenida minimalista",
-                        checked = settings.homeShowGreeting,
-                        onCheckedChange = { settings.updateHomeShowGreeting(it) }
+        if (searchQuery.isNotBlank()) {
+            if (filteredResults.isEmpty()) {
+                item {
+                    Text(
+                        text = "No se encontraron ajustes para \"$searchQuery\".",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(8.dp)
                     )
-
-                    SegmentedSwitchCard(
-                        shape = middleSegmentShape(),
-                        title = "Barra de búsqueda central",
-                        subtitle = "Mostrar píldora de búsqueda en Inicio Frost",
-                        checked = settings.homeShowSearchBar,
-                        onCheckedChange = { settings.updateHomeShowSearchBar(it) }
-                    )
-
-                    SegmentedChoiceCard(
-                        shape = middleSegmentShape(),
-                        title = "Estilo de fondo del Inicio Frost",
-                        subtitle = settings.homeBackgroundStyle.label
-                    ) {
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            HomeBackgroundStyle.entries.forEach { style ->
-                                FilterChip(
-                                    selected = settings.homeBackgroundStyle == style,
-                                    onClick = { settings.updateHomeBackgroundStyle(style) },
-                                    label = { Text(style.label) }
-                                )
-                            }
-                        }
-                    }
-
-                    SegmentedChoiceCard(
-                        shape = bottomSegmentShape(),
-                        title = "Accesos rápidos / Favoritos",
-                        subtitle = if (settings.homeShowShortcuts) {
-                            "${settings.shortcuts.size} sitios configurados"
-                        } else {
-                            "Ocultos en el inicio"
-                        }
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Text(
-                                text = "Mostrar cuadrícula en Inicio Frost",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Switch(
-                                checked = settings.homeShowShortcuts,
-                                onCheckedChange = { settings.updateHomeShowShortcuts(it) }
-                            )
-                        }
-                        if (settings.homeShowShortcuts) {
-                            Spacer(modifier = Modifier.height(6.dp))
-                            FlowRow(
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                verticalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                settings.shortcuts.forEach { item ->
-                                    Row(
-                                        modifier = Modifier
-                                            .clip(RoundedCornerShape(14.dp))
-                                            .background(MaterialTheme.colorScheme.surface)
-                                            .padding(start = 10.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Text(
-                                            text = item.title,
-                                            style = MaterialTheme.typography.labelMedium
-                                        )
-                                        IconButton(
-                                            onClick = { settings.removeShortcut(item.id) },
-                                            modifier = Modifier.size(22.dp)
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.Filled.Close,
-                                                contentDescription = "Quitar ${item.title}",
-                                                modifier = Modifier.size(14.dp)
-                                            )
-                                        }
-                                    }
-                                }
-                                TextButton(onClick = { showAddShortcutDialog = true }) {
-                                    Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(16.dp))
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Text("Agregar sitio")
-                                }
-                            }
-                        }
-                    }
                 }
-            }
-
-            // 3. Privacidad y Escudos
-            item {
-                SettingsSection(title = "Privacidad y Escudos") {
-                    SegmentedSwitchCard(
-                        shape = topSegmentShape(),
-                        title = "Bloqueador de anuncios y rastreadores",
-                        subtitle = "Total bloqueados: ${settings.totalBlockedCount} peticiones",
-                        checked = settings.adBlockerEnabled,
-                        onCheckedChange = { settings.updateAdBlockerEnabled(it) }
-                    )
-
-                    SegmentedSwitchCard(
-                        shape = middleSegmentShape(),
-                        title = "Modo Solo HTTPS",
-                        subtitle = "Actualizar enlaces http:// a https:// automáticamente",
-                        checked = settings.httpsOnlyMode,
-                        onCheckedChange = { settings.updateHttpsOnlyMode(it) }
-                    )
-
-                    SegmentedSwitchCard(
-                        shape = middleSegmentShape(),
-                        title = "Bloquear cookies de terceros",
-                        subtitle = "Evita seguimiento entre sitios web",
-                        checked = settings.blockThirdPartyCookies,
-                        onCheckedChange = {
-                            settings.updateBlockThirdPartyCookies(it)
-                            onSettingsApplied()
-                        }
-                    )
-
-                    SegmentedSwitchCard(
-                        shape = middleSegmentShape(),
-                        title = "Enviar cabecera Do Not Track",
-                        subtitle = "Solicita a los sitios no rastrear tu navegación",
-                        checked = settings.sendDoNotTrack,
-                        onCheckedChange = { settings.updateSendDoNotTrack(it) }
-                    )
-
-                    SegmentedSwitchCard(
-                        shape = middleSegmentShape(),
-                        title = "Limpiar datos al salir",
-                        subtitle = "Borra historial, caché y cookies al cerrar Frost",
-                        checked = settings.clearDataOnExit,
-                        onCheckedChange = { settings.updateClearDataOnExit(it) }
-                    )
-
+            } else {
+                items(filteredResults) { entry ->
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(bottomSegmentShape())
-                            .background(MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.45f))
-                            .clickable { showClearConfirm = true }
-                            .padding(horizontal = 18.dp, vertical = 16.dp),
+                            .clip(RoundedCornerShape(18.dp))
+                            .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.72f))
+                            .clickable { onNavigate(entry.route) }
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(
-                            imageVector = FrostedIcons.Delete,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.error,
-                            modifier = Modifier.size(22.dp)
-                        )
-                        Spacer(modifier = Modifier.width(14.dp))
-                        Column {
-                            Text(
-                                text = "Borrar datos de navegación",
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.error
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(entry.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                            Text(entry.route.breadcrumb, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                        }
+                        Icon(FrostedIcons.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+        } else {
+            // Recomendados / Accesos rápidos
+            item {
+                SettingsSection(title = "Recomendados") {
+                    CategoryNavRow(
+                        shape = topSegmentShape(),
+                        icon = FrostedIcons.NavBar,
+                        title = "Mini-Isla y Barra Dual",
+                        subtitle = SettingsRoute.NAVIGATION.breadcrumb,
+                        onClick = { onNavigate(SettingsRoute.NAVIGATION) }
+                    )
+                    CategoryNavRow(
+                        shape = middleSegmentShape(),
+                        icon = FrostedIcons.Wallpaper,
+                        title = "Patio de Juegos y Carrusel",
+                        subtitle = SettingsRoute.HOME.breadcrumb,
+                        onClick = { onNavigate(SettingsRoute.HOME) }
+                    )
+                    CategoryNavRow(
+                        shape = bottomSegmentShape(),
+                        icon = FrostedIcons.Font,
+                        title = "Cristal en vivo y Fuentes .ttf",
+                        subtitle = SettingsRoute.APPEARANCE.breadcrumb,
+                        onClick = { onNavigate(SettingsRoute.APPEARANCE) }
+                    )
+                }
+            }
+
+            // 6 Categorías principales
+            item {
+                SettingsSection(title = "Categorías") {
+                    CategoryNavRow(
+                        shape = topSegmentShape(),
+                        icon = FrostedIcons.Palette,
+                        title = "Apariencia, Cristal y Tipografía",
+                        subtitle = "Tema, Material You, desenfoque, opacidad y fuente .ttf",
+                        onClick = { onNavigate(SettingsRoute.APPEARANCE) }
+                    )
+                    CategoryNavRow(
+                        shape = middleSegmentShape(),
+                        icon = FrostedIcons.NavBar,
+                        title = "Barra de Navegación y Gestos",
+                        subtitle = "Clásica o Píldora, Superior/Notch, Blur camaleónico y gestos",
+                        onClick = { onNavigate(SettingsRoute.NAVIGATION) }
+                    )
+                    CategoryNavRow(
+                        shape = middleSegmentShape(),
+                        icon = FrostedIcons.Home,
+                        title = "Página de Inicio (Patio de Juegos)",
+                        subtitle = "Fondo de galería, Carrusel YouTube Music, reloj y stickers",
+                        onClick = { onNavigate(SettingsRoute.HOME) }
+                    )
+                    CategoryNavRow(
+                        shape = middleSegmentShape(),
+                        icon = Icons.Filled.Search,
+                        title = "Búsqueda y Motor Web",
+                        subtitle = "DuckDuckGo, Google, Brave Search, Startpage y Ecosia",
+                        onClick = { onNavigate(SettingsRoute.SEARCH) }
+                    )
+                    CategoryNavRow(
+                        shape = middleSegmentShape(),
+                        icon = FrostedIcons.Shield,
+                        title = "Privacidad y Escudos",
+                        subtitle = "Bloqueador AdBlock, Solo HTTPS, cookies y limpieza",
+                        onClick = { onNavigate(SettingsRoute.PRIVACY) }
+                    )
+                    CategoryNavRow(
+                        shape = bottomSegmentShape(),
+                        icon = FrostedIcons.Accessibility,
+                        title = "Web y Accesibilidad",
+                        subtitle = "Modo oscuro web, zoom de texto (75–150%), JS y pop-ups",
+                        onClick = { onNavigate(SettingsRoute.WEB) }
+                    )
+                }
+            }
+        }
+
+        item { Spacer(modifier = Modifier.height(16.dp)) }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun AppearanceSettingsPage(settings: BrowserSettingsStore) {
+    val context = LocalContext.current
+    val previewHaze = rememberHazeState()
+    val fontPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            val ok = settings.importFontFromUri(uri)
+            Toast.makeText(
+                context,
+                if (ok) "Fuente personalizada aplicada" else "No se pudo cargar la fuente",
+                Toast.LENGTH_SHORT
+            ).show()
+        }
+    }
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize().navigationBarsPadding(),
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        // Vista previa en vivo del Frosted Glass
+        item {
+            val previewGlassColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = settings.glassOpacity)
+            val previewStyle = remember(previewGlassColor, settings.blurRadiusDp) {
+                HazeStyle(
+                    backgroundColor = previewGlassColor,
+                    tint = HazeTint(previewGlassColor),
+                    blurRadius = settings.blurRadiusDp.dp
+                )
+            }
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(118.dp)
+                    .clip(RoundedCornerShape(24.dp))
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .hazeSource(previewHaze)
+                        .background(
+                            Brush.linearGradient(
+                                listOf(
+                                    MaterialTheme.colorScheme.primary,
+                                    MaterialTheme.colorScheme.tertiary,
+                                    MaterialTheme.colorScheme.secondaryContainer
+                                )
                             )
-                            Text(
-                                text = "Elimina historial, caché, almacenamiento web y cookies ahora",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        .padding(14.dp)
+                ) {
+                    Text(
+                        "Vista previa del contenido web detrás del cristal",
+                        color = MaterialTheme.colorScheme.onPrimary,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .padding(12.dp)
+                        .height(50.dp)
+                        .clip(CircleShape)
+                        .hazeEffect(previewHaze, previewStyle)
+                        .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f), CircleShape)
+                        .padding(horizontal = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text("Píldora Frosted Glass", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                    Text("${settings.blurRadiusDp.roundToInt()}dp · ${(settings.glassOpacity * 100).roundToInt()}%", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                }
+            }
+        }
+
+        item {
+            SettingsSection(title = "Tema y Colores") {
+                SegmentedChoiceCard(topSegmentShape(), "Tema de la aplicación", settings.themeMode.label) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        AppThemeMode.entries.forEach { mode ->
+                            FilterChip(
+                                selected = settings.themeMode == mode,
+                                onClick = { settings.updateThemeMode(mode) },
+                                label = { Text(mode.label) }
+                            )
+                        }
+                    }
+                }
+                SegmentedSwitchCard(
+                    shape = bottomSegmentShape(),
+                    title = "Colores dinámicos Material You",
+                    subtitle = "Adapta la paleta al fondo de pantalla (Android 12+)",
+                    checked = settings.dynamicColors,
+                    onCheckedChange = { settings.updateDynamicColors(it) }
+                )
+            }
+        }
+
+        item {
+            SettingsSection(title = "Control Granular del Cristal") {
+                SegmentedChoiceCard(
+                    shape = topSegmentShape(),
+                    title = "Radio de desenfoque",
+                    subtitle = "${settings.blurRadiusDp.roundToInt()} dp"
+                ) {
+                    Slider(
+                        value = settings.blurRadiusDp,
+                        onValueChange = { settings.updateBlurRadiusDp(it) },
+                        valueRange = 0f..40f
+                    )
+                }
+                SegmentedChoiceCard(
+                    shape = middleSegmentShape(),
+                    title = "Opacidad del cristal",
+                    subtitle = "${(settings.glassOpacity * 100).roundToInt()}%"
+                ) {
+                    Slider(
+                        value = settings.glassOpacity,
+                        onValueChange = { settings.updateGlassOpacity(it) },
+                        valueRange = 0.10f..0.95f
+                    )
+                }
+                SegmentedChoiceCard(
+                    shape = bottomSegmentShape(),
+                    title = "Intensidad del difuminado superior",
+                    subtitle = "${(settings.topFadeIntensity * 100).roundToInt()}%"
+                ) {
+                    Slider(
+                        value = settings.topFadeIntensity,
+                        onValueChange = { settings.updateTopFadeIntensity(it) },
+                        valueRange = 0.10f..1.0f
+                    )
+                }
+            }
+        }
+
+        item {
+            SettingsSection(title = "Tipografía personalizada (.ttf / .otf)") {
+                SegmentedChoiceCard(
+                    shape = RoundedCornerShape(24.dp),
+                    title = "Fuente activa",
+                    subtitle = settings.customFontName ?: "Predeterminada del sistema"
+                ) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Button(onClick = { fontPicker.launch(arrayOf("font/ttf", "font/otf", "application/octet-stream", "*/*")) }) {
+                            Text("Importar .ttf / .otf")
+                        }
+                        if (settings.customFontPath != null) {
+                            FilledTonalButton(onClick = {
+                                settings.resetCustomFont()
+                                Toast.makeText(context, "Fuente predeterminada restaurada", Toast.LENGTH_SHORT).show()
+                            }) {
+                                Text("Restaurar")
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun NavigationSettingsPage(
+    settings: BrowserSettingsStore,
+    onSettingsApplied: () -> Unit
+) {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize().navigationBarsPadding(),
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        item {
+            SettingsSection(title = "Sistema Dual de Barra") {
+                SegmentedChoiceCard(topSegmentShape(), "Estilo de barra", settings.navBarStyle.label) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        NavBarStyle.entries.forEach { style ->
+                            FilterChip(
+                                selected = settings.navBarStyle == style,
+                                onClick = { settings.updateNavBarStyle(style) },
+                                label = { Text(style.label) }
+                            )
+                        }
+                    }
+                }
+                SegmentedChoiceCard(middleSegmentShape(), "Posición en pantalla", settings.navBarPosition.label) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        NavBarPosition.entries.forEach { pos ->
+                            FilterChip(
+                                selected = settings.navBarPosition == pos,
+                                onClick = { settings.updateNavBarPosition(pos) },
+                                label = { Text(pos.label) }
+                            )
+                        }
+                    }
+                }
+                SegmentedChoiceCard(bottomSegmentShape(), "Comportamiento al hacer scroll", settings.toolbarBehavior.label) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        ToolbarBehavior.entries.forEach { behavior ->
+                            FilterChip(
+                                selected = settings.toolbarBehavior == behavior,
+                                onClick = { settings.updateToolbarBehavior(behavior) },
+                                label = { Text(behavior.label) }
                             )
                         }
                     }
                 }
             }
+        }
 
-            // 4. Web y Accesibilidad
-            item {
-                SettingsSection(title = "Web y Accesibilidad") {
-                    SegmentedSwitchCard(
-                        shape = topSegmentShape(),
-                        title = "Modo oscuro en páginas web",
-                        subtitle = "Oscurecimiento algorítmico oficial vía AndroidX WebKit",
-                        checked = settings.webDarkeningEnabled,
-                        onCheckedChange = {
-                            settings.updateWebDarkeningEnabled(it)
-                            onSettingsApplied()
-                        }
-                    )
-
-                    SegmentedChoiceCard(
-                        shape = middleSegmentShape(),
-                        title = "Tamaño del texto web",
-                        subtitle = "${settings.webTextZoom}%"
-                    ) {
-                        Slider(
-                            value = settings.webTextZoom.toFloat(),
-                            onValueChange = { value ->
-                                settings.updateWebTextZoom(value.roundToInt())
-                                onSettingsApplied()
-                            },
-                            valueRange = 75f..150f,
-                            steps = 14
-                        )
+        item {
+            SettingsSection(title = "Barra Superior Camaleónica y Gestos") {
+                SegmentedSwitchCard(
+                    shape = topSegmentShape(),
+                    title = "Margen inicial inteligente + Blur Camaleónico",
+                    subtitle = "Evita tapar encabezados arriba del todo y tiñe la barra de estado con el color de la web",
+                    checked = settings.chameleonTopBarEnabled,
+                    onCheckedChange = { settings.updateChameleonTopBarEnabled(it) }
+                )
+                SegmentedSwitchCard(
+                    shape = middleSegmentShape(),
+                    title = "Deslizar hacia abajo para recargar",
+                    subtitle = "Pull-to-Refresh activo únicamente en el tope superior (scrollY == 0)",
+                    checked = settings.pullToRefreshEnabled,
+                    onCheckedChange = {
+                        settings.updatePullToRefreshEnabled(it)
+                        onSettingsApplied()
                     }
+                )
+                SegmentedSwitchCard(
+                    shape = bottomSegmentShape(),
+                    title = "Deslizar en la barra para cambiar pestaña",
+                    subtitle = "Desliza horizontalmente sobre la barra o mini-píldora para cambiar de pestaña",
+                    checked = settings.swipeBarToSwitchTabs,
+                    onCheckedChange = { settings.updateSwipeBarToSwitchTabs(it) }
+                )
+            }
+        }
+    }
+}
 
-                    SegmentedSwitchCard(
-                        shape = middleSegmentShape(),
-                        title = "Permitir JavaScript",
-                        subtitle = "Necesario para la mayoría de sitios web modernos",
-                        checked = settings.javaScriptEnabled,
-                        onCheckedChange = {
-                            settings.updateJavaScriptEnabled(it)
-                            onSettingsApplied()
-                        }
-                    )
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun HomePlaygroundSettingsPage(
+    settings: BrowserSettingsStore,
+    onOpenPlaygroundEdit: () -> Unit
+) {
+    val context = LocalContext.current
+    var showCustomUrlDialog by remember { mutableStateOf(false) }
+    var showAddShortcutDialog by remember { mutableStateOf(false) }
 
-                    SegmentedSwitchCard(
-                        shape = bottomSegmentShape(),
-                        title = "Bloquear ventanas emergentes",
-                        subtitle = "Impide que las páginas abran pop-ups automáticamente",
-                        checked = settings.blockPopups,
-                        onCheckedChange = {
-                            settings.updateBlockPopups(it)
-                            onSettingsApplied()
+    val wallpaperPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            val ok = settings.importHomeWallpaper(uri)
+            Toast.makeText(
+                context,
+                if (ok) "Fondo guardado localmente" else "No se pudo importar la imagen",
+                Toast.LENGTH_SHORT
+            ).show()
+        }
+    }
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize().navigationBarsPadding(),
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        item {
+            SettingsSection(title = "Página de Inicio") {
+                SegmentedChoiceCard(
+                    shape = topSegmentShape(),
+                    title = "Al abrir una pestaña nueva",
+                    subtitle = if (settings.startPageMode == StartPageMode.CUSTOM_URL) settings.customHomeUrl else StartPageMode.FROST_HOME.label
+                ) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        StartPageMode.entries.forEach { mode ->
+                            FilterChip(
+                                selected = settings.startPageMode == mode,
+                                onClick = {
+                                    settings.updateStartPageMode(mode)
+                                    if (mode == StartPageMode.CUSTOM_URL) showCustomUrlDialog = true
+                                },
+                                label = { Text(mode.label) }
+                            )
                         }
+                    }
+                    if (settings.startPageMode == StartPageMode.CUSTOM_URL) {
+                        TextButton(onClick = { showCustomUrlDialog = true }) { Text("Editar URL personalizada") }
+                    }
+                }
+                SegmentedSwitchCard(
+                    shape = middleSegmentShape(),
+                    title = "Reloj y saludo minimalista",
+                    subtitle = "Mostrar hora y saludo en Inicio Frost",
+                    checked = settings.homeShowGreeting,
+                    onCheckedChange = { settings.updateHomeShowGreeting(it) }
+                )
+                SegmentedSwitchCard(
+                    shape = bottomSegmentShape(),
+                    title = "Barra de búsqueda central",
+                    subtitle = "Mostrar píldora de búsqueda en Inicio Frost",
+                    checked = settings.homeShowSearchBar,
+                    onCheckedChange = { settings.updateHomeShowSearchBar(it) }
+                )
+            }
+        }
+
+        item {
+            SettingsSection(title = "Fondo Personalizado") {
+                SegmentedChoiceCard(topSegmentShape(), "Estilo de fondo", settings.homeBackgroundStyle.label) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        HomeBackgroundStyle.entries.forEach { style ->
+                            FilterChip(
+                                selected = settings.homeBackgroundStyle == style,
+                                onClick = {
+                                    settings.updateHomeBackgroundStyle(style)
+                                    if (style == HomeBackgroundStyle.CUSTOM_IMAGE && settings.homeWallpaperPath == null) {
+                                        wallpaperPicker.launch(arrayOf("image/*"))
+                                    }
+                                },
+                                label = { Text(style.label) }
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(onClick = { wallpaperPicker.launch(arrayOf("image/*")) }) {
+                            Text("Elegir imagen")
+                        }
+                        if (settings.homeWallpaperPath != null) {
+                            FilledTonalButton(onClick = { settings.clearHomeWallpaper() }) {
+                                Text("Quitar fondo")
+                            }
+                        }
+                    }
+                }
+                SegmentedChoiceCard(
+                    shape = middleSegmentShape(),
+                    title = "Oscurecimiento del fondo",
+                    subtitle = "${(settings.homeWallpaperDim * 100).roundToInt()}%"
+                ) {
+                    Slider(
+                        value = settings.homeWallpaperDim,
+                        onValueChange = { settings.updateHomeWallpaperDim(it) },
+                        valueRange = 0f..0.85f
                     )
                 }
+                SegmentedChoiceCard(
+                    shape = bottomSegmentShape(),
+                    title = "Desenfoque del fondo",
+                    subtitle = "${settings.homeWallpaperBlurDp.roundToInt()} dp"
+                ) {
+                    Slider(
+                        value = settings.homeWallpaperBlurDp,
+                        onValueChange = { settings.updateHomeWallpaperBlurDp(it) },
+                        valueRange = 0f..32f
+                    )
+                }
+            }
+        }
 
-                Spacer(modifier = Modifier.height(24.dp))
+        item {
+            SettingsSection(title = "Accesos Directos y Patio de Juegos") {
+                SegmentedChoiceCard(topSegmentShape(), "Modo de visualización", settings.shortcutsDisplayMode.label) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        ShortcutsDisplayMode.entries.forEach { mode ->
+                            FilterChip(
+                                selected = settings.shortcutsDisplayMode == mode,
+                                onClick = { settings.updateShortcutsDisplayMode(mode) },
+                                label = { Text(mode.label) }
+                            )
+                        }
+                    }
+                }
+                SegmentedChoiceCard(
+                    shape = middleSegmentShape(),
+                    title = "Sitios guardados",
+                    subtitle = if (settings.homeShowShortcuts) "${settings.shortcuts.size} accesos activos" else "Ocultos"
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text("Mostrar accesos en Inicio", style = MaterialTheme.typography.bodySmall)
+                        Switch(checked = settings.homeShowShortcuts, onCheckedChange = { settings.updateHomeShowShortcuts(it) })
+                    }
+                    if (settings.homeShowShortcuts) {
+                        Spacer(modifier = Modifier.height(6.dp))
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            settings.shortcuts.forEach { item ->
+                                Row(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(14.dp))
+                                        .background(MaterialTheme.colorScheme.surface)
+                                        .padding(start = 10.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(item.title, style = MaterialTheme.typography.labelMedium)
+                                    IconButton(onClick = { settings.removeShortcut(item.id) }, modifier = Modifier.size(22.dp)) {
+                                        Icon(Icons.Filled.Close, contentDescription = "Quitar", modifier = Modifier.size(14.dp))
+                                    }
+                                }
+                            }
+                            TextButton(onClick = { showAddShortcutDialog = true }) {
+                                Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text("Agregar sitio")
+                            }
+                        }
+                    }
+                }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(bottomSegmentShape())
+                        .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f))
+                        .clickable(onClick = onOpenPlaygroundEdit)
+                        .padding(horizontal = 18.dp, vertical = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(FrostedIcons.Edit, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Column {
+                        Text("Editar Patio de Juegos en Inicio", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                        Text("Arrastra relojes, textos libres o stickers PNG sobre tu inicio (${settings.playgroundItems.size} elementos)", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f))
+                    }
+                }
+            }
+        }
+    }
+
+    if (showCustomUrlDialog) {
+        var customUrl by remember { mutableStateOf(settings.customHomeUrl) }
+        AlertDialog(
+            onDismissRequest = { showCustomUrlDialog = false },
+            title = { Text("URL de inicio personalizada") },
+            text = { OutlinedTextField(value = customUrl, onValueChange = { customUrl = it }, label = { Text("URL") }, singleLine = true) },
+            confirmButton = {
+                TextButton(onClick = {
+                    settings.updateCustomHomeUrl(customUrl)
+                    showCustomUrlDialog = false
+                }) { Text("Guardar") }
+            },
+            dismissButton = { TextButton(onClick = { showCustomUrlDialog = false }) { Text("Cancelar") } }
+        )
+    }
+
+    if (showAddShortcutDialog) {
+        AddShortcutDialog(
+            onDismiss = { showAddShortcutDialog = false },
+            onAdd = { title, url ->
+                settings.addShortcut(title, url)
+                showAddShortcutDialog = false
+            }
+        )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SearchSettingsPage(settings: BrowserSettingsStore) {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize().navigationBarsPadding(),
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        item {
+            SettingsSection(title = "Motor de Búsqueda") {
+                SegmentedChoiceCard(
+                    shape = RoundedCornerShape(24.dp),
+                    title = "Motor predeterminado",
+                    subtitle = settings.searchEngine.label
+                ) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        SearchEngine.entries.forEach { engine ->
+                            FilterChip(
+                                selected = settings.searchEngine == engine,
+                                onClick = { settings.updateSearchEngine(engine) },
+                                label = { Text(engine.label) }
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PrivacySettingsPage(
+    settings: BrowserSettingsStore,
+    onSettingsApplied: () -> Unit,
+    onClearBrowsingData: () -> Unit
+) {
+    var showClearConfirm by remember { mutableStateOf(false) }
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize().navigationBarsPadding(),
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        item {
+            SettingsSection(title = "Escudos y Privacidad") {
+                SegmentedSwitchCard(
+                    shape = topSegmentShape(),
+                    title = "Bloqueador de anuncios y rastreadores",
+                    subtitle = "Total bloqueados: ${settings.totalBlockedCount} peticiones",
+                    checked = settings.adBlockerEnabled,
+                    onCheckedChange = { settings.updateAdBlockerEnabled(it) }
+                )
+                SegmentedSwitchCard(
+                    shape = middleSegmentShape(),
+                    title = "Modo Solo HTTPS",
+                    subtitle = "Actualizar enlaces http:// a https:// automáticamente",
+                    checked = settings.httpsOnlyMode,
+                    onCheckedChange = { settings.updateHttpsOnlyMode(it) }
+                )
+                SegmentedSwitchCard(
+                    shape = middleSegmentShape(),
+                    title = "Bloquear cookies de terceros",
+                    subtitle = "Evita seguimiento entre sitios web",
+                    checked = settings.blockThirdPartyCookies,
+                    onCheckedChange = {
+                        settings.updateBlockThirdPartyCookies(it)
+                        onSettingsApplied()
+                    }
+                )
+                SegmentedSwitchCard(
+                    shape = middleSegmentShape(),
+                    title = "Enviar cabecera Do Not Track",
+                    subtitle = "Solicita a los sitios no rastrear tu navegación",
+                    checked = settings.sendDoNotTrack,
+                    onCheckedChange = { settings.updateSendDoNotTrack(it) }
+                )
+                SegmentedSwitchCard(
+                    shape = middleSegmentShape(),
+                    title = "Limpiar datos al salir",
+                    subtitle = "Borra historial, caché y cookies al cerrar Frost",
+                    checked = settings.clearDataOnExit,
+                    onCheckedChange = { settings.updateClearDataOnExit(it) }
+                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(bottomSegmentShape())
+                        .background(MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.45f))
+                        .clickable { showClearConfirm = true }
+                        .padding(horizontal = 18.dp, vertical = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(FrostedIcons.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(22.dp))
+                    Spacer(modifier = Modifier.width(14.dp))
+                    Column {
+                        Text("Borrar datos de navegación", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.error)
+                        Text("Elimina historial, caché, almacenamiento web y cookies ahora", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
             }
         }
     }
@@ -457,55 +957,72 @@ fun SettingsScreen(
                 TextButton(onClick = {
                     showClearConfirm = false
                     onClearBrowsingData()
-                }) {
-                    Text("Borrar", color = MaterialTheme.colorScheme.error)
-                }
+                }) { Text("Borrar", color = MaterialTheme.colorScheme.error) }
             },
-            dismissButton = {
-                TextButton(onClick = { showClearConfirm = false }) {
-                    Text("Cancelar")
-                }
-            }
+            dismissButton = { TextButton(onClick = { showClearConfirm = false }) { Text("Cancelar") } }
         )
     }
+}
 
-    if (showCustomUrlDialog) {
-        var customUrl by remember { mutableStateOf(settings.customHomeUrl) }
-        AlertDialog(
-            onDismissRequest = { showCustomUrlDialog = false },
-            title = { Text("URL de inicio personalizada") },
-            text = {
-                OutlinedTextField(
-                    value = customUrl,
-                    onValueChange = { customUrl = it },
-                    label = { Text("URL (ej. https://duckduckgo.com)") },
-                    singleLine = true
+@Composable
+private fun WebAccessibilitySettingsPage(
+    settings: BrowserSettingsStore,
+    onSettingsApplied: () -> Unit
+) {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize().navigationBarsPadding(),
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        item {
+            SettingsSection(title = "Web y Accesibilidad") {
+                SegmentedSwitchCard(
+                    shape = topSegmentShape(),
+                    title = "Modo oscuro en páginas web",
+                    subtitle = "Oscurecimiento algorítmico oficial vía AndroidX WebKit",
+                    checked = settings.webDarkeningEnabled,
+                    onCheckedChange = {
+                        settings.updateWebDarkeningEnabled(it)
+                        onSettingsApplied()
+                    }
                 )
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    settings.updateCustomHomeUrl(customUrl)
-                    showCustomUrlDialog = false
-                }) {
-                    Text("Guardar")
+                SegmentedChoiceCard(
+                    shape = middleSegmentShape(),
+                    title = "Tamaño del texto web",
+                    subtitle = "${settings.webTextZoom}%"
+                ) {
+                    Slider(
+                        value = settings.webTextZoom.toFloat(),
+                        onValueChange = {
+                            settings.updateWebTextZoom(it.roundToInt())
+                            onSettingsApplied()
+                        },
+                        valueRange = 75f..150f,
+                        steps = 14
+                    )
                 }
-            },
-            dismissButton = {
-                TextButton(onClick = { showCustomUrlDialog = false }) {
-                    Text("Cancelar")
-                }
+                SegmentedSwitchCard(
+                    shape = middleSegmentShape(),
+                    title = "Permitir JavaScript",
+                    subtitle = "Necesario para la mayoría de sitios web modernos",
+                    checked = settings.javaScriptEnabled,
+                    onCheckedChange = {
+                        settings.updateJavaScriptEnabled(it)
+                        onSettingsApplied()
+                    }
+                )
+                SegmentedSwitchCard(
+                    shape = bottomSegmentShape(),
+                    title = "Bloquear ventanas emergentes",
+                    subtitle = "Impide que las páginas abran pop-ups automáticamente",
+                    checked = settings.blockPopups,
+                    onCheckedChange = {
+                        settings.updateBlockPopups(it)
+                        onSettingsApplied()
+                    }
+                )
             }
-        )
-    }
-
-    if (showAddShortcutDialog) {
-        AddShortcutDialog(
-            onDismiss = { showAddShortcutDialog = false },
-            onAdd = { title, url ->
-                settings.addShortcut(title, url)
-                showAddShortcutDialog = false
-            }
-        )
+        }
     }
 }
 
@@ -531,6 +1048,39 @@ private fun SettingsSection(
 }
 
 @Composable
+private fun CategoryNavRow(
+    shape: Shape,
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.72f))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 18.dp, vertical = 15.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(22.dp)
+        )
+        Spacer(modifier = Modifier.width(14.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Icon(FrostedIcons.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
 private fun SegmentedSwitchCard(
     shape: Shape,
     title: String,
@@ -548,24 +1098,12 @@ private fun SegmentedSwitchCard(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface
-            )
+            Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
             Spacer(modifier = Modifier.height(2.dp))
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Spacer(modifier = Modifier.width(12.dp))
-        Switch(
-            checked = checked,
-            onCheckedChange = onCheckedChange
-        )
+        Switch(checked = checked, onCheckedChange = onCheckedChange)
     }
 }
 
@@ -583,35 +1121,14 @@ private fun SegmentedChoiceCard(
             .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.72f))
             .padding(horizontal = 18.dp, vertical = 14.dp)
     ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onSurface
-        )
+        Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
         Spacer(modifier = Modifier.height(2.dp))
-        Text(
-            text = subtitle,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+        Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(modifier = Modifier.height(8.dp))
         content()
     }
 }
 
-private fun topSegmentShape() = RoundedCornerShape(
-    topStart = 24.dp,
-    topEnd = 24.dp,
-    bottomStart = 6.dp,
-    bottomEnd = 6.dp
-)
-
+private fun topSegmentShape() = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 6.dp, bottomEnd = 6.dp)
 private fun middleSegmentShape() = RoundedCornerShape(6.dp)
-
-private fun bottomSegmentShape() = RoundedCornerShape(
-    topStart = 6.dp,
-    topEnd = 6.dp,
-    bottomStart = 24.dp,
-    bottomEnd = 24.dp
-)
+private fun bottomSegmentShape() = RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
