@@ -87,6 +87,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.frostbrowser.app.BuildConfig
 import com.frostbrowser.app.R
 import com.frostbrowser.app.adblock.UBOLiteEngine
 import com.frostbrowser.app.browser.FaviconLoader
@@ -167,7 +168,7 @@ fun SettingsScreen(
 
     val density = LocalDensity.current
     val statusBarHeightDp = with(density) { WindowInsets.statusBars.getTop(density).toDp() }
-    val topBarContentOffset = statusBarHeightDp + 72.dp
+    val topBarContentOffset = (statusBarHeightDp + 72.dp).coerceAtLeast(0.dp)
 
     Box(
         modifier = Modifier
@@ -367,7 +368,7 @@ private fun SettingsHubContent(
         modifier = Modifier
             .fillMaxSize()
             .navigationBarsPadding(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = topContentOffset + 6.dp, bottom = 28.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = (topContentOffset + 6.dp).coerceAtLeast(0.dp), bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
         item {
@@ -572,7 +573,7 @@ private fun AppearanceSettingsPage(
 
     LazyColumn(
         modifier = Modifier.fillMaxSize().navigationBarsPadding(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = topContentOffset + 6.dp, bottom = 28.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = (topContentOffset + 6.dp).coerceAtLeast(0.dp), bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
@@ -793,7 +794,7 @@ private fun NavigationSettingsPage(
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize().navigationBarsPadding(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = topContentOffset + 6.dp, bottom = 24.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = (topContentOffset + 6.dp).coerceAtLeast(0.dp), bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
@@ -900,7 +901,7 @@ private fun HomePlaygroundSettingsPage(
 
     LazyColumn(
         modifier = Modifier.fillMaxSize().navigationBarsPadding(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = topContentOffset + 6.dp, bottom = 24.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = (topContentOffset + 6.dp).coerceAtLeast(0.dp), bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
@@ -1056,7 +1057,7 @@ private fun SearchSettingsPage(
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize().navigationBarsPadding(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = topContentOffset + 6.dp, bottom = 24.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = (topContentOffset + 6.dp).coerceAtLeast(0.dp), bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
@@ -1099,7 +1100,7 @@ private fun TabsGeneralSettingsPage(
 
     LazyColumn(
         modifier = Modifier.fillMaxSize().navigationBarsPadding(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = topContentOffset + 6.dp, bottom = 24.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = (topContentOffset + 6.dp).coerceAtLeast(0.dp), bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
@@ -1226,7 +1227,7 @@ private fun PrivacySettingsPage(
 
     LazyColumn(
         modifier = Modifier.fillMaxSize().navigationBarsPadding(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = topContentOffset + 6.dp, bottom = 24.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = (topContentOffset + 6.dp).coerceAtLeast(0.dp), bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
@@ -1380,7 +1381,7 @@ private fun WebAccessibilitySettingsPage(
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize().navigationBarsPadding(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = topContentOffset + 6.dp, bottom = 24.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = (topContentOffset + 6.dp).coerceAtLeast(0.dp), bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
@@ -1448,7 +1449,7 @@ private fun AboutKiriPage(
 
     LazyColumn(
         modifier = Modifier.fillMaxSize().navigationBarsPadding(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = topContentOffset + 6.dp, bottom = 24.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = (topContentOffset + 6.dp).coerceAtLeast(0.dp), bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
@@ -1487,7 +1488,7 @@ private fun AboutKiriPage(
                 }
                 Spacer(modifier = Modifier.height(14.dp))
                 Text(
-                    text = kiriStr("about_version", R.string.about_version),
+                    text = "Kiri v${BuildConfig.VERSION_NAME}",
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold
                 )
@@ -1537,7 +1538,7 @@ private fun AdvancedSettingsPage(
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize().navigationBarsPadding(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = topContentOffset, bottom = 28.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = topContentOffset.coerceAtLeast(0.dp), bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
@@ -1577,7 +1578,7 @@ private fun LogsSettingsPage(
 
     LazyColumn(
         modifier = Modifier.fillMaxSize().navigationBarsPadding(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = topContentOffset, bottom = 28.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = topContentOffset.coerceAtLeast(0.dp), bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
@@ -1649,7 +1650,7 @@ private fun ContributeSettingsPage(
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize().navigationBarsPadding(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = topContentOffset, bottom = 28.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = topContentOffset.coerceAtLeast(0.dp), bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {

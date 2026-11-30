@@ -12,8 +12,17 @@ android {
         applicationId = "com.frostbrowser.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 4
-        versionName = "1.3.0"
+        versionCode = 200
+        versionName = "2.0.0"
+    }
+
+    signingConfigs {
+        create("release") {
+            storeFile = rootProject.file("kiri-release.jks")
+            storePassword = "kiri2026"
+            keyAlias = "kiri"
+            keyPassword = "kiri2026"
+        }
     }
 
     splits {
@@ -29,7 +38,11 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = if (rootProject.file("kiri-release.jks").exists()) {
+                signingConfigs.getByName("release")
+            } else {
+                signingConfigs.getByName("debug")
+            }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -48,6 +61,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     packaging {

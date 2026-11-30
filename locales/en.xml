@@ -418,7 +418,7 @@
 
     <!-- About Kiri -->
     <string name="about_title">About Kiri</string>
-    <string name="about_version">Kiri v1.3.0</string>
+    <string name="about_version">Kiri v2.0.0</string>
     <string name="about_slogan">Weightless browsing.</string>
     <string name="about_creator">Created by Jhayder · @JHayDEr21</string>
     <string name="about_github_profile">GitHub Profile</string>

@@ -357,12 +357,12 @@ fun FrostHomePage(
                 ShortcutsPosition.BOTTOM -> 0.54f
                 ShortcutsPosition.CUSTOM -> settings.shortcutsVerticalBias
             }
-            val topPaddingDp = maxHeight * verticalRatio
+            val topPaddingDp = (maxHeight * verticalRatio.coerceAtLeast(0f)).coerceAtLeast(0.dp)
 
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = topPaddingDp, start = 18.dp, end = 18.dp),
+                    .padding(top = topPaddingDp.coerceAtLeast(0.dp), start = 18.dp, end = 18.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 val homeFont = LocalCustomFontFamily.current

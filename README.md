@@ -22,14 +22,14 @@
 
 ---
 
-## Download (`v1.3.0`)
+## Download (`v2.0.0`)
 
-All APKs are built in the cloud via GitHub Actions with R8 minification and resource shrinking enabled.
+All APKs are built in the cloud via GitHub Actions with R8 minification and resource shrinking enabled. Full changelog: [RELEASE_NOTES.md](RELEASE_NOTES.md).
 
 | Architecture | Download |
 |---|---|
-| **ARM64** (most Android devices) | [Kiri-v1.3.0-arm64-v8a.apk](https://github.com/JHayDEr21/KIRI-Browser/releases/download/v1.3.0/Kiri-v1.3.0-arm64-v8a.apk) |
-| **ARM32** (legacy devices) | [Kiri-v1.3.0-armeabi-v7a.apk](https://github.com/JHayDEr21/KIRI-Browser/releases/download/v1.3.0/Kiri-v1.3.0-armeabi-v7a.apk) |
+| **ARM64** (most Android devices) | [Kiri-v2.0.0-arm64-v8a.apk](https://github.com/JHayDEr21/KIRI-Browser/releases/download/v2.0.0/Kiri-v2.0.0-arm64-v8a.apk) |
+| **ARM32** (legacy devices) | [Kiri-v2.0.0-armeabi-v7a.apk](https://github.com/JHayDEr21/KIRI-Browser/releases/download/v2.0.0/Kiri-v2.0.0-armeabi-v7a.apk) |
 
 ---
 

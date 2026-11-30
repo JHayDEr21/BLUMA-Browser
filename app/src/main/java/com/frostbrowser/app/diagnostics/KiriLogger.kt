@@ -7,6 +7,7 @@ import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
+import com.frostbrowser.app.BuildConfig
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -19,7 +20,7 @@ object KiriLogger {
 
     private const val MAX_MEMORY_ENTRIES = 250
     private const val MAX_LOG_BYTES = 200 * 1024
-    private const val KIRI_VERSION = "1.3.0"
+    private val KIRI_VERSION = BuildConfig.VERSION_NAME
 
     private val lock = Any()
     private val ringBuffer = ArrayDeque<String>(MAX_MEMORY_ENTRIES)

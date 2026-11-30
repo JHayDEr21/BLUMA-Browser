@@ -300,8 +300,11 @@ fun BrowserScreen(
     )
 
     val scrollY = activeTab?.currentScrollY ?: 0
-    val classicTopExpandedHeight = measuredTopBarDp.coerceAtLeast(statusBarHeightDp + 58.dp)
-    val pillTopExpandedHeight = if (measuredTopBarDp > 0.dp) measuredTopBarDp + statusBarHeightDp + 6.dp else statusBarHeightDp + 68.dp
+    val classicTopExpandedHeight = measuredTopBarDp
+        .coerceAtLeast(statusBarHeightDp + 58.dp)
+        .coerceAtLeast(0.dp)
+    val pillTopExpandedHeight = (if (measuredTopBarDp > 0.dp) measuredTopBarDp + statusBarHeightDp + 6.dp else statusBarHeightDp + 68.dp)
+        .coerceAtLeast(0.dp)
 
     val topContentPaddingDp by animateDpAsState(
         targetValue = when {
@@ -312,8 +315,8 @@ fun BrowserScreen(
                 if (!isCompactNow && scrollY <= 4) pillTopExpandedHeight else 0.dp
             !isTopNav && settings.chameleonTopBarEnabled && scrollY <= 4 -> statusBarHeightDp
             else -> 0.dp
-        },
-        animationSpec = KiriSpring.gentle(),
+        }.coerceAtLeast(0.dp),
+        animationSpec = KiriSpring.noBouncy(),
         label = "webTopPadding"
     )
 
@@ -336,7 +339,7 @@ fun BrowserScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(top = topContentPaddingDp)
+                .padding(top = topContentPaddingDp.coerceAtLeast(0.dp))
                 .hazeSource(state = hazeState)
         ) {
             if (activeTab != null) {
@@ -526,7 +529,7 @@ fun BrowserScreen(
                 isRefreshing = isPullRefreshing,
                 modifier = Modifier
                     .align(Alignment.TopCenter)
-                    .padding(top = statusBarHeightDp + if (isTopNav) 66.dp else 10.dp),
+                    .padding(top = (statusBarHeightDp + if (isTopNav) 66.dp else 10.dp).coerceAtLeast(0.dp)),
                 containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                 color = MaterialTheme.colorScheme.primary
             )
@@ -648,7 +651,9 @@ fun BrowserScreen(
             modifier = Modifier.align(Alignment.TopCenter)
         ) {
             selectionInfo?.let { sel ->
-                val targetYDp = (topContentPaddingDp + sel.topDp.dp - 62.dp).coerceAtLeast(statusBarHeightDp + 12.dp)
+                val targetYDp = (topContentPaddingDp + sel.topDp.dp - 62.dp)
+                    .coerceAtLeast(statusBarHeightDp + 12.dp)
+                    .coerceAtLeast(0.dp)
                 val pillColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = (settings.glassOpacity + 0.08f).coerceIn(0.4f, 0.96f))
                 val pillStyle = remember(pillColor, settings.blurRadiusDp) {
                     HazeStyle(
@@ -659,7 +664,7 @@ fun BrowserScreen(
                 }
                 Row(
                     modifier = Modifier
-                        .padding(top = targetYDp, start = 12.dp, end = 12.dp)
+                        .padding(top = targetYDp.coerceAtLeast(0.dp), start = 12.dp, end = 12.dp)
                         .clip(CircleShape)
                         .hazeEffect(state = hazeState, style = pillStyle)
                         .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f), CircleShape)
