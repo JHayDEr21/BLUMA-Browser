@@ -24,10 +24,10 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.pulltorefresh.PullToRefreshState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
-import androidx.lifecycle.lifecycleScope
 import com.frostbrowser.app.browser.BrowserTab
 import com.frostbrowser.app.browser.PendingDownload
 import com.frostbrowser.app.browser.TabManager
@@ -36,7 +36,6 @@ import com.frostbrowser.app.settings.ToolbarBehavior
 import com.frostbrowser.app.ui.BrowserScreen
 import com.frostbrowser.app.ui.theme.FrostBrowserTheme
 import com.frostbrowser.app.ui.theme.resolveDarkTheme
-import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 class MainActivity : ComponentActivity() {
@@ -46,6 +45,8 @@ class MainActivity : ComponentActivity() {
     private var deferredDownload: PendingDownload? = null
     private var isScrolledCompact by mutableStateOf(false)
     private var isPullRefreshing by mutableStateOf(false)
+    private var pullSnapTarget by mutableFloatStateOf(0f)
+    private var isPullDragging by mutableStateOf(false)
     private var accumulatedScrollDy = 0
 
     private val pullAnim = Animatable(0f, Float.VectorConverter)
@@ -86,16 +87,17 @@ class MainActivity : ComponentActivity() {
             onDownloadRequested = ::handleDownload,
             onWebScrollDelta = ::handleWebScrollDelta,
             onPullProgress = { fraction ->
-                lifecycleScope.launch { pullToRefreshState.snapTo(fraction) }
+                isPullDragging = true
+                pullSnapTarget = fraction
             },
             onPullRelease = { triggered ->
+                isPullDragging = false
                 if (triggered) {
                     isPullRefreshing = true
-                    lifecycleScope.launch { pullToRefreshState.animateToThreshold() }
                     tabManager.activeTab?.webView?.reload()
                 } else {
                     isPullRefreshing = false
-                    lifecycleScope.launch { pullToRefreshState.animateToHidden() }
+                    pullSnapTarget = 0f
                 }
             }
         )
@@ -118,11 +120,24 @@ class MainActivity : ComponentActivity() {
                 enableEdgeToEdge(statusBarStyle = barStyle, navigationBarStyle = barStyle)
             }
 
+            LaunchedEffect(isPullDragging, pullSnapTarget) {
+                if (isPullDragging) {
+                    pullToRefreshState.snapTo(pullSnapTarget)
+                } else if (!isPullRefreshing) {
+                    pullToRefreshState.animateToHidden()
+                }
+            }
+
             val activeLoading = tabManager.activeTab?.isLoading == true
             LaunchedEffect(activeLoading, isPullRefreshing) {
-                if (isPullRefreshing && !activeLoading) {
-                    isPullRefreshing = false
-                    pullToRefreshState.animateToHidden()
+                if (isPullRefreshing) {
+                    if (activeLoading) {
+                        pullToRefreshState.animateToThreshold()
+                    } else {
+                        isPullRefreshing = false
+                        pullSnapTarget = 0f
+                        pullToRefreshState.animateToHidden()
+                    }
                 }
             }
 

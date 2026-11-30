@@ -77,7 +77,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.util.lerp
 import com.frostbrowser.app.settings.BrowserSettingsStore
 import com.frostbrowser.app.settings.ClockVisualStyle
 import com.frostbrowser.app.settings.HomeBackgroundStyle
@@ -662,8 +661,8 @@ private fun ShortcutsCarousel(
                 .height(176.dp)
         ) { page ->
             val pageOffset = ((pagerState.currentPage - page) + pagerState.currentPageOffsetFraction).absoluteValue
-            val scale = lerp(0.78f, 1.04f, (1f - pageOffset).coerceIn(0f, 1f))
-            val alpha = lerp(0.50f, 1f, (1f - pageOffset).coerceIn(0f, 1f))
+            val scale = lerpFloat(0.78f, 1.04f, (1f - pageOffset).coerceIn(0f, 1f))
+            val alpha = lerpFloat(0.50f, 1f, (1f - pageOffset).coerceIn(0f, 1f))
 
             if (page < shortcuts.size) {
                 val shortcut = shortcuts[page]
@@ -996,6 +995,9 @@ fun AddShortcutDialog(
         }
     )
 }
+
+private fun lerpFloat(start: Float, stop: Float, fraction: Float): Float =
+    start + (stop - start) * fraction
 
 private fun decodeSampledBitmap(path: String, maxDimension: Int): Bitmap? {
     return runCatching {
