@@ -160,10 +160,10 @@ fun OnboardingScreen(
                         }
                     },
                     onOpenIssues = {
-                        openExternalOrInApp("https://github.com/JHayDEr21/Frost-Browser/issues/new")
+                        openExternalOrInApp("https://github.com/JHayDEr21/KIRI-Browser/issues/new")
                     },
                     onOpenPullRequests = {
-                        openExternalOrInApp("https://github.com/JHayDEr21/Frost-Browser/pulls")
+                        openExternalOrInApp("https://github.com/JHayDEr21/KIRI-Browser/pulls")
                     }
                 )
             }
@@ -334,7 +334,7 @@ private fun OnboardingPage1(
 
     LaunchedEffect(Unit) {
         langEntries = fetchLocaleManifest().ifEmpty {
-            listOf(LocaleEntry("en", "English", "English", "en.xml", "Kiri Team", builtin = true))
+            listOf(LocaleEntry("en", "English", "English", "en.xml", "Bluma Team", builtin = true))
         }
         loadingManifest = false
     }
@@ -367,7 +367,7 @@ private fun OnboardingPage1(
         ) {
             Image(
                 painter = painterResource(R.drawable.ic_launcher_foreground),
-                contentDescription = "Kiri",
+                contentDescription = "Bluma",
                 modifier = Modifier.size(114.dp)
             )
         }
@@ -670,7 +670,7 @@ private fun OnboardingPage4(
             ) {
                 Image(
                     painter = painterResource(R.drawable.ic_launcher_foreground),
-                    contentDescription = "Kiri",
+                    contentDescription = "Bluma",
                     modifier = Modifier.size(108.dp)
                 )
             }

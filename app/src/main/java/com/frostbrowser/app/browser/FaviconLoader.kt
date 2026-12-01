@@ -98,7 +98,7 @@ object FaviconLoader {
                 connectTimeout = 5000
                 readTimeout = 5000
                 instanceFollowRedirects = true
-                setRequestProperty("User-Agent", "Kiri/1.0.0 Android")
+                setRequestProperty("User-Agent", "Bluma/2.1.0 Android")
             }
             connection.inputStream.use { stream ->
                 BitmapFactory.decodeStream(stream)

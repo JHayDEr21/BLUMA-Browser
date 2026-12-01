@@ -51,7 +51,7 @@ object KiriLogger {
     fun setDeveloperMode(enabled: Boolean) {
         isEnabled = enabled
         if (enabled) {
-            log("DEV", "Developer Mode enabled (${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE} / SDK ${Build.VERSION.SDK_INT}, Kiri $KIRI_VERSION)")
+            log("DEV", "Developer Mode enabled (${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE} / SDK ${Build.VERSION.SDK_INT}, Bluma $KIRI_VERSION)")
         }
     }
 
@@ -98,13 +98,13 @@ object KiriLogger {
     }
 
     fun buildGitHubIssueUrl(): String {
-        val deviceInfo = "${Build.MANUFACTURER} ${Build.MODEL} · Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT}) · Kiri v$KIRI_VERSION"
+        val deviceInfo = "${Build.MANUFACTURER} ${Build.MODEL} · Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT}) · Bluma v$KIRI_VERSION"
         val rawTail = readLogs().takeLast(2400).ifBlank { "(no diagnostic entries recorded)" }
-        val title = Uri.encode("Bug report: Kiri v$KIRI_VERSION (${Build.MODEL})")
+        val title = Uri.encode("Bug report: Bluma v$KIRI_VERSION (${Build.MODEL})")
         val body = Uri.encode(
             "### Environment\n- Device: $deviceInfo\n\n### Steps to Reproduce\n1. \n\n### Diagnostic Logs\n```\n$rawTail\n```"
         )
-        return "https://github.com/JHayDEr21/Frost-Browser/issues/new?labels=bug&title=$title&body=$body"
+        return "https://github.com/JHayDEr21/KIRI-Browser/issues/new?labels=bug&title=$title&body=$body"
     }
 
     private fun appendToDisk(entry: String) {
@@ -128,7 +128,7 @@ object KiriLogger {
             if (isEnabled) {
                 log(
                     "CRASH",
-                    "Uncaught exception on thread '${thread.name}' | ${Build.MANUFACTURER} ${Build.MODEL} | Android ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT}) | Kiri v$KIRI_VERSION",
+                    "Uncaught exception on thread '${thread.name}' | ${Build.MANUFACTURER} ${Build.MODEL} | Android ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT}) | Bluma v$KIRI_VERSION",
                     throwable
                 )
             }

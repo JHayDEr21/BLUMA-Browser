@@ -352,7 +352,7 @@ private fun SettingsHubContent(
                 add(SettingsSearchEntry(labelLogs, "logs crash report stacktrace error diagnostics", SettingsRoute.LOGS))
             }
             add(SettingsSearchEntry(labelContribute, "contribute feature bug github issues pull requests translations", SettingsRoute.CONTRIBUTE))
-            add(SettingsSearchEntry(labelAbout, "about kiri jhayder github credits version", SettingsRoute.ABOUT))
+            add(SettingsSearchEntry(labelAbout, "about bluma jhayder github credits version", SettingsRoute.ABOUT))
         }
     }
 
@@ -1332,10 +1332,10 @@ private fun PrivacySettingsPage(
                 SegmentedChoiceCard(
                     shape = topSegmentShape(),
                     title = kiriStr("privacy_backup_section", R.string.privacy_backup_section),
-                    subtitle = "kiri_backup.json"
+                    subtitle = "bluma_backup.json"
                 ) {
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        FilledTonalButton(onClick = { exportBackupLauncher.launch("kiri_backup.json") }) {
+                        FilledTonalButton(onClick = { exportBackupLauncher.launch("bluma_backup.json") }) {
                             Text(kiriStr("settings_backup_export", R.string.settings_backup_export))
                         }
                         OutlinedButton(onClick = { importBackupLauncher.launch(arrayOf("application/json", "*/*")) }) {
@@ -1488,7 +1488,7 @@ private fun AboutKiriPage(
                 }
                 Spacer(modifier = Modifier.height(14.dp))
                 Text(
-                    text = "Kiri v${BuildConfig.VERSION_NAME}",
+                    text = "Bluma v${BuildConfig.VERSION_NAME}",
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold
                 )
@@ -1590,7 +1590,7 @@ private fun LogsSettingsPage(
                     onClick = {
                         val content = logsText.ifBlank { emptyMsg }
                         val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                        cm.setPrimaryClip(ClipData.newPlainText("Kiri Logs", content))
+                        cm.setPrimaryClip(ClipData.newPlainText("Bluma Logs", content))
                         Toast.makeText(context, copiedMsg, Toast.LENGTH_SHORT).show()
                     },
                     modifier = Modifier.weight(1f)
@@ -1661,7 +1661,7 @@ private fun ContributeSettingsPage(
                     title = kiriStr("contribute_feature_title", R.string.contribute_feature_title),
                     subtitle = kiriStr("contribute_feature_sub", R.string.contribute_feature_sub),
                     onClick = {
-                        onOpenUrlInBrowser("https://github.com/JHayDEr21/Frost-Browser/issues/new?labels=enhancement")
+                        onOpenUrlInBrowser("https://github.com/JHayDEr21/KIRI-Browser/issues/new?labels=enhancement")
                     }
                 )
                 SettingsCategoryRow(
@@ -1670,7 +1670,7 @@ private fun ContributeSettingsPage(
                     title = kiriStr("contribute_bug_title", R.string.contribute_bug_title),
                     subtitle = kiriStr("contribute_bug_sub", R.string.contribute_bug_sub),
                     onClick = {
-                        onOpenUrlInBrowser("https://github.com/JHayDEr21/Frost-Browser/issues/new?labels=bug")
+                        onOpenUrlInBrowser("https://github.com/JHayDEr21/KIRI-Browser/issues/new?labels=bug")
                     }
                 )
                 SegmentedChoiceCard(
@@ -1683,13 +1683,13 @@ private fun ContributeSettingsPage(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Button(
-                            onClick = { onOpenUrlInBrowser("https://github.com/JHayDEr21/Frost-Browser/pulls") },
+                            onClick = { onOpenUrlInBrowser("https://github.com/JHayDEr21/KIRI-Browser/pulls") },
                             modifier = Modifier.weight(1f)
                         ) {
                             Text(kiriStr("contribute_open_prs", R.string.contribute_open_prs), maxLines = 1)
                         }
                         FilledTonalButton(
-                            onClick = { onOpenUrlInBrowser("https://github.com/JHayDEr21/Frost-Browser/tree/main/locales") },
+                            onClick = { onOpenUrlInBrowser("https://github.com/JHayDEr21/KIRI-Browser/tree/main/locales") },
                             modifier = Modifier.weight(1f)
                         ) {
                             Text(kiriStr("contribute_open_locales", R.string.contribute_open_locales), maxLines = 1)

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Kiri Preview Studio — 1280×640 Card Generator</title>
+  <title>Bluma Preview Studio — 1280×640 Card Generator</title>
   <style>
     :root {
       --bg: #0d1117;
@@ -13,7 +13,6 @@
       --text: #f0f6fc;
       --muted: #8b949e;
       --accent: #38bdf8;
-      --accent-soft: rgba(56, 189, 248, 0.14);
     }
 
     * { box-sizing: border-box; }
@@ -161,7 +160,7 @@
       padding: 13px 16px;
       border-radius: 12px;
       border: none;
-      background: linear-gradient(135deg, #38bdf8, #6366f1);
+      background: linear-gradient(135deg, #38bdf8, #a855f7);
       color: #081018;
       font-weight: 700;
       font-size: 0.94rem;
@@ -211,7 +210,7 @@
 <body>
   <aside>
     <header>
-      <h1>Kiri Preview Studio</h1>
+      <h1>Bluma Preview Studio</h1>
       <p>100% offline README card generator (1280×640 PNG)</p>
     </header>
 
@@ -238,10 +237,10 @@
       <label>
         Dark Accent Theme
         <select id="themeSelect">
-          <option value="mist">Niebla Azul (Mist Blue)</option>
-          <option value="amoled">Carbón AMOLED (Pure Dark)</option>
-          <option value="forest">Bosque Profundo (Deep Forest)</option>
-          <option value="amethyst">Amatista (Amethyst)</option>
+          <option value="mist">Mist Cyan (Blue)</option>
+          <option value="amoled">AMOLED Charcoal</option>
+          <option value="forest">Deep Emerald</option>
+          <option value="amethyst">Amethyst</option>
         </select>
       </label>
       <label>
@@ -259,7 +258,6 @@
 
     <div class="group" id="slotsContainer">
       <p class="group-title">Screenshots &amp; Labels</p>
-      <!-- Slot 1 -->
       <div class="slot-row">
         <label>
           Shot 1 Label
@@ -272,7 +270,6 @@
         <input type="file" accept="image/*" hidden onchange="loadShot(0, event)" />
       </label>
 
-      <!-- Slot 2 -->
       <div class="slot-row">
         <label>
           Shot 2 Label
@@ -285,7 +282,6 @@
         <input type="file" accept="image/*" hidden onchange="loadShot(1, event)" />
       </label>
 
-      <!-- Slot 3 -->
       <div id="slot3Wrap" style="display:flex;flex-direction:column;gap:10px;">
         <div class="slot-row">
           <label>
@@ -338,10 +334,10 @@
       forest: {
         bg1: "#071410",
         bg2: "#102820",
-        glowA: "rgba(52, 211, 153, 0.24)",
+        glowA: "rgba(16, 185, 129, 0.24)",
         glowB: "rgba(45, 212, 191, 0.14)",
         accent: "#6EE7B7",
-        pillBg: "rgba(52, 211, 153, 0.14)",
+        pillBg: "rgba(16, 185, 129, 0.14)",
         pillBorder: "rgba(110, 231, 183, 0.40)",
         wave: "rgba(110, 231, 183, 0.07)",
         dots: "rgba(148, 163, 184, 0.13)"
@@ -349,10 +345,10 @@
       amethyst: {
         bg1: "#110B1E",
         bg2: "#1F1436",
-        glowA: "rgba(192, 132, 252, 0.25)",
+        glowA: "rgba(168, 85, 247, 0.25)",
         glowB: "rgba(129, 140, 248, 0.18)",
         accent: "#D8B4FE",
-        pillBg: "rgba(192, 132, 252, 0.15)",
+        pillBg: "rgba(168, 85, 247, 0.15)",
         pillBorder: "rgba(216, 180, 254, 0.40)",
         wave: "rgba(216, 180, 254, 0.075)",
         dots: "rgba(203, 213, 225, 0.13)"
@@ -439,33 +435,39 @@
       render();
     }
 
-    function drawMiniKiriMark(x, y, size) {
+    function drawMiniBlumaPrism(x, y, size) {
       ctx.save();
       ctx.translate(x, y);
       roundRectPath(ctx, 0, 0, size, size, size * 0.25);
       const bg = ctx.createLinearGradient(0, 0, size, size);
-      bg.addColorStop(0, "#0F172A");
-      bg.addColorStop(1, "#1E293B");
+      bg.addColorStop(0, "#0B1324");
+      bg.addColorStop(1, "#0284C7");
       ctx.fillStyle = bg;
       ctx.fill();
-      ctx.strokeStyle = "rgba(125,211,252,0.4)";
+      ctx.strokeStyle = "rgba(125,211,252,0.45)";
       ctx.lineWidth = 1;
       ctx.stroke();
 
       const s = size / 108;
       ctx.scale(s, s);
-      ctx.fillStyle = "#BAE6FD";
-      ctx.beginPath();
-      ctx.arc(54, 44, 15, 0, Math.PI * 2);
-      ctx.fill();
 
-      roundRectPath(ctx, 25, 55, 57, 16, 8);
-      ctx.fillStyle = "rgba(186,230,253,0.82)";
+      // Upper-left prism facet
+      ctx.save();
+      ctx.translate(47, 48);
+      ctx.rotate(Math.PI / 4);
+      roundRectPath(ctx, -18, -18, 36, 36, 6);
+      ctx.fillStyle = "rgba(224,242,254,0.68)";
       ctx.fill();
+      ctx.restore();
 
-      roundRectPath(ctx, 31, 62, 46, 9, 4.5);
+      // Lower-right prism facet
+      ctx.save();
+      ctx.translate(61, 60);
+      ctx.rotate(Math.PI / 4);
+      roundRectPath(ctx, -18, -18, 36, 36, 6);
       ctx.fillStyle = "#FFFFFF";
       ctx.fill();
+      ctx.restore();
       ctx.restore();
     }
 
@@ -492,7 +494,7 @@
       const H = 640;
       const themeKey = document.getElementById("themeSelect").value;
       const theme = THEMES[themeKey] || THEMES.mist;
-      const title = document.getElementById("cardTitle").value.trim() || "Kiri Browser";
+      const title = document.getElementById("cardTitle").value.trim() || "Bluma Browser";
       const subtitle = document.getElementById("cardSubtitle").value.trim();
       const count = parseInt(document.getElementById("slotCount").value, 10) || 3;
       document.getElementById("slot3Wrap").style.display = count === 3 ? "flex" : "none";
@@ -502,14 +504,12 @@
       roundRectPath(ctx, 0, 0, W, H, 28);
       ctx.clip();
 
-      // Background gradient
       const bgGrad = ctx.createLinearGradient(0, 0, W, H);
       bgGrad.addColorStop(0, theme.bg1);
       bgGrad.addColorStop(1, theme.bg2);
       ctx.fillStyle = bgGrad;
       ctx.fillRect(0, 0, W, H);
 
-      // Dot grid
       ctx.fillStyle = theme.dots;
       for (let gx = 22; gx < W; gx += 28) {
         for (let gy = 22; gy < H; gy += 28) {
@@ -519,7 +519,6 @@
         }
       }
 
-      // Soft ambient glows
       const g1 = ctx.createRadialGradient(220, 170, 10, 220, 170, 420);
       g1.addColorStop(0, theme.glowA);
       g1.addColorStop(1, "rgba(0,0,0,0)");
@@ -532,7 +531,6 @@
       ctx.fillStyle = g2;
       ctx.fillRect(0, 0, W, H);
 
-      // Subtle atmospheric wave
       ctx.beginPath();
       ctx.moveTo(-20, 470);
       ctx.bezierCurveTo(280, 405, 580, 545, 920, 455);
@@ -543,12 +541,10 @@
       ctx.fillStyle = theme.wave;
       ctx.fill();
 
-      // Left column text
       const leftX = 64;
       const leftMaxW = count === 3 ? 356 : 410;
 
-      // Version badge
-      roundRectPath(ctx, leftX, 64, 114, 30, 15);
+      roundRectPath(ctx, leftX, 64, 124, 30, 15);
       ctx.fillStyle = theme.pillBg;
       ctx.fill();
       ctx.strokeStyle = theme.pillBorder;
@@ -558,9 +554,8 @@
       ctx.font = "600 13px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
       ctx.fillStyle = theme.accent;
       ctx.textAlign = "center";
-      ctx.fillText("Kiri v2.0.0", leftX + 57, 84);
+      ctx.fillText("Bluma v2.1.0", leftX + 62, 84);
 
-      // Main Title
       ctx.textAlign = "left";
       ctx.fillStyle = "#F0F6FC";
       ctx.font = "800 44px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
@@ -571,7 +566,6 @@
         curY += 52;
       }
 
-      // Subtitle
       if (subtitle) {
         curY += 6;
         ctx.fillStyle = "#9FB1C8";
@@ -583,16 +577,14 @@
         }
       }
 
-      // Bottom-left Kiri signature
-      drawMiniKiriMark(leftX, H - 86, 38);
+      drawMiniBlumaPrism(leftX, H - 86, 38);
       ctx.fillStyle = "#F0F6FC";
       ctx.font = "700 20px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
-      ctx.fillText("Kiri", leftX + 50, H - 68);
+      ctx.fillText("Bluma", leftX + 50, H - 68);
       ctx.fillStyle = "#8B949E";
       ctx.font = "400 13px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
       ctx.fillText("Weightless browsing", leftX + 50, H - 50);
 
-      // Right area: 2 or 3 phone frames
       const areaX = leftX + leftMaxW + 44;
       const areaW = W - areaX - 52;
       const gap = count === 3 ? 22 : 34;
@@ -608,7 +600,6 @@
         const fy = startY + (i === 1 && count === 3 ? -12 : 0);
         const labelText = document.getElementById("label" + i).value.trim();
 
-        // Small pill label above screenshot
         if (labelText) {
           ctx.font = "600 12.5px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
           const tw = Math.min(frameW, ctx.measureText(labelText).width + 24);
@@ -627,7 +618,6 @@
           ctx.textAlign = "left";
         }
 
-        // Shadow behind frame
         ctx.save();
         ctx.shadowColor = "rgba(0, 0, 0, 0.55)";
         ctx.shadowBlur = 28;
@@ -637,7 +627,6 @@
         ctx.fill();
         ctx.restore();
 
-        // Image / Placeholder inside rounded phone screen
         ctx.save();
         roundRectPath(ctx, fx + 4, fy + 4, frameW - 8, frameH - 8, 20);
         ctx.clip();
@@ -667,14 +656,12 @@
         }
         ctx.restore();
 
-        // Crisp bezel border
         roundRectPath(ctx, fx, fy, frameW, frameH, 24);
         ctx.strokeStyle = "rgba(255,255,255,0.18)";
         ctx.lineWidth = 1.5;
         ctx.stroke();
       }
 
-      // Outer subtle border
       roundRectPath(ctx, 0.5, 0.5, W - 1, H - 1, 28);
       ctx.strokeStyle = "rgba(255,255,255,0.12)";
       ctx.lineWidth = 1;

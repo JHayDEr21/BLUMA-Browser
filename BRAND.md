@@ -1,6 +1,6 @@
-# Kiri — Official Brand, Design & Architecture Master Sheet
+# Bluma — Official Brand, Design & Architecture Master Sheet
 
-> Single source of truth for **Kiri** (*Weightless browsing*), shared across coding assistants (Antigravity / Gemini) and design tools (Pomelli).
+> Single source of truth for **Bluma** (*Weightless browsing*), shared across coding assistants (Antigravity / Gemini) and design tools (Pomelli).
 
 ---
 
@@ -8,11 +8,11 @@
 
 | Attribute | Value |
 |---|---|
-| **App Name** | **Kiri** (from Japanese **霧**, *"mist"* / *"niebla"*) |
+| **App Name** | **Bluma** |
 | **Official Slogans** | *"Weightless browsing"* · *"Navega sin peso"* |
 | **Creator & Maintainer** | **Jhayder** ([`@JHayDEr21`](https://github.com/JHayDEr21)) |
 | **Repository** | `https://github.com/JHayDEr21/KIRI-Browser` |
-| **Current Version** | `v2.0.0` (`versionCode = 200`, `versionName = "2.0.0"`) |
+| **Current Version** | `v2.1.0` (`versionCode = 210`, `versionName = "2.1.0"`) |
 | **Application ID** | `com.frostbrowser.app` *(locked for seamless OTA/APK updates)* |
 | **Distribution** | Split Release APKs (`arm64-v8a` & `armeabi-v7a`, ~1.8–3 MB each) with persistent release signing (`kiri-release.jks` via `KEYSTORE_BASE64`, fallback to `debug`) |
 
@@ -25,8 +25,8 @@
 |---|---|---|
 | **Deep Mist Dark** | `#0D1117` | Primary atmospheric canvas background |
 | **Surface Mist** | `#161B22` | Elevated cards, sheets, and dark containers |
-| **Ice Mist Cyan** | `#38BDF8` *(and `#7DD3FC` / `#BAE6FD`)* | Brand highlights, mist glows, active badges, hero accents |
-| **Slate Glass** | `#1E293B` *(with `#0F172A` deep base)* | Adaptive icon backdrop, frosted overlays |
+| **Mist Cyan** | `#38BDF8` *(and `#7DD3FC` / `#BAE6FD`)* | Brand highlights, refractive accents, active badges |
+| **Slate Glass** | `#1E293B` *(with `#0F172A` deep base)* | Frosted overlays and dark surfaces |
 | **Dynamic Material You** | `dynamicDarkColorScheme` / `dynamicLightColorScheme` | Wallpaper-derived system tinting on Android 12+, plus **AMOLED Black** mode |
 
 ### Frosted Glass & Expressive Motion Rules
@@ -34,13 +34,14 @@
 - **Real-Time Blur (`Haze`):** Use `dev.chrisbanes.haze:haze` with `HazeProgressive.verticalGradient` on top/bottom navigation bars, menus, and bottom sheets; user-adjustable `blurRadius` and `glassOpacity` with fine borders (`0.5.dp`–`1.dp`).
 - **Spring Physics & Safe Layout Bounds:** Use `KiriSpring` motion tokens for transitions, and **always** use `Spring.DampingRatioNoBouncy` (`KiriSpring.noBouncy()`) + `.coerceAtLeast(0.dp)` for any animated or calculated `padding(...)` / `PaddingValues(...)`.
 
-### Adaptive Launcher Icon Variants
-- **5 Selectable Launcher Icons** (paired with `ic_launcher_monochrome.xml` for Android 13+ Material You themed icons):
-  - **Mist Blue** (`Mist` / `ic_launcher`)
-  - **Forest** (`Emerald`)
-  - **Amethyst** (`Ocean` / Violet-Mist accent palette)
-  - **Cherry** (`Sunset`)
-  - **Amber** (`Monolith`)
+### Adaptive Launcher Icon — Optical Prism (5 Color Variants)
+- **Geometry (`ic_launcher_foreground.xml` & `ic_launcher_monochrome.xml`):** Two overlapping rounded-corner prism/rhombus facets (Material 3 Expressive) with a diagonal optical refraction cut — zero clouds, zero letters, zero globes, plus monochrome layer for Android 13+ themed icons.
+- **5 Selectable Color Variants:**
+  - **Mist Cyan** (`#38BDF8`)
+  - **Emerald** (`#10B981`)
+  - **Amethyst** (`#A855F7`)
+  - **Coral** (`#F43F5E`)
+  - **Amber** (`#F59E0B`)
 
 ---
 

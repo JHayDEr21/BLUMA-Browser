@@ -366,7 +366,7 @@ class TabManager(
         onDownloadRequested(
             PendingDownload(
                 url = url,
-                userAgent = "Kiri/1.2.0 Android",
+                userAgent = "Bluma/2.1.0 Android",
                 contentDisposition = "",
                 mimeType = mimeTypeHint
             )

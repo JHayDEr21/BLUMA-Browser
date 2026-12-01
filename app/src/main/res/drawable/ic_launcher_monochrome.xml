@@ -3,7 +3,15 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+
+    <!-- Upper-left prism facet -->
+    <path
+        android:fillAlpha="0.65"
+        android:fillColor="#FFFFFF"
+        android:pathData="M43.5,29.5 Q47,26 50.5,29.5 L64,43 L44,63 L28.5,47.5 Q25,44 28.5,40.5 Z" />
+
+    <!-- Lower-right prism facet with diagonal refraction gap -->
     <path
         android:fillColor="#FFFFFF"
-        android:pathData="M54,29 A13,13 0 1,1 53.99,29 Z M28,58 C28,53.58 31.58,50 36,50 L72,50 C76.42,50 80,53.58 80,58 C80,62.42 76.42,66 72,66 L36,66 C31.58,66 28,62.42 28,58 Z M38,72.5 C38,70.57 39.57,69 41.5,69 L66.5,69 C68.43,69 70,70.57 70,72.5 C70,74.43 68.43,76 66.5,76 L41.5,76 C39.57,76 38,74.43 38,72.5 Z" />
+        android:pathData="M67,46 L79.5,58.5 Q83,62 79.5,65.5 L64.5,80.5 Q61,84 57.5,80.5 L47,70 Z" />
 </vector>

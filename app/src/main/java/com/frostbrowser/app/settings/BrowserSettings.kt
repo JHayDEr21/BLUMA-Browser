@@ -125,11 +125,11 @@ enum class KiriIconStyle(
     @StringRes val labelRes: Int,
     val previewColorHex: Long
 ) {
-    MIST(".LauncherMist", "appearance_icon_mist", R.string.appearance_icon_mist, 0xFF1E293B),
-    OCEAN(".LauncherOcean", "appearance_icon_ocean", R.string.appearance_icon_ocean, 0xFF0369A1),
-    EMERALD(".LauncherEmerald", "appearance_icon_emerald", R.string.appearance_icon_emerald, 0xFF047857),
-    SUNSET(".LauncherSunset", "appearance_icon_sunset", R.string.appearance_icon_sunset, 0xFFB45309),
-    MONOLITH(".LauncherMonolith", "appearance_icon_monolith", R.string.appearance_icon_monolith, 0xFF09090B)
+    MIST(".LauncherMist", "appearance_icon_mist", R.string.appearance_icon_mist, 0xFF38BDF8),
+    EMERALD(".LauncherEmerald", "appearance_icon_emerald", R.string.appearance_icon_emerald, 0xFF10B981),
+    OCEAN(".LauncherOcean", "appearance_icon_ocean", R.string.appearance_icon_ocean, 0xFFA855F7),
+    SUNSET(".LauncherSunset", "appearance_icon_sunset", R.string.appearance_icon_sunset, 0xFFF43F5E),
+    MONOLITH(".LauncherMonolith", "appearance_icon_monolith", R.string.appearance_icon_monolith, 0xFFF59E0B)
 }
 
 enum class PlaygroundItemType { CLOCK, TEXT, STICKER }
@@ -820,7 +820,7 @@ class BrowserSettingsStore(context: Context) {
 
     private fun exportBackupJson(): String {
         val root = JSONObject().apply {
-            put("app", "Kiri")
+            put("app", "Bluma")
             put("version", 2)
             put(KEY_THEME_MODE, themeMode.name)
             put(KEY_DYNAMIC_COLORS, dynamicColors)
@@ -876,7 +876,8 @@ class BrowserSettingsStore(context: Context) {
 
     private fun importBackupJson(raw: String): Boolean {
         val obj = JSONObject(raw)
-        if (obj.optString("app") != "Kiri" && !obj.has(KEY_THEME_MODE)) return false
+        val appName = obj.optString("app")
+        if (appName != "Bluma" && appName != "Kiri" && !obj.has(KEY_THEME_MODE)) return false
 
         obj.optString(KEY_THEME_MODE).takeIf { it.isNotBlank() }?.let {
             runCatching { updateThemeMode(AppThemeMode.valueOf(it)) }

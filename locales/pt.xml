@@ -1,16 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Kiri</string>
-    <string name="process_text_search">Pesquisar no Kiri</string>
+    <string name="app_name">Bluma</string>
+    <string name="process_text_search">Pesquisar no Bluma</string>
 
     <string name="greeting_morning">Bom dia</string>
     <string name="greeting_afternoon">Boa tarde</string>
     <string name="greeting_evening">Boa noite</string>
-    <string name="home_title">Início Kiri</string>
+    <string name="home_title">Início Bluma</string>
     <string name="home_private_title">Aba privada</string>
     <string name="home_private_badge">Privada</string>
-    <string name="home_subtitle_normal">%1$s · Kiri</string>
-    <string name="home_subtitle_private">Kiri Privado · Navegação sem peso</string>
+    <string name="home_subtitle_normal">%1$s · Bluma</string>
+    <string name="home_subtitle_private">Bluma Privado · Navegação sem peso</string>
     <string name="home_search_hint">Pesquise ou digite um endereço…</string>
     <string name="home_quick_access">Acesso Rápido</string>
     <string name="home_add">Adicionar</string>
@@ -56,7 +56,7 @@
     <string name="nav_search">Pesquisar</string>
     <string name="nav_clear">Limpar</string>
     <string name="nav_go">Ir</string>
-    <string name="nav_url_hint">Pesquisar no Kiri ou digitar URL…</string>
+    <string name="nav_url_hint">Pesquisar no Bluma ou digitar URL…</string>
     <string name="nav_find_hint">Localizar na página…</string>
     <string name="nav_prev_match">Anterior</string>
     <string name="nav_next_match">Próximo</string>
@@ -90,7 +90,7 @@
     <string name="menu_desktop_site">Site para computador</string>
     <string name="menu_fullscreen">Tela cheia imersiva</string>
     <string name="menu_translate_page">Traduzir página</string>
-    <string name="menu_add_kiri_home">Adicionar ao Início Kiri</string>
+    <string name="menu_add_kiri_home">Adicionar ao Início Bluma</string>
     <string name="menu_add_launcher">Adicionar à tela inicial</string>
     <string name="menu_view_source">Ver código-fonte</string>
     <string name="menu_no_images">Sem imagens</string>
@@ -102,7 +102,7 @@
     <string name="menu_logs">Logs</string>
     <string name="menu_settings">Configurações</string>
     <string name="menu_copied_link">Link copiado</string>
-    <string name="menu_added_home">Adicionado ao Início Kiri</string>
+    <string name="menu_added_home">Adicionado ao Início Bluma</string>
     <string name="menu_shortcut_pinned">Solicitação de atalho enviada</string>
     <string name="menu_bookmark_added">Favorito salvo</string>
     <string name="menu_bookmark_removed">Favorito removido</string>
@@ -110,7 +110,7 @@
 
     <string name="site_info_secure">Conexão segura (HTTPS)</string>
     <string name="site_info_not_secure">Conexão não segura (HTTP)</string>
-    <string name="site_info_internal">Página interna do Kiri</string>
+    <string name="site_info_internal">Página interna do Bluma</string>
     <string name="site_info_cert_issued">Certificado: %1$s</string>
     <string name="site_info_blocked_here">Bloqueados nesta página: %1$d</string>
     <string name="site_info_shield_site">Escudo uBO Lite neste site</string>
@@ -210,11 +210,11 @@
     <string name="settings_contribute">Contribuir</string>
     <string name="settings_contribute_sub">Sugerir recursos, reportar erros, traduções e PRs</string>
     <string name="settings_contribute_crumb">Ajustes &gt; Contribuir</string>
-    <string name="settings_about">Sobre o Kiri</string>
+    <string name="settings_about">Sobre o Bluma</string>
     <string name="settings_about_sub">Versão, criador, GitHub e créditos open source</string>
-    <string name="settings_about_crumb">Ajustes &gt; Sobre o Kiri</string>
+    <string name="settings_about_crumb">Ajustes &gt; Sobre o Bluma</string>
 
-    <string name="appearance_preview_pill">Pílula Kiri Frosted</string>
+    <string name="appearance_preview_pill">Pílula Bluma Frosted</string>
     <string name="appearance_theme_section">Tema e Cores</string>
     <string name="appearance_theme">Tema do aplicativo</string>
     <string name="appearance_theme_system">Seguir sistema</string>
@@ -224,12 +224,12 @@
     <string name="appearance_dynamic_colors">Cores dinâmicas (Material You)</string>
     <string name="appearance_dynamic_colors_sub">Adapta a paleta ao papel de parede (Android 12+)</string>
     <string name="appearance_icon_section">Ícone do app</string>
-    <string name="appearance_icon_title">Ícone do Kiri no launcher</string>
-    <string name="appearance_icon_mist">Névoa</string>
-    <string name="appearance_icon_ocean">Oceano</string>
+    <string name="appearance_icon_title">Ícone do Bluma no launcher</string>
+    <string name="appearance_icon_mist">Ciano Névoa</string>
+    <string name="appearance_icon_ocean">Ametista</string>
     <string name="appearance_icon_emerald">Esmeralda</string>
-    <string name="appearance_icon_sunset">Pôr do sol</string>
-    <string name="appearance_icon_monolith">Monólito</string>
+    <string name="appearance_icon_sunset">Coral</string>
+    <string name="appearance_icon_monolith">Âmbar</string>
     <string name="appearance_icon_updated">Ícone atualizado</string>
     <string name="appearance_glass_section">Controles Frosted Glass</string>
     <string name="appearance_blur_radius">Raio de desfoque</string>
@@ -264,7 +264,7 @@
 
     <string name="home_set_section">Início e Fundo</string>
     <string name="home_start_page">Página inicial</string>
-    <string name="home_start_kiri">Início Kiri (nativo)</string>
+    <string name="home_start_kiri">Início Bluma (nativo)</string>
     <string name="home_start_custom">URL personalizada</string>
     <string name="home_custom_url_label">URL personalizada</string>
     <string name="home_bg_style">Estilo de fundo</string>
@@ -396,8 +396,8 @@
     <string name="contribute_open_prs">Pull Requests</string>
     <string name="contribute_open_locales">Pasta locales/</string>
 
-    <string name="about_title">Sobre o Kiri</string>
-    <string name="about_version">Kiri v2.0.0</string>
+    <string name="about_title">Sobre o Bluma</string>
+    <string name="about_version">Bluma v2.1.0</string>
     <string name="about_slogan">Navegação sem peso.</string>
     <string name="about_creator">Criado por Jhayder · @JHayDEr21</string>
     <string name="about_github_profile">Perfil GitHub</string>
@@ -412,12 +412,12 @@
     <string name="onboarding_skip">Pular</string>
     <string name="onboarding_next">Próximo</string>
     <string name="onboarding_start">Começar a navegar</string>
-    <string name="onboarding_set_default">Definir Kiri como navegador padrão</string>
-    <string name="onboarding_p1_title">Bem-vindo ao Kiri</string>
+    <string name="onboarding_set_default">Definir Bluma como navegador padrão</string>
+    <string name="onboarding_p1_title">Bem-vindo ao Bluma</string>
     <string name="onboarding_p1_subtitle">Navegação sem peso.</string>
     <string name="onboarding_p1_choose_language">Idioma</string>
     <string name="onboarding_p2_title">Layout e Aparência</string>
-    <string name="onboarding_p2_subtitle">Deixe o Kiri com a sua cara.</string>
+    <string name="onboarding_p2_subtitle">Deixe o Bluma com a sua cara.</string>
     <string name="onboarding_p2_bar_style">Estilo da barra</string>
     <string name="onboarding_p2_position">Posição</string>
     <string name="onboarding_p2_theme">Tema</string>
@@ -429,7 +429,7 @@
     <string name="onboarding_p3_https">Modo somente HTTPS</string>
     <string name="onboarding_p4_title">Pronto e Contribuir</string>
     <string name="onboarding_p4_subtitle">Tudo configurado. Aproveite a leveza.</string>
-    <string name="onboarding_contribute_title">Ajude a construir o Kiri</string>
+    <string name="onboarding_contribute_title">Ajude a construir o Bluma</string>
     <string name="onboarding_contribute_sub">Código aberto no GitHub — envie bugs ou traduções.</string>
     <string name="onboarding_contribute_issues">Issues</string>
     <string name="onboarding_contribute_prs">Pull Requests</string>

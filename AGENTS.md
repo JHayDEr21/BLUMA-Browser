@@ -1,11 +1,11 @@
-﻿# Reglas del Proyecto — Kiri (Material 3 Expressive + Frosted Glass)
+# Reglas del Proyecto — Bluma (Material 3 Expressive + Frosted Glass)
 
 > **IMPORTANTE — Fuente Única de Verdad (`BRAND.md`):** Consulta siempre [`BRAND.md`](BRAND.md) antes de implementar nuevas funciones, modificar la interfaz o realizar cambios visuales, de marca o de arquitectura.
 
 ## Entorno y Compilacion (CRITICO)
 - **NO compilar localmente:** Nunca ejecutes `./gradlew`, `gradle` ni descargues el Android SDK en esta PC. La compilacion se realiza exclusivamente en la nube mediante `.github/workflows/build-apk.yml`.
 - Al terminar de generar o modificar archivos, haz `git add .`, `git commit` y `git push origin main` para que GitHub Actions compile el APK.
-- **APK instalable directo:** En `app/build.gradle.kts`, configura `buildTypes.release` con `isMinifyEnabled = true`, `isShrinkResources = true` y `signingConfig = signingConfigs.getByName("debug")` para que el APK pese menos de 4 MB y se instale directo en cualquier Android.
+- **APK instalable directo y firma persistente:** En `app/build.gradle.kts`, mantén `isMinifyEnabled = true`, `isShrinkResources = true` y la firma persistente configurada (`kiri-release.jks` si existe `KEYSTORE_BASE64`, con respaldo `debug`) sin alterar `applicationId` (`com.frostbrowser.app`).
 
 ## Arquitectura y Dependencias
 - Lenguaje: **Kotlin** + **Jetpack Compose** + **Android System WebView** (`android.webkit.WebView`).

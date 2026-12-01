@@ -1,16 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Kiri</string>
-    <string name="process_text_search">Найти в Kiri</string>
+    <string name="app_name">Bluma</string>
+    <string name="process_text_search">Найти в Bluma</string>
 
     <string name="greeting_morning">Доброе утро</string>
     <string name="greeting_afternoon">Добрый день</string>
     <string name="greeting_evening">Добрый вечер</string>
-    <string name="home_title">Главная Kiri</string>
+    <string name="home_title">Главная Bluma</string>
     <string name="home_private_title">Приватная вкладка</string>
     <string name="home_private_badge">Приватная</string>
-    <string name="home_subtitle_normal">%1$s · Kiri</string>
-    <string name="home_subtitle_private">Kiri Приватный · Лёгкий серфинг</string>
+    <string name="home_subtitle_normal">%1$s · Bluma</string>
+    <string name="home_subtitle_private">Bluma Приватный · Лёгкий серфинг</string>
     <string name="home_search_hint">Поиск или адрес…</string>
     <string name="home_quick_access">Быстрый доступ</string>
     <string name="home_add">Добавить</string>
@@ -56,7 +56,7 @@
     <string name="nav_search">Поиск</string>
     <string name="nav_clear">Очистить</string>
     <string name="nav_go">Перейти</string>
-    <string name="nav_url_hint">Поиск в Kiri или URL…</string>
+    <string name="nav_url_hint">Поиск в Bluma или URL…</string>
     <string name="nav_find_hint">Найти на странице…</string>
     <string name="nav_prev_match">Предыдущее</string>
     <string name="nav_next_match">Следующее</string>
@@ -90,7 +90,7 @@
     <string name="menu_desktop_site">Версия для ПК</string>
     <string name="menu_fullscreen">Полный экран</string>
     <string name="menu_translate_page">Перевести страницу</string>
-    <string name="menu_add_kiri_home">На главную Kiri</string>
+    <string name="menu_add_kiri_home">На главную Bluma</string>
     <string name="menu_add_launcher">На главный экран</string>
     <string name="menu_view_source">Исходный код</string>
     <string name="menu_no_images">Без изображений</string>
@@ -102,7 +102,7 @@
     <string name="menu_logs">Логи</string>
     <string name="menu_settings">Настройки</string>
     <string name="menu_copied_link">Ссылка скопирована</string>
-    <string name="menu_added_home">Добавлено на главную Kiri</string>
+    <string name="menu_added_home">Добавлено на главную Bluma</string>
     <string name="menu_shortcut_pinned">Запрос ярлыка отправлен</string>
     <string name="menu_bookmark_added">Закладка сохранена</string>
     <string name="menu_bookmark_removed">Закладка удалена</string>
@@ -110,7 +110,7 @@
 
     <string name="site_info_secure">Безопасное соединение (HTTPS)</string>
     <string name="site_info_not_secure">Небезопасное соединение (HTTP)</string>
-    <string name="site_info_internal">Внутренняя страница Kiri</string>
+    <string name="site_info_internal">Внутренняя страница Bluma</string>
     <string name="site_info_cert_issued">Сертификат: %1$s</string>
     <string name="site_info_blocked_here">Заблокировано на странице: %1$d</string>
     <string name="site_info_shield_site">Защита uBO Lite для сайта</string>
@@ -210,11 +210,11 @@
     <string name="settings_contribute">Вклад в проект</string>
     <string name="settings_contribute_sub">Идеи, баги, переводы и Pull Requests</string>
     <string name="settings_contribute_crumb">Настройки &gt; Вклад</string>
-    <string name="settings_about">О Kiri</string>
+    <string name="settings_about">О Bluma</string>
     <string name="settings_about_sub">Версия, автор, GitHub и лицензии</string>
-    <string name="settings_about_crumb">Настройки &gt; О Kiri</string>
+    <string name="settings_about_crumb">Настройки &gt; О Bluma</string>
 
-    <string name="appearance_preview_pill">Капсула Kiri Frosted</string>
+    <string name="appearance_preview_pill">Капсула Bluma Frosted</string>
     <string name="appearance_theme_section">Тема и цвета</string>
     <string name="appearance_theme">Тема приложения</string>
     <string name="appearance_theme_system">Системная</string>
@@ -224,12 +224,12 @@
     <string name="appearance_dynamic_colors">Динамические цвета (Material You)</string>
     <string name="appearance_dynamic_colors_sub">Палитра из обоев (Android 12+)</string>
     <string name="appearance_icon_section">Значок приложения</string>
-    <string name="appearance_icon_title">Значок Kiri</string>
-    <string name="appearance_icon_mist">Туман</string>
-    <string name="appearance_icon_ocean">Океан</string>
+    <string name="appearance_icon_title">Значок Bluma</string>
+    <string name="appearance_icon_mist">Туманный циан</string>
+    <string name="appearance_icon_ocean">Аметист</string>
     <string name="appearance_icon_emerald">Изумруд</string>
-    <string name="appearance_icon_sunset">Закат</string>
-    <string name="appearance_icon_monolith">Монолит</string>
+    <string name="appearance_icon_sunset">Коралл</string>
+    <string name="appearance_icon_monolith">Янтарь</string>
     <string name="appearance_icon_updated">Значок обновлён</string>
     <string name="appearance_glass_section">Настройка стекла</string>
     <string name="appearance_blur_radius">Радиус размытия</string>
@@ -264,7 +264,7 @@
 
     <string name="home_set_section">Запуск и фон</string>
     <string name="home_start_page">Стартовая страница</string>
-    <string name="home_start_kiri">Главная Kiri</string>
+    <string name="home_start_kiri">Главная Bluma</string>
     <string name="home_start_custom">Свой URL</string>
     <string name="home_custom_url_label">Стартовый URL</string>
     <string name="home_bg_style">Стиль фона</string>
@@ -396,8 +396,8 @@
     <string name="contribute_open_prs">Pull Requests</string>
     <string name="contribute_open_locales">Папка locales/</string>
 
-    <string name="about_title">О Kiri</string>
-    <string name="about_version">Kiri v2.0.0</string>
+    <string name="about_title">О Bluma</string>
+    <string name="about_version">Bluma v2.1.0</string>
     <string name="about_slogan">Лёгкий серфинг.</string>
     <string name="about_creator">Автор: Jhayder · @JHayDEr21</string>
     <string name="about_github_profile">Профиль GitHub</string>
@@ -412,8 +412,8 @@
     <string name="onboarding_skip">Пропустить</string>
     <string name="onboarding_next">Далее</string>
     <string name="onboarding_start">Начать</string>
-    <string name="onboarding_set_default">Сделать Kiri браузером по умолчанию</string>
-    <string name="onboarding_p1_title">Добро пожаловать в Kiri</string>
+    <string name="onboarding_set_default">Сделать Bluma браузером по умолчанию</string>
+    <string name="onboarding_p1_title">Добро пожаловать в Bluma</string>
     <string name="onboarding_p1_subtitle">Лёгкий серфинг.</string>
     <string name="onboarding_p1_choose_language">Язык</string>
     <string name="onboarding_p2_title">Стиль и оформление</string>
@@ -429,7 +429,7 @@
     <string name="onboarding_p3_https">Только HTTPS</string>
     <string name="onboarding_p4_title">Готово и Участие</string>
     <string name="onboarding_p4_subtitle">Всё настроено. Наслаждайтесь лёгкостью.</string>
-    <string name="onboarding_contribute_title">Помогите развитию Kiri</string>
+    <string name="onboarding_contribute_title">Помогите развитию Bluma</string>
     <string name="onboarding_contribute_sub">Открытый код на GitHub — сообщайте об ошибках или добавляйте языки.</string>
     <string name="onboarding_contribute_issues">Issues</string>
     <string name="onboarding_contribute_prs">Pull Requests</string>

@@ -776,7 +776,7 @@ fun BrowserScreen(
                 onPrintPdf = {
                     val pm = context.getSystemService(Context.PRINT_SERVICE) as? PrintManager
                     if (pm != null && !isHomePage) {
-                        val jobName = activeTab.title.ifBlank { "Kiri Page" }
+                        val jobName = activeTab.title.ifBlank { "Bluma Page" }
                         val adapter = activeTab.webView.createPrintDocumentAdapter(jobName)
                         pm.print(jobName, adapter, PrintAttributes.Builder().build())
                     } else {

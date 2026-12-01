@@ -494,7 +494,7 @@ private fun TabGridCard(
 
         val host = remember(tab.url) {
             if (tab.url == TabManager.FROST_HOME_URL) {
-                "kiri://home"
+                "bluma://home"
             } else {
                 runCatching { Uri.parse(tab.url).host ?: tab.url }.getOrDefault(tab.url)
             }

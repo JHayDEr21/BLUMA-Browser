@@ -216,7 +216,7 @@ class LocaleManager(context: Context) {
     companion object {
         private const val KEY_ACTIVE_LOCALE = "active_locale"
         const val LOCALES_BASE_URL =
-            "https://raw.githubusercontent.com/JHayDEr21/Frost-Browser/main/locales/"
+            "https://raw.githubusercontent.com/JHayDEr21/KIRI-Browser/main/locales/"
         const val MANIFEST_URL = "${LOCALES_BASE_URL}manifest.json"
     }
 }

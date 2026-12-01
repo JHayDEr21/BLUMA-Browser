@@ -105,7 +105,7 @@ fun LanguageSettingsSection(
                     name = "English",
                     nativeName = "English",
                     file = "en.xml",
-                    author = "Kiri Team",
+                    author = "Bluma Team",
                     builtin = true
                 )
             )

@@ -1,17 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Kiri</string>
-    <string name="process_text_search">Search in Kiri</string>
+    <string name="app_name">Bluma</string>
+    <string name="process_text_search">Search in Bluma</string>
 
     <!-- Home and Greeting -->
     <string name="greeting_morning">Good morning</string>
     <string name="greeting_afternoon">Good afternoon</string>
     <string name="greeting_evening">Good evening</string>
-    <string name="home_title">Kiri Home</string>
+    <string name="home_title">Bluma Home</string>
     <string name="home_private_title">Private tab</string>
     <string name="home_private_badge">Private</string>
-    <string name="home_subtitle_normal">%1$s · Kiri</string>
-    <string name="home_subtitle_private">Kiri Private · Weightless browsing</string>
+    <string name="home_subtitle_normal">%1$s · Bluma</string>
+    <string name="home_subtitle_private">Bluma Private · Weightless browsing</string>
     <string name="home_search_hint">Search or enter address…</string>
     <string name="home_quick_access">Quick Access</string>
     <string name="home_add">Add</string>
@@ -59,7 +59,7 @@
     <string name="nav_search">Search</string>
     <string name="nav_clear">Clear</string>
     <string name="nav_go">Go</string>
-    <string name="nav_url_hint">Search in Kiri or enter URL…</string>
+    <string name="nav_url_hint">Search in Bluma or enter URL…</string>
     <string name="nav_find_hint">Find in page…</string>
     <string name="nav_prev_match">Previous</string>
     <string name="nav_next_match">Next</string>
@@ -95,7 +95,7 @@
     <string name="menu_desktop_site">Desktop site</string>
     <string name="menu_fullscreen">Immersive fullscreen</string>
     <string name="menu_translate_page">Translate page</string>
-    <string name="menu_add_kiri_home">Add to Kiri Home</string>
+    <string name="menu_add_kiri_home">Add to Bluma Home</string>
     <string name="menu_add_launcher">Add to home screen</string>
     <string name="menu_view_source">View page source</string>
     <string name="menu_no_images">No images</string>
@@ -107,7 +107,7 @@
     <string name="menu_logs">Logs</string>
     <string name="menu_settings">Settings</string>
     <string name="menu_copied_link">Link copied</string>
-    <string name="menu_added_home">Added to Kiri Home</string>
+    <string name="menu_added_home">Added to Bluma Home</string>
     <string name="menu_shortcut_pinned">Shortcut request sent</string>
     <string name="menu_bookmark_added">Bookmark saved</string>
     <string name="menu_bookmark_removed">Bookmark removed</string>
@@ -116,7 +116,7 @@
     <!-- Site Info / Lock Panel -->
     <string name="site_info_secure">Connection is secure (HTTPS)</string>
     <string name="site_info_not_secure">Connection is not secure (HTTP)</string>
-    <string name="site_info_internal">Internal Kiri page</string>
+    <string name="site_info_internal">Internal Bluma page</string>
     <string name="site_info_cert_issued">Certificate: %1$s</string>
     <string name="site_info_blocked_here">Blocked on this page: %1$d</string>
     <string name="site_info_shield_site">uBO Lite shield for this site</string>
@@ -220,12 +220,12 @@
     <string name="settings_contribute">Contribute</string>
     <string name="settings_contribute_sub">Suggest features, report bugs, translations &amp; PRs</string>
     <string name="settings_contribute_crumb">Settings &gt; Contribute</string>
-    <string name="settings_about">About Kiri</string>
+    <string name="settings_about">About Bluma</string>
     <string name="settings_about_sub">Version, creator, GitHub &amp; open-source credits</string>
     <string name="settings_about_crumb">Settings &gt; About</string>
 
     <!-- Settings — Appearance -->
-    <string name="appearance_preview_pill">Kiri Frosted Pill</string>
+    <string name="appearance_preview_pill">Bluma Frosted Pill</string>
     <string name="appearance_theme_section">Theme &amp; Colors</string>
     <string name="appearance_theme">App theme</string>
     <string name="appearance_theme_system">Follow system</string>
@@ -235,12 +235,12 @@
     <string name="appearance_dynamic_colors">Dynamic colors (Material You)</string>
     <string name="appearance_dynamic_colors_sub">Tint interface from your wallpaper (Android 12+)</string>
     <string name="appearance_icon_section">App Icon</string>
-    <string name="appearance_icon_title">Kiri launcher icon</string>
-    <string name="appearance_icon_mist">Mist</string>
-    <string name="appearance_icon_ocean">Ocean</string>
+    <string name="appearance_icon_title">Bluma launcher icon</string>
+    <string name="appearance_icon_mist">Mist Cyan</string>
+    <string name="appearance_icon_ocean">Amethyst</string>
     <string name="appearance_icon_emerald">Emerald</string>
-    <string name="appearance_icon_sunset">Sunset</string>
-    <string name="appearance_icon_monolith">Monolith</string>
+    <string name="appearance_icon_sunset">Coral</string>
+    <string name="appearance_icon_monolith">Amber</string>
     <string name="appearance_icon_updated">Launcher icon updated</string>
     <string name="appearance_glass_section">Frosted Glass Controls</string>
     <string name="appearance_blur_radius">Blur radius</string>
@@ -277,7 +277,7 @@
     <!-- Settings — Home & Playground -->
     <string name="home_set_section">Start &amp; Background</string>
     <string name="home_start_page">Start page</string>
-    <string name="home_start_kiri">Kiri Home (native)</string>
+    <string name="home_start_kiri">Bluma Home (native)</string>
     <string name="home_start_custom">Custom URL</string>
     <string name="home_custom_url_label">Custom home URL</string>
     <string name="home_bg_style">Background style</string>
@@ -292,7 +292,7 @@
     <string name="home_wallpaper_error">Could not load image</string>
     <string name="home_elements_section">Home Elements &amp; Quick Access</string>
     <string name="home_open_playground">Edit Playground</string>
-    <string name="home_open_playground_sub">Drag clocks, custom text, and stickers on Kiri Home</string>
+    <string name="home_open_playground_sub">Drag clocks, custom text, and stickers on Bluma Home</string>
     <string name="home_show_greeting">Show clock and greeting</string>
     <string name="home_show_greeting_sub">Time and dynamic greeting at the top</string>
     <string name="home_show_search">Show search bar</string>
@@ -359,7 +359,7 @@
     <string name="privacy_no_images">Block images (data saver)</string>
     <string name="privacy_no_images_sub">Skips image loading for ultra-fast browsing</string>
     <string name="privacy_clear_on_exit">Clear data on exit</string>
-    <string name="privacy_clear_on_exit_sub">Erases cookies, cache and history when closing Kiri</string>
+    <string name="privacy_clear_on_exit_sub">Erases cookies, cache and history when closing Bluma</string>
     <string name="privacy_backup_section">Backup &amp; Data</string>
     <string name="settings_backup_export">Export backup (.json)</string>
     <string name="settings_backup_import">Import backup (.json)</string>
@@ -416,9 +416,9 @@
     <string name="contribute_open_prs">Pull Requests</string>
     <string name="contribute_open_locales">locales/ folder</string>
 
-    <!-- About Kiri -->
-    <string name="about_title">About Kiri</string>
-    <string name="about_version">Kiri v2.0.0</string>
+    <!-- About Bluma -->
+    <string name="about_title">About Bluma</string>
+    <string name="about_version">Bluma v2.1.0</string>
     <string name="about_slogan">Weightless browsing.</string>
     <string name="about_creator">Created by Jhayder · @JHayDEr21</string>
     <string name="about_github_profile">GitHub Profile</string>
@@ -434,12 +434,12 @@
     <string name="onboarding_skip">Skip</string>
     <string name="onboarding_next">Next</string>
     <string name="onboarding_start">Start Browsing</string>
-    <string name="onboarding_set_default">Set Kiri as default browser</string>
-    <string name="onboarding_p1_title">Welcome to Kiri</string>
+    <string name="onboarding_set_default">Set Bluma as default browser</string>
+    <string name="onboarding_p1_title">Welcome to Bluma</string>
     <string name="onboarding_p1_subtitle">Weightless browsing.</string>
     <string name="onboarding_p1_choose_language">Language</string>
     <string name="onboarding_p2_title">Layout &amp; Appearance</string>
-    <string name="onboarding_p2_subtitle">Shape how Kiri feels.</string>
+    <string name="onboarding_p2_subtitle">Shape how Bluma feels.</string>
     <string name="onboarding_p2_bar_style">Navigation bar style</string>
     <string name="onboarding_p2_position">Position</string>
     <string name="onboarding_p2_theme">Theme</string>
@@ -451,7 +451,7 @@
     <string name="onboarding_p3_https">HTTPS-Only mode</string>
     <string name="onboarding_p4_title">Ready &amp; Contribute</string>
     <string name="onboarding_p4_subtitle">Everything is configured. Enjoy weightless browsing.</string>
-    <string name="onboarding_contribute_title">Help shape Kiri</string>
+    <string name="onboarding_contribute_title">Help shape Bluma</string>
     <string name="onboarding_contribute_sub">Open source on GitHub — report issues or send translations.</string>
     <string name="onboarding_contribute_issues">Issues</string>
     <string name="onboarding_contribute_prs">Pull Requests</string>

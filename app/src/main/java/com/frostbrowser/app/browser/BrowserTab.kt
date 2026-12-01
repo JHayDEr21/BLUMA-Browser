@@ -164,7 +164,7 @@ class BrowserTab(
     val isPrivate: Boolean = false
 ) {
     var title by mutableStateOf(
-        if (isPrivate) "Private tab" else "Kiri Home"
+        if (isPrivate) "Private tab" else "Bluma Home"
     )
     var url by mutableStateOf(initialUrl)
     var progress by mutableFloatStateOf(0f)
