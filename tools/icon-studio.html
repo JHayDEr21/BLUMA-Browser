@@ -1,0 +1,1033 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bluma Icon Studio — Offline Vector &amp; Android Adaptive Generator</title>
+  <style>
+    :root {
+      --bg: #0d1117;
+      --panel: #161b22;
+      --panel-2: #1c222b;
+      --border: #30363d;
+      --text: #f0f6fc;
+      --muted: #8b949e;
+      --accent: #38bdf8;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      display: grid;
+      grid-template-columns: 380px 1fr;
+    }
+
+    aside {
+      background: var(--panel);
+      border-right: 1px solid var(--border);
+      padding: 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+      max-height: 100vh;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 1.18rem;
+      letter-spacing: -0.02em;
+    }
+
+    header p {
+      margin: 4px 0 0;
+      font-size: 0.81rem;
+      color: var(--muted);
+    }
+
+    .badge {
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.38);
+      color: #7dd3fc;
+      font-size: 0.72rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .group {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    .group-title {
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--accent);
+      margin: 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .concept-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 7px;
+    }
+
+    .concept-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      padding: 8px 4px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: #0d1117;
+      color: #c9d1d9;
+      cursor: pointer;
+      font-size: 0.67rem;
+      font-weight: 600;
+      text-align: center;
+      transition: border-color 0.14s ease, background 0.14s ease, transform 0.12s ease;
+    }
+
+    .concept-btn:hover {
+      border-color: rgba(125, 211, 252, 0.55);
+      transform: translateY(-1px);
+    }
+
+    .concept-btn.active {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.12);
+      color: #f0f6fc;
+    }
+
+    .concept-thumb {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      overflow: hidden;
+      background: #0b1324;
+      display: block;
+    }
+
+    .palette-row {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 7px;
+    }
+
+    .swatch-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      padding: 7px 4px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #0d1117;
+      color: #c9d1d9;
+      font-size: 0.66rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .swatch-btn.active {
+      border-color: #f0f6fc;
+      background: rgba(255, 255, 255, 0.06);
+      color: #ffffff;
+    }
+
+    .swatch-dot {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(255, 255, 255, 0.28);
+    }
+
+    .slider-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .slider-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      color: #c9d1d9;
+    }
+
+    .slider-val {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      color: #7dd3fc;
+      font-size: 0.78rem;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.82rem;
+      color: #c9d1d9;
+      cursor: pointer;
+    }
+
+    select {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: #0d1117;
+      color: var(--text);
+      font-size: 0.82rem;
+      outline: none;
+    }
+
+    .btn-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .btn-primary {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: 11px;
+      border: none;
+      background: linear-gradient(135deg, #38bdf8, #818cf8);
+      color: #081018;
+      font-weight: 700;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+
+    .btn-primary:hover { opacity: 0.93; }
+
+    .btn-secondary {
+      width: 100%;
+      padding: 10px 14px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: #0d1117;
+      color: var(--text);
+      font-weight: 600;
+      font-size: 0.84rem;
+      cursor: pointer;
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--accent);
+      color: #bae6fd;
+    }
+
+    .reset-link {
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 0.74rem;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .reset-link:hover { color: var(--accent); }
+
+    main {
+      padding: 26px 30px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 24px;
+      overflow-y: auto;
+    }
+
+    .stage-card {
+      width: 100%;
+      max-width: 780px;
+      background: #0d1117;
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.48);
+    }
+
+    .stage-header {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    .stage-title {
+      color: var(--text);
+      font-weight: 700;
+      font-size: 0.95rem;
+    }
+
+    .main-preview-box {
+      width: 264px;
+      height: 264px;
+      border-radius: 56px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.65);
+      background: #0b1324;
+      position: relative;
+    }
+
+    .main-preview-box svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .launcher-grid {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+    }
+
+    .launcher-item {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .launcher-item span {
+      font-size: 0.75rem;
+      color: #c9d1d9;
+      font-weight: 600;
+    }
+
+    .mask-squircle {
+      width: 82px;
+      height: 82px;
+      border-radius: 26px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    .mask-circle {
+      width: 82px;
+      height: 82px;
+      border-radius: 50%;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    .mask-rounded {
+      width: 82px;
+      height: 82px;
+      border-radius: 17px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    .mask-mono {
+      width: 82px;
+      height: 82px;
+      border-radius: 50%;
+      overflow: hidden;
+      border: 1px solid rgba(125, 211, 252, 0.25);
+    }
+
+    .launcher-item svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      right: 22px;
+      padding: 10px 16px;
+      border-radius: 12px;
+      background: #161b22;
+      border: 1px solid var(--accent);
+      color: #e0f2fe;
+      font-size: 0.84rem;
+      font-weight: 600;
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: opacity 0.18s ease, transform 0.18s ease;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    @media (max-width: 980px) {
+      body { grid-template-columns: 1fr; }
+      aside { max-height: none; border-right: none; border-bottom: 1px solid var(--border); }
+      .launcher-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <aside>
+    <header>
+      <div>
+        <h1>Bluma Icon Studio</h1>
+        <p>Pure SVG &amp; 108dp Android Vector Workbench</p>
+      </div>
+      <span class="badge">100% Offline</span>
+    </header>
+
+    <div class="group">
+      <p class="group-title">1. Base Vector Concept</p>
+      <div class="concept-grid" id="conceptGrid"></div>
+    </div>
+
+    <div class="group">
+      <p class="group-title">2. Bluma Palette</p>
+      <div class="palette-row" id="paletteRow"></div>
+    </div>
+
+    <div class="group">
+      <p class="group-title">
+        <span>3. Parametric Controls</span>
+        <button class="reset-link" type="button" onclick="resetParams()">Reset</button>
+      </p>
+
+      <div class="slider-row">
+        <div class="slider-head"><span>Scale</span><span class="slider-val" id="valScale">1.00</span></div>
+        <input id="ctrlScale" type="range" min="0.60" max="1.20" step="0.01" value="1.00" />
+      </div>
+
+      <div class="slider-row">
+        <div class="slider-head"><span>Rotation</span><span class="slider-val" id="valRotate">0°</span></div>
+        <input id="ctrlRotate" type="range" min="-45" max="45" step="1" value="0" />
+      </div>
+
+      <div class="slider-row">
+        <div class="slider-head"><span>Layer Separation</span><span class="slider-val" id="valSep">6 px</span></div>
+        <input id="ctrlSep" type="range" min="0" max="20" step="0.5" value="6" />
+      </div>
+
+      <div class="slider-row">
+        <div class="slider-head"><span>Weight / Curvature</span><span class="slider-val" id="valWeight">1.00</span></div>
+        <input id="ctrlWeight" type="range" min="0.65" max="1.35" step="0.01" value="1.00" />
+      </div>
+
+      <div class="slider-row">
+        <div class="slider-head"><span>Glass Layer Opacity</span><span class="slider-val" id="valOpacity">0.62</span></div>
+        <input id="ctrlOpacity" type="range" min="0.20" max="0.95" step="0.01" value="0.62" />
+      </div>
+
+      <label class="toggle-row">
+        <span>Show 108dp Safe Zone Guides</span>
+        <input id="ctrlGuides" type="checkbox" checked />
+      </label>
+    </div>
+
+    <div class="group">
+      <p class="group-title">4. Export</p>
+      <label style="font-size:0.78rem;color:#c9d1d9;display:flex;flex-direction:column;gap:5px;">
+        PNG Export Style (1024×1024)
+        <select id="pngMode">
+          <option value="squircle">Rounded Squircle (GitHub / Pomelli)</option>
+          <option value="full">Full Bleed Square (Adaptive Master)</option>
+          <option value="foreground">Transparent Foreground Only</option>
+        </select>
+      </label>
+      <div class="btn-stack">
+        <button class="btn-primary" type="button" onclick="downloadPng()">Download PNG (1024×1024)</button>
+        <button class="btn-secondary" type="button" onclick="downloadSvg()">Download SVG</button>
+        <button class="btn-secondary" type="button" onclick="copyAndroidXml()">Copy Android Vector XML</button>
+      </div>
+    </div>
+  </aside>
+
+  <main>
+    <div class="stage-card">
+      <div class="stage-header">
+        <span class="stage-title" id="activeConceptLabel">Aero Feather</span>
+        <span id="activePaletteLabel">Mist Cyan · #38BDF8 · 108×108 viewport</span>
+      </div>
+
+      <div class="main-preview-box" id="mainPreview"></div>
+
+      <div class="launcher-grid">
+        <div class="launcher-item">
+          <div class="mask-squircle" id="simSquircle"></div>
+          <span>Squircle</span>
+        </div>
+        <div class="launcher-item">
+          <div class="mask-circle" id="simCircle"></div>
+          <span>Circle</span>
+        </div>
+        <div class="launcher-item">
+          <div class="mask-rounded" id="simRounded"></div>
+          <span>Rounded Square</span>
+        </div>
+        <div class="launcher-item">
+          <div class="mask-mono" id="simMono"></div>
+          <span>Material You</span>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <div class="toast" id="toast">Copied to clipboard!</div>
+
+  <script>
+    const CONCEPTS = [
+      { id: "feather", name: "Aero Feather", short: "Feather" },
+      { id: "portal", name: "Open Portal", short: "Portal" },
+      { id: "monogram", name: "Geometric B", short: "Mono B" },
+      { id: "eclipse", name: "Mist Horizon", short: "Horizon" },
+      { id: "wave", name: "Glass Wave", short: "Wave" }
+    ];
+
+    const PALETTES = [
+      { id: "mist", name: "Mist Cyan", hex: "#38BDF8", light: "#BAE6FD", bgStart: "#0B1324", bgMid: "#0C4A6E", bgEnd: "#0284C7", monoBg: "#172636", monoFg: "#BFE8FF" },
+      { id: "emerald", name: "Emerald", hex: "#10B981", light: "#A7F3D0", bgStart: "#022C22", bgMid: "#047857", bgEnd: "#10B981", monoBg: "#142A23", monoFg: "#B7F7DF" },
+      { id: "amethyst", name: "Amethyst", hex: "#A855F7", light: "#E9D5FF", bgStart: "#2E1065", bgMid: "#7E22CE", bgEnd: "#A855F7", monoBg: "#251A36", monoFg: "#EAD6FF" },
+      { id: "coral", name: "Coral", hex: "#F43F5E", light: "#FECDD3", bgStart: "#4C0519", bgMid: "#E11D48", bgEnd: "#F43F5E", monoBg: "#331720", monoFg: "#FFD5DD" },
+      { id: "amber", name: "Amber", hex: "#F59E0B", light: "#FDE68A", bgStart: "#451A03", bgMid: "#D97706", bgEnd: "#F59E0B", monoBg: "#302313", monoFg: "#FFE8B8" }
+    ];
+
+    const state = {
+      concept: "feather",
+      palette: PALETTES[0],
+      scale: 1.0,
+      rotate: 0,
+      sep: 6,
+      weight: 1.0,
+      opacity: 0.62,
+      guides: true
+    };
+
+    const f = (n) => Number(n.toFixed(2));
+
+    function buildGeometry(conceptId, p) {
+      const sep = p.sep * 0.52;
+      const w = p.weight;
+
+      if (conceptId === "feather") {
+        // Two sleek curved diagonal aerodynamic plume blades (top-right lift)
+        const thick = 8.5 * w;
+        const primary = [
+          `M ${f(27)},${f(77)}`,
+          `C ${f(30)},${f(51 - thick * 0.4)} ${f(47)},${f(31 - thick * 0.25)} ${f(80)},${f(27)}`,
+          `C ${f(74)},${f(48)} ${f(58)},${f(64 + thick * 0.35)} ${f(33)},${f(78)}`,
+          `Q ${f(29)},${f(79)} ${f(27)},${f(77)} Z`
+        ].join(" ");
+
+        const sx = sep * 0.72;
+        const sy = sep * 0.82;
+        const t2 = 6.2 * w;
+        const glass = [
+          `M ${f(34 + sx)},${f(79 + sy * 0.35)}`,
+          `C ${f(42 + sx)},${f(60 + sy - t2 * 0.3)} ${f(56 + sx)},${f(48 + sy)} ${f(78 + sx * 0.5)},${f(43 + sy)}`,
+          `C ${f(72 + sx * 0.5)},${f(61 + sy)} ${f(56 + sx)},${f(74 + sy)} ${f(37 + sx)},${f(81 + sy * 0.35)}`,
+          `Q ${f(34.5 + sx)},${f(81 + sy * 0.35)} ${f(34 + sx)},${f(79 + sy * 0.35)} Z`
+        ].join(" ");
+
+        return { primary, glass };
+      }
+
+      if (conceptId === "portal") {
+        // Rounded minimalist frame with diagonal opening in upper-right corner + offset frosted pane behind
+        const outer = 25;
+        const stroke = 7.6 * w;
+        const inner = outer - stroke;
+        const rOut = 10.5 * Math.min(1.25, w);
+        const rIn = Math.max(3.5, rOut - stroke * 0.55);
+        const cx = 54, cy = 54;
+        const cut = 13 + sep * 0.25;
+
+        const L = cx - outer, T = cy - outer, R = cx + outer, B = cy + outer;
+        const Li = cx - inner, Ti = cy - inner, Ri = cx + inner, Bi = cy + inner;
+
+        // Open C-frame starting at top edge before opening, sweeping counter-clockwise to right edge below opening
+        const topStop = cx + cut * 0.35;
+        const rightStart = cy - cut * 0.35;
+
+        const primary = [
+          `M ${f(topStop)},${f(T)}`,
+          `L ${f(L + rOut)},${f(T)}`,
+          `Q ${f(L)},${f(T)} ${f(L)},${f(T + rOut)}`,
+          `L ${f(L)},${f(B - rOut)}`,
+          `Q ${f(L)},${f(B)} ${f(L + rOut)},${f(B)}`,
+          `L ${f(R - rOut)},${f(B)}`,
+          `Q ${f(R)},${f(B)} ${f(R)},${f(B - rOut)}`,
+          `L ${f(R)},${f(rightStart)}`,
+          `L ${f(Ri)},${f(rightStart + stroke * 0.45)}`,
+          `L ${f(Ri)},${f(Bi - rIn)}`,
+          `Q ${f(Ri)},${f(Bi)} ${f(Ri - rIn)},${f(Bi)}`,
+          `L ${f(Li + rIn)},${f(Bi)}`,
+          `Q ${f(Li)},${f(Bi)} ${f(Li)},${f(Bi - rIn)}`,
+          `L ${f(Li)},${f(Ti + rIn)}`,
+          `Q ${f(Li)},${f(Ti)} ${f(Li + rIn)},${f(Ti)}`,
+          `L ${f(topStop - stroke * 0.45)},${f(Ti)}`,
+          `Z`
+        ].join(" ");
+
+        // Frosted floating pane shifted toward top-right opening
+        const ox = sep * 0.78;
+        const oy = -sep * 0.78;
+        const pw = 16 * (0.9 + 0.12 * w);
+        const pr = 8.5 * Math.min(1.2, w);
+        const gx1 = 56 - pw + ox, gy1 = 52 - pw + oy;
+        const gx2 = 56 + pw + ox, gy2 = 52 + pw + oy;
+        const glass = [
+          `M ${f(gx1 + pr)},${f(gy1)}`,
+          `L ${f(gx2 - pr)},${f(gy1)}`,
+          `Q ${f(gx2)},${f(gy1)} ${f(gx2)},${f(gy1 + pr)}`,
+          `L ${f(gx2)},${f(gy2 - pr)}`,
+          `Q ${f(gx2)},${f(gy2)} ${f(gx2 - pr)},${f(gy2)}`,
+          `L ${f(gx1 + pr)},${f(gy2)}`,
+          `Q ${f(gx1)},${f(gy2)} ${f(gx1)},${f(gy2 - pr)}`,
+          `L ${f(gx1)},${f(gy1 + pr)}`,
+          `Q ${f(gx1)},${f(gy1)} ${f(gx1 + pr)},${f(gy1)} Z`
+        ].join(" ");
+
+        return { primary, glass };
+      }
+
+      if (conceptId === "monogram") {
+        // Expressive Geometric B: vertical capsule spine + two overlapping curved lobes
+        const pw = 13.5 * w;
+        const px = 31;
+        const pyTop = 27, pyBot = 81;
+        const pr = pw * 0.5;
+        const primary = [
+          `M ${f(px + pr)},${f(pyTop)}`,
+          `Q ${f(px + pw)},${f(pyTop)} ${f(px + pw)},${f(pyTop + pr)}`,
+          `L ${f(px + pw)},${f(pyBot - pr)}`,
+          `Q ${f(px + pw)},${f(pyBot)} ${f(px + pr)},${f(pyBot)}`,
+          `Q ${f(px)},${f(pyBot)} ${f(px)},${f(pyBot - pr)}`,
+          `L ${f(px)},${f(pyTop + pr)}`,
+          `Q ${f(px)},${f(pyTop)} ${f(px + pr)},${f(pyTop)} Z`
+        ].join(" ");
+
+        const sx = sep * 0.68;
+        const bowTopR = 73 + sx;
+        const bowBotR = 78 + sx;
+        const startX = 43 + sx * 0.45;
+        const waistX = 63 + sx * 0.7;
+        const midY = 53.5;
+
+        const glass = [
+          `M ${f(startX)},${f(28)}`,
+          `L ${f(58 + sx)},${f(28)}`,
+          `C ${f(bowTopR)},${f(28)} ${f(bowTopR)},${f(midY - 2)} ${f(waistX)},${f(midY)}`,
+          `C ${f(bowBotR)},${f(midY + 1)} ${f(bowBotR)},${f(80)} ${f(60 + sx)},${f(80)}`,
+          `L ${f(startX)},${f(80)}`,
+          `Q ${f(startX - 5)},${f(80)} ${f(startX - 5)},${f(75)}`,
+          `L ${f(startX - 5)},${f(33)}`,
+          `Q ${f(startX - 5)},${f(28)} ${f(startX)},${f(28)} Z`
+        ].join(" ");
+
+        return { primary, glass };
+      }
+
+      if (conceptId === "eclipse") {
+        // Mist Horizon: circle divided by clean diagonal slice into crisp upper half & offset frosted lower half
+        const r = 25.5 * (0.9 + 0.1 * w);
+        const angle = -0.36; // ~ -20.6 deg diagonal cut
+        const cx = 54, cy = 54;
+        const dx = Math.cos(angle) * r;
+        const dy = Math.sin(angle) * r;
+
+        // Normal pointing down-right perpendicular to diagonal cut
+        const nx = -Math.sin(angle);
+        const ny = Math.cos(angle);
+        const halfGap = (sep * 0.55) + 1.2 * w;
+
+        const uOffX = -nx * halfGap * 0.45;
+        const uOffY = -ny * halfGap * 0.45;
+        const lOffX = nx * halfGap * 0.95;
+        const lOffY = ny * halfGap * 0.95;
+
+        const x1u = cx - dx + uOffX, y1u = cy - dy + uOffY;
+        const x2u = cx + dx + uOffX, y2u = cy + dy + uOffY;
+        const primary = `M ${f(x1u)},${f(y1u)} A ${f(r)},${f(r)} 0 0,1 ${f(x2u)},${f(y2u)} Z`;
+
+        const x1l = cx + dx + lOffX, y1l = cy + dy + lOffY;
+        const x2l = cx - dx + lOffX, y2l = cy - dy + lOffY;
+        const glass = `M ${f(x1l)},${f(y1l)} A ${f(r)},${f(r)} 0 0,1 ${f(x2l)},${f(y2l)} Z`;
+
+        return { primary, glass };
+      }
+
+      // Glass Wave: continuous variable-thickness flowing S-ribbon + frosted counter-wave
+      const amp = 11 * w;
+      const primary = [
+        `M ${f(27)},${f(73)}`,
+        `C ${f(33)},${f(49 - amp * 0.5)} ${f(49)},${f(52 - amp)} ${f(79)},${f(31)}`,
+        `C ${f(75)},${f(43)} ${f(66)},${f(54 + amp * 0.3)} ${f(52)},${f(60)}`,
+        `C ${f(42)},${f(64)} ${f(34)},${f(71)} ${f(27)},${f(73)} Z`
+      ].join(" ");
+
+      const sx = sep * 0.55;
+      const sy = sep * 0.85;
+      const glass = [
+        `M ${f(30 + sx)},${f(76 + sy)}`,
+        `C ${f(41 + sx)},${f(68 + sy)} ${f(49 + sx)},${f(58 + sy)} ${f(58 + sx)},${f(53 + sy)}`,
+        `C ${f(68 + sx)},${f(47 + sy)} ${f(75 + sx)},${f(40 + sy)} ${f(81 + sx * 0.4)},${f(35 + sy)}`,
+        `C ${f(77 + sx * 0.4)},${f(58 + sy + amp * 0.5)} ${f(61 + sx)},${f(66 + sy + amp * 0.6)} ${f(30 + sx)},${f(76 + sy)} Z`
+      ].join(" ");
+
+      return { primary, glass };
+    }
+
+    function renderIconSvg({
+      concept = state.concept,
+      palette = state.palette,
+      scale = state.scale,
+      rotate = state.rotate,
+      sep = state.sep,
+      weight = state.weight,
+      opacity = state.opacity,
+      guides = false,
+      mono = false,
+      transparentBg = false,
+      uid = "main"
+    }) {
+      const { primary, glass } = buildGeometry(concept, { sep, weight });
+      const tAttr = `translate(54, 54) rotate(${rotate}) scale(${scale}) translate(-54, -54)`;
+
+      const bgMarkup = transparentBg
+        ? ""
+        : mono
+          ? `<rect width="108" height="108" fill="${palette.monoBg}" />`
+          : `<rect width="108" height="108" fill="url(#bgGrad_${uid})" />
+             <circle cx="54" cy="48" r="46" fill="url(#orbGlow_${uid})" />`;
+
+      const defsMarkup = mono
+        ? ""
+        : `<defs>
+            <linearGradient id="bgGrad_${uid}" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="${palette.bgStart}" />
+              <stop offset="58%" stop-color="${palette.bgMid}" />
+              <stop offset="100%" stop-color="${palette.bgEnd}" />
+            </linearGradient>
+            <radialGradient id="orbGlow_${uid}" cx="50%" cy="44%" r="50%">
+              <stop offset="0%" stop-color="${palette.hex}" stop-opacity="0.34" />
+              <stop offset="100%" stop-color="${palette.bgMid}" stop-opacity="0" />
+            </radialGradient>
+            <linearGradient id="fgGrad_${uid}" x1="15%" y1="15%" x2="85%" y2="85%">
+              <stop offset="0%" stop-color="#FFFFFF" />
+              <stop offset="100%" stop-color="${palette.light}" />
+            </linearGradient>
+          </defs>`;
+
+      const primaryFill = mono ? palette.monoFg : `url(#fgGrad_${uid})`;
+      const glassFill = mono ? palette.monoFg : palette.light;
+      const glassAlpha = mono ? Math.max(0.35, opacity * 0.85) : opacity;
+
+      const guidesMarkup = guides
+        ? `<g stroke="#FFFFFF" stroke-opacity="0.20" stroke-width="0.6" fill="none" stroke-dasharray="2.5 2">
+             <circle cx="54" cy="54" r="33" />
+             <rect x="21" y="21" width="66" height="66" rx="14" />
+             <line x1="54" y1="0" x2="54" y2="108" />
+             <line x1="0" y1="54" x2="108" y2="54" />
+           </g>`
+        : "";
+
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108">
+        ${defsMarkup}
+        ${bgMarkup}
+        <g transform="${tAttr}">
+          <path d="${glass}" fill="${glassFill}" fill-opacity="${f(glassAlpha)}" />
+          <path d="${primary}" fill="${primaryFill}" />
+        </g>
+        ${guidesMarkup}
+      </svg>`;
+    }
+
+    function buildStandaloneSvg() {
+      const { primary, glass } = buildGeometry(state.concept, { sep: state.sep, weight: state.weight });
+      const pal = state.palette;
+      const tAttr = `translate(54, 54) rotate(${state.rotate}) scale(${state.scale}) translate(-54, -54)`;
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="1024" height="1024">
+  <defs>
+    <linearGradient id="blumaBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="${pal.bgStart}" />
+      <stop offset="58%" stop-color="${pal.bgMid}" />
+      <stop offset="100%" stop-color="${pal.bgEnd}" />
+    </linearGradient>
+    <radialGradient id="blumaGlow" cx="50%" cy="44%" r="50%">
+      <stop offset="0%" stop-color="${pal.hex}" stop-opacity="0.34" />
+      <stop offset="100%" stop-color="${pal.bgMid}" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="blumaFg" x1="15%" y1="15%" x2="85%" y2="85%">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="100%" stop-color="${pal.light}" />
+    </linearGradient>
+  </defs>
+  <rect width="108" height="108" fill="url(#blumaBg)" />
+  <circle cx="54" cy="48" r="46" fill="url(#blumaGlow)" />
+  <g transform="${tAttr}">
+    <path d="${glass}" fill="${pal.light}" fill-opacity="${f(state.opacity)}" />
+    <path d="${primary}" fill="url(#blumaFg)" />
+  </g>
+</svg>
+`;
+    }
+
+    function buildAndroidVectorXml() {
+      const { primary, glass } = buildGeometry(state.concept, { sep: state.sep, weight: state.weight });
+      const pal = state.palette;
+      const needsGroup = state.scale !== 1 || state.rotate !== 0;
+      const indent = needsGroup ? "        " : "    ";
+
+      const pathsXml = `${indent}<!-- Translucent Frosted Glass Layer -->
+${indent}<path
+${indent}    android:fillAlpha="${f(state.opacity)}"
+${indent}    android:fillColor="${pal.light}"
+${indent}    android:pathData="${glass}" />
+
+${indent}<!-- Luminous Primary Layer -->
+${indent}<path
+${indent}    android:pathData="${primary}">
+${indent}    <aapt:attr name="android:fillColor">
+${indent}        <gradient
+${indent}            android:endX="80"
+${indent}            android:endY="80"
+${indent}            android:startX="28"
+${indent}            android:startY="28"
+${indent}            android:type="linear">
+${indent}            <item
+${indent}                android:color="#FFFFFF"
+${indent}                android:offset="0.0" />
+${indent}            <item
+${indent}                android:color="${pal.light}"
+${indent}                android:offset="1.0" />
+${indent}        </gradient>
+${indent}    </aapt:attr>
+${indent}</path>`;
+
+      const body = needsGroup
+        ? `    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:rotation="${state.rotate}"
+        android:scaleX="${f(state.scale)}"
+        android:scaleY="${f(state.scale)}">
+${pathsXml}
+    </group>`
+        : pathsXml;
+
+      return `<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+${body}
+</vector>`;
+    }
+
+    function initSelectors() {
+      const cGrid = document.getElementById("conceptGrid");
+      cGrid.innerHTML = "";
+      CONCEPTS.forEach((c) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "concept-btn" + (state.concept === c.id ? " active" : "");
+        btn.onclick = () => { state.concept = c.id; renderAll(); };
+        const thumbSvg = renderIconSvg({
+          concept: c.id,
+          palette: state.palette,
+          scale: 1,
+          rotate: 0,
+          sep: 6,
+          weight: 1,
+          opacity: 0.62,
+          uid: "thumb_" + c.id
+        });
+        btn.innerHTML = `<span class="concept-thumb">${thumbSvg}</span><span>${c.short}</span>`;
+        cGrid.appendChild(btn);
+      });
+
+      const pRow = document.getElementById("paletteRow");
+      pRow.innerHTML = "";
+      PALETTES.forEach((p) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "swatch-btn" + (state.palette.id === p.id ? " active" : "");
+        btn.onclick = () => { state.palette = p; renderAll(); };
+        btn.innerHTML = `<span class="swatch-dot" style="background:${p.hex}"></span><span>${p.name.split(" ")[0]}</span>`;
+        pRow.appendChild(btn);
+      });
+    }
+
+    function renderAll() {
+      initSelectors();
+      const conceptMeta = CONCEPTS.find((c) => c.id === state.concept);
+      document.getElementById("activeConceptLabel").textContent = conceptMeta ? conceptMeta.name : state.concept;
+      document.getElementById("activePaletteLabel").textContent =
+        `${state.palette.name} · ${state.palette.hex} · 108×108 viewport`;
+
+      document.getElementById("valScale").textContent = state.scale.toFixed(2);
+      document.getElementById("valRotate").textContent = `${state.rotate}°`;
+      document.getElementById("valSep").textContent = `${state.sep} px`;
+      document.getElementById("valWeight").textContent = state.weight.toFixed(2);
+      document.getElementById("valOpacity").textContent = state.opacity.toFixed(2);
+
+      document.getElementById("mainPreview").innerHTML = renderIconSvg({
+        guides: state.guides,
+        uid: "stage"
+      });
+      document.getElementById("simSquircle").innerHTML = renderIconSvg({ uid: "sq" });
+      document.getElementById("simCircle").innerHTML = renderIconSvg({ uid: "ci" });
+      document.getElementById("simRounded").innerHTML = renderIconSvg({ uid: "ro" });
+      document.getElementById("simMono").innerHTML = renderIconSvg({ mono: true, uid: "mo" });
+    }
+
+    function resetParams() {
+      state.scale = 1.0;
+      state.rotate = 0;
+      state.sep = 6;
+      state.weight = 1.0;
+      state.opacity = 0.62;
+      document.getElementById("ctrlScale").value = "1.00";
+      document.getElementById("ctrlRotate").value = "0";
+      document.getElementById("ctrlSep").value = "6";
+      document.getElementById("ctrlWeight").value = "1.00";
+      document.getElementById("ctrlOpacity").value = "0.62";
+      renderAll();
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => el.classList.remove("show"), 2300);
+    }
+
+    function downloadSvg() {
+      const svg = buildStandaloneSvg();
+      const blob = new Blob([svg], { type: "image/svg+xml;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `bluma-${state.concept}-${state.palette.id}.svg`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("SVG downloaded!");
+    }
+
+    function downloadPng() {
+      const mode = document.getElementById("pngMode").value;
+      const svgMarkup = renderIconSvg({
+        transparentBg: mode === "foreground",
+        uid: "export1024"
+      }).replace("<svg ", '<svg width="1024" height="1024" ');
+
+      const blob = new Blob([svgMarkup], { type: "image/svg+xml;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const img = new Image();
+      img.onload = () => {
+        const c = document.createElement("canvas");
+        c.width = 1024;
+        c.height = 1024;
+        const ctx = c.getContext("2d");
+
+        if (mode === "squircle") {
+          const r = 224;
+          ctx.beginPath();
+          ctx.moveTo(r, 0);
+          ctx.arcTo(1024, 0, 1024, 1024, r);
+          ctx.arcTo(1024, 1024, 0, 1024, r);
+          ctx.arcTo(0, 1024, 0, 0, r);
+          ctx.arcTo(0, 0, 1024, 0, r);
+          ctx.closePath();
+          ctx.clip();
+        }
+        ctx.drawImage(img, 0, 0, 1024, 1024);
+        URL.revokeObjectURL(url);
+
+        const link = document.createElement("a");
+        link.download = `bluma-${state.concept}-${state.palette.id}-1024.png`;
+        link.href = c.toDataURL("image/png");
+        link.click();
+        showToast("PNG (1024×1024) downloaded!");
+      };
+      img.src = url;
+    }
+
+    function copyAndroidXml() {
+      const xml = buildAndroidVectorXml();
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(xml).then(
+          () => showToast("Android Vector XML copied to clipboard!"),
+          () => fallbackCopy(xml)
+        );
+      } else {
+        fallbackCopy(xml);
+      }
+    }
+
+    function fallbackCopy(text) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      document.body.removeChild(ta);
+      showToast("Android Vector XML copied to clipboard!");
+    }
+
+    document.getElementById("ctrlScale").addEventListener("input", (e) => { state.scale = parseFloat(e.target.value); renderAll(); });
+    document.getElementById("ctrlRotate").addEventListener("input", (e) => { state.rotate = parseInt(e.target.value, 10); renderAll(); });
+    document.getElementById("ctrlSep").addEventListener("input", (e) => { state.sep = parseFloat(e.target.value); renderAll(); });
+    document.getElementById("ctrlWeight").addEventListener("input", (e) => { state.weight = parseFloat(e.target.value); renderAll(); });
+    document.getElementById("ctrlOpacity").addEventListener("input", (e) => { state.opacity = parseFloat(e.target.value); renderAll(); });
+    document.getElementById("ctrlGuides").addEventListener("change", (e) => { state.guides = e.target.checked; renderAll(); });
+
+    renderAll();
+  </script>
+</body>
+</html>
