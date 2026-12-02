@@ -53,6 +53,8 @@ jobs:
 
       - name: Renombrar APKs por arquitectura
         shell: bash
+        env:
+          APPETIZE_API_TOKEN: ${{ secrets.APPETIZE_API_TOKEN }}
         run: |
           TAG_VER="${GITHUB_REF_NAME}"
           if [[ "$TAG_VER" != v* ]]; then
@@ -62,6 +64,9 @@ jobs:
           cp app/build/outputs/apk/release/app-arm64-v8a-release.apk "dist/Bluma-${TAG_VER}-arm64-v8a.apk"
           cp app/build/outputs/apk/release/app-armeabi-v7a-release.apk "dist/Bluma-${TAG_VER}-armeabi-v7a.apk"
           echo "APK_ARM64=dist/Bluma-${TAG_VER}-arm64-v8a.apk" >> "$GITHUB_ENV"
+          if [ -n "$APPETIZE_API_TOKEN" ]; then
+            echo "HAS_APPETIZE=true" >> "$GITHUB_ENV"
+          fi
           ls -lh dist/
 
       - name: Subir APKs como artifact
@@ -71,7 +76,7 @@ jobs:
           path: dist/*.apk
 
       - name: Upload APK to Appetize.io
-        if: ${{ github.ref == 'refs/heads/main' && secrets.APPETIZE_API_TOKEN != '' }}
+        if: github.ref == 'refs/heads/main' && env.HAS_APPETIZE == 'true'
         uses: appetizeio/github-action-appetize@v1.1.0
         with:
           apiToken: ${{ secrets.APPETIZE_API_TOKEN }}
