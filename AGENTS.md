@@ -5,6 +5,7 @@
 ## Entorno y Compilacion (CRITICO)
 - **NO compilar localmente:** Nunca ejecutes `./gradlew`, `gradle` ni descargues el Android SDK en esta PC. La compilacion se realiza exclusivamente en la nube mediante `.github/workflows/build-apk.yml`.
 - Al terminar de generar o modificar archivos, haz `git add .`, `git commit` y `git push origin main` para que GitHub Actions compile el APK.
+- **Pruebas en dispositivo físico (ADB):** Siempre que se haga `git push` y se pida probar en el teléfono, ejecuta `powershell -ExecutionPolicy Bypass -File .\tools\install-device.ps1` para esperar la compilación en la nube, descargar el APK e instalarlo por USB/ADB.
 - **APK instalable directo y firma persistente:** En `app/build.gradle.kts`, mantén `isMinifyEnabled = true`, `isShrinkResources = true` y la firma persistente configurada (`kiri-release.jks` si existe `KEYSTORE_BASE64`, con respaldo `debug`) sin alterar `applicationId` (`com.frostbrowser.app`).
 
 ## Arquitectura y Dependencias
