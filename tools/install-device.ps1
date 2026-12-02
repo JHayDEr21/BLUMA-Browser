@@ -18,28 +18,53 @@ function Require-Tool {
     }
 }
 
+function Invoke-Native {
+    param(
+        [string]$Exe,
+        [string[]]$CommandArgs,
+        [switch]$Stream
+    )
+    # Windows PowerShell 5.1 treats stderr lines from 2>&1 as terminating errors when ErrorActionPreference=Stop
+    $prev = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    try {
+        if ($Stream) {
+            & $Exe @CommandArgs
+            return @{ Code = $LASTEXITCODE; Output = @() }
+        } else {
+            $raw = & $Exe @CommandArgs 2>&1
+            $lines = @($raw | ForEach-Object { $_.ToString() })
+            return @{ Code = $LASTEXITCODE; Output = $lines }
+        }
+    } finally {
+        $ErrorActionPreference = $prev
+    }
+}
+
 Require-Tool -Name "gh" -WingetId "GitHub.cli"
 Require-Tool -Name "adb" -WingetId "Google.PlatformTools"
 
-# Verify GitHub CLI authentication
-& gh auth status *> $null
-if ($LASTEXITCODE -ne 0) {
+$authRes = Invoke-Native -Exe "gh" -CommandArgs @("auth", "status")
+if ($authRes.Code -ne 0) {
     throw "GitHub CLI is not authenticated. Run: gh auth login -p https -h github.com -w"
 }
 
 Write-Host "==> Fetching latest '$Workflow' run on '$Branch' ($Repo)..." -ForegroundColor Cyan
-$runJson = & gh run list --repo $Repo --workflow $Workflow --branch $Branch --limit 1 --json databaseId,status,conclusion 2>&1
-if ($LASTEXITCODE -ne 0) {
-    throw "Failed to list workflow runs: $runJson"
+$runRes = Invoke-Native -Exe "gh" -CommandArgs @(
+    "run", "list", "--repo", $Repo, "--workflow", $Workflow, "--branch", $Branch,
+    "--limit", "1", "--json", "databaseId,status,conclusion"
+)
+if ($runRes.Code -ne 0) {
+    throw "Failed to list workflow runs: $($runRes.Output -join "`n")"
 }
 
-$runs = $runJson | ConvertFrom-Json
+$runs = ($runRes.Output -join "`n") | ConvertFrom-Json
 if (-not $runs -or $runs.Count -eq 0) {
     throw "No workflow runs found for '$Workflow' on branch '$Branch' in '$Repo'."
 }
 
 $latest = $runs[0]
-$runId = $latest.databaseId
+$runId = "$($latest.databaseId)"
 $status = $latest.status
 $conclusion = $latest.conclusion
 
@@ -47,8 +72,8 @@ Write-Host "    Run ID: $runId | Status: $status" -ForegroundColor Gray
 
 if ($status -in @("in_progress", "queued", "waiting")) {
     Write-Host "==> Build still running. Waiting live with gh run watch..." -ForegroundColor Yellow
-    & gh run watch $runId --repo $Repo --exit-status
-    if ($LASTEXITCODE -ne 0) {
+    $watchRes = Invoke-Native -Exe "gh" -CommandArgs @("run", "watch", $runId, "--repo", $Repo, "--exit-status") -Stream
+    if ($watchRes.Code -ne 0) {
         throw "Cloud build $runId failed on GitHub Actions."
     }
 } elseif ($conclusion -and $conclusion -ne "success") {
@@ -62,8 +87,8 @@ if (Test-Path $downloadDir) {
 New-Item -ItemType Directory -Path $downloadDir -Force | Out-Null
 
 Write-Host "==> Downloading build artifacts to $downloadDir..." -ForegroundColor Cyan
-& gh run download $runId --repo $Repo --dir $downloadDir
-if ($LASTEXITCODE -ne 0) {
+$dlRes = Invoke-Native -Exe "gh" -CommandArgs @("run", "download", $runId, "--repo", $Repo, "--dir", $downloadDir) -Stream
+if ($dlRes.Code -ne 0) {
     throw "Failed to download artifacts for run $runId."
 }
 
@@ -75,12 +100,12 @@ if (-not $apk) {
 Write-Host "    Found APK: $($apk.FullName) ($([Math]::Round($apk.Length / 1MB, 2)) MB)" -ForegroundColor Gray
 
 Write-Host "==> Checking connected Android devices via ADB..." -ForegroundColor Cyan
-$adbOut = & adb devices 2>&1
-if ($LASTEXITCODE -ne 0) {
-    throw "adb devices failed: $adbOut"
+$adbRes = Invoke-Native -Exe "adb" -CommandArgs @("devices")
+if ($adbRes.Code -ne 0) {
+    throw "adb devices failed: $($adbRes.Output -join "`n")"
 }
 
-$deviceLines = $adbOut | Select-String -Pattern "^\S+\s+(device|unauthorized|offline)$"
+$deviceLines = $adbRes.Output | Select-String -Pattern "^\S+\s+(device|unauthorized|offline)$"
 $readyDevice = $deviceLines | Where-Object { $_.Line -match "\s+device$" } | Select-Object -First 1
 if (-not $readyDevice) {
     $unauth = $deviceLines | Where-Object { $_.Line -match "\s+unauthorized$" } | Select-Object -First 1
@@ -91,14 +116,23 @@ if (-not $readyDevice) {
 }
 
 Write-Host "==> Installing APK (preserving app data)..." -ForegroundColor Cyan
-& adb install -r $apk.FullName
-if ($LASTEXITCODE -ne 0) {
-    throw "adb install failed with exit code $LASTEXITCODE."
+$installRes = Invoke-Native -Exe "adb" -CommandArgs @("install", "-r", $apk.FullName) -Stream
+if ($installRes.Code -ne 0) {
+    throw "adb install failed with exit code $($installRes.Code)."
 }
 
 Write-Host "==> Launching Bluma ($PackageId)..." -ForegroundColor Cyan
-& adb shell monkey -p $PackageId -c android.intent.category.LAUNCHER 1
-if ($LASTEXITCODE -ne 0) {
+$resolveRes = Invoke-Native -Exe "adb" -CommandArgs @(
+    "shell", "cmd", "package", "resolve-activity", "--brief",
+    "-a", "android.intent.action.MAIN", "-c", "android.intent.category.LAUNCHER", $PackageId
+)
+$component = ($resolveRes.Output | Select-Object -Last 1).ToString().Trim()
+if ($resolveRes.Code -eq 0 -and $component -match "^$PackageId/") {
+    $launchRes = Invoke-Native -Exe "adb" -CommandArgs @("shell", "am", "start", "-n", $component) -Stream
+} else {
+    $launchRes = Invoke-Native -Exe "adb" -CommandArgs @("shell", "monkey", "-p", $PackageId, "-c", "android.intent.category.LAUNCHER", "1") -Stream
+}
+if ($launchRes.Code -ne 0) {
     throw "Failed to launch '$PackageId' via adb."
 }
 
