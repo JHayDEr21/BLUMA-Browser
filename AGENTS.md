@@ -4,8 +4,8 @@
 
 ## Entorno y Compilacion (CRITICO)
 - **NO compilar localmente:** Nunca ejecutes `./gradlew`, `gradle` ni descargues el Android SDK en esta PC. La compilacion se realiza exclusivamente en la nube mediante `.github/workflows/build-apk.yml`.
-- Al terminar de generar o modificar archivos, haz `git add`, `git commit` y `git push origin main` para que GitHub Actions compile el APK y genere los artifacts/releases en la nube.
-- **Pruebas locales en Waydroid (Linux):** Tras hacer `git push origin main`, ejecuta `./tools/test-linux.sh` para esperar la compilación en GitHub Actions, descargar el APK (`*x86_64*.apk` / `*x86*.apk`), instalarlo en la sesión activa de Waydroid y abrir Bluma (`com.frostbrowser.app`).
+- Al terminar de generar o modificar archivos, haz `git add`, `git commit` y `git push origin main` para que GitHub Actions compile los APKs y los publique **únicamente en GitHub Actions → Artifacts** (retención de 14 días).
+- **Pruebas en dispositivo móvil:** Descarga el APK de prueba directamente desde **GitHub Actions → Artifacts** en el teléfono móvil (`arm64-v8a` / `armeabi-v7a`). Las **GitHub Releases** oficiales se publican exclusivamente al subir manualmente una etiqueta de versión (`git tag vX.Y.Z && git push origin vX.Y.Z`).
 - **APK instalable directo y firma persistente:** En `app/build.gradle.kts`, mantén `isMinifyEnabled = true`, `isShrinkResources = true` y la firma persistente configurada (`kiri-release.jks` si existe `KEYSTORE_BASE64`, con respaldo `debug`) sin alterar `applicationId` (`com.frostbrowser.app`).
 
 ## Conectores MCP y Agent Skills (OBLIGATORIO antes de escribir código)

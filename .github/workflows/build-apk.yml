@@ -70,6 +70,7 @@ jobs:
         with:
           name: Bluma-APK
           path: dist/Bluma-*.apk
+          retention-days: 14
 
       - name: Publicar GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
