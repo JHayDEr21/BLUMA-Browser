@@ -44,11 +44,13 @@ import com.frostbrowser.app.diagnostics.KiriLogger
 import com.frostbrowser.app.i18n.LocalLocaleManager
 import com.frostbrowser.app.i18n.LocaleManager
 import com.frostbrowser.app.settings.BrowserSettingsStore
+import com.frostbrowser.app.settings.BrowserStyleMode
 import com.frostbrowser.app.settings.ToolbarBehavior
 import com.frostbrowser.app.ui.BrowserScreen
 import com.frostbrowser.app.ui.onboarding.OnboardingScreen
 import com.frostbrowser.app.ui.theme.FrostBrowserTheme
 import com.frostbrowser.app.ui.theme.resolveDarkTheme
+import com.frostbrowser.app.update.AppUpdater
 
 @OptIn(ExperimentalMaterial3Api::class)
 class MainActivity : ComponentActivity() {
@@ -182,6 +184,12 @@ class MainActivity : ComponentActivity() {
             }
 
             val activeLoading = tabManager.activeTab?.isLoading == true
+            LaunchedEffect(Unit) {
+                if (settingsStore.autoCheckUpdates) {
+                    AppUpdater.checkForUpdates(settingsStore, silent = true)
+                }
+            }
+
             LaunchedEffect(activeLoading, isPullRefreshing) {
                 if (isPullRefreshing) {
                     if (activeLoading) {
@@ -347,7 +355,12 @@ class MainActivity : ComponentActivity() {
         if (activeSelectionInfo != null && kotlin.math.abs(dy) > 12) {
             activeSelectionInfo = null
         }
-        if (settingsStore.toolbarBehavior == ToolbarBehavior.FIXED) {
+        val compactEnabled = when (settingsStore.browserStyleMode) {
+            BrowserStyleMode.CHROMIUM_CLASSIC -> false
+            BrowserStyleMode.SAFARI_GLASS -> true
+            BrowserStyleMode.BLUMA_DESIGN -> !settingsStore.previewFeaturesEnabled || settingsStore.toolbarBehavior != ToolbarBehavior.FIXED
+        }
+        if (!compactEnabled) {
             if (isScrolledCompact) isScrolledCompact = false
             return
         }

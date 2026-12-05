@@ -8,9 +8,11 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -52,6 +54,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -63,6 +66,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
@@ -82,6 +86,7 @@ import com.frostbrowser.app.browser.SearchSuggestion
 import com.frostbrowser.app.browser.SuggestionKind
 import com.frostbrowser.app.browser.TabManager
 import com.frostbrowser.app.i18n.kiriStr
+import com.frostbrowser.app.settings.BrowserStyleMode
 import com.frostbrowser.app.settings.NavBarPosition
 import com.frostbrowser.app.settings.NavBarStyle
 import com.frostbrowser.app.ui.theme.KiriSpring
@@ -91,8 +96,11 @@ import dev.chrisbanes.haze.HazeStyle
 import dev.chrisbanes.haze.HazeTint
 import dev.chrisbanes.haze.hazeEffect
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun FrostedFloatingToolbar(
+    styleMode: BrowserStyleMode,
+    previewFeaturesEnabled: Boolean,
     navBarStyle: NavBarStyle,
     navBarPosition: NavBarPosition,
     visible: Boolean,
@@ -120,6 +128,7 @@ fun FrostedFloatingToolbar(
     onUrlDraftChange: (String) -> Unit,
     onExpandFromCompact: () -> Unit,
     onOpenSiteInfo: () -> Unit,
+    onGoHome: () -> Unit,
     onBack: () -> Unit,
     onForward: () -> Unit,
     onReloadOrStop: () -> Unit,
@@ -133,13 +142,31 @@ fun FrostedFloatingToolbar(
     onExpandedBarHeightDp: (Dp) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
-    val surfaceHigh = MaterialTheme.colorScheme.surfaceContainerHigh
-    val effectiveAlpha = if (navBarStyle == NavBarStyle.CLASSIC) {
-        glassOpacity.coerceAtMost(0.76f)
-    } else {
-        glassOpacity
+    val effectiveStyle = when (styleMode) {
+        BrowserStyleMode.BLUMA_DESIGN -> if (previewFeaturesEnabled) navBarStyle else NavBarStyle.PILL
+        BrowserStyleMode.CHROMIUM_CLASSIC -> NavBarStyle.CLASSIC
+        BrowserStyleMode.SAFARI_GLASS -> NavBarStyle.PILL
     }
-    val glassColor = surfaceHigh.copy(alpha = effectiveAlpha)
+    val isTop = when (styleMode) {
+        BrowserStyleMode.BLUMA_DESIGN -> previewFeaturesEnabled && navBarPosition == NavBarPosition.TOP
+        BrowserStyleMode.CHROMIUM_CLASSIC -> true
+        BrowserStyleMode.SAFARI_GLASS -> false
+    }
+    val useCleanBlumaPill = styleMode == BrowserStyleMode.BLUMA_DESIGN && !previewFeaturesEnabled
+    val isChromiumClassic = styleMode == BrowserStyleMode.CHROMIUM_CLASSIC
+    val isSafariGlass = styleMode == BrowserStyleMode.SAFARI_GLASS
+
+    val surfaceHigh = MaterialTheme.colorScheme.surfaceContainerHigh
+    val effectiveAlpha = when {
+        isChromiumClassic -> 1f
+        effectiveStyle == NavBarStyle.CLASSIC -> glassOpacity.coerceAtMost(0.76f)
+        else -> glassOpacity
+    }
+    val glassColor = if (isChromiumClassic) {
+        MaterialTheme.colorScheme.surfaceContainer
+    } else {
+        surfaceHigh.copy(alpha = effectiveAlpha)
+    }
     val glassStyle = remember(glassColor, blurRadius) {
         HazeStyle(
             backgroundColor = glassColor,
@@ -187,8 +214,8 @@ fun FrostedFloatingToolbar(
         label = "pageProgress"
     )
 
-    val isTop = navBarPosition == NavBarPosition.TOP
-    val isClassicTopCompact = isTop && navBarStyle == NavBarStyle.CLASSIC &&
+    val isSafariCompact = isSafariGlass && isCompactOnScroll && !isEditingUrl && !findInPageVisible
+    val isClassicTopCompact = !isChromiumClassic && isTop && effectiveStyle == NavBarStyle.CLASSIC &&
         isCompactOnScroll && !isEditingUrl && !findInPageVisible
 
     val isHome = url == TabManager.FROST_HOME_URL
@@ -209,18 +236,29 @@ fun FrostedFloatingToolbar(
     val density = LocalDensity.current
     val haptic = LocalHapticFeedback.current
     val swipeThresholdPx = with(density) { 36.dp.toPx() }
+    var horizontalDragOffsetPx by remember { mutableFloatStateOf(0f) }
+    val animatedCapsuleOffsetX by animateFloatAsState(
+        targetValue = horizontalDragOffsetPx,
+        animationSpec = KiriSpring.Tight,
+        label = "safariSwipeOffset"
+    )
 
-    val swipeGestureModifier = Modifier.pointerInput(swipeToSwitchTabsEnabled, swipeThresholdPx) {
-        if (!swipeToSwitchTabsEnabled) return@pointerInput
+    val canSwipeTabs = (swipeToSwitchTabsEnabled || isSafariGlass) && !isChromiumClassic
+    val swipeGestureModifier = Modifier.pointerInput(canSwipeTabs, swipeThresholdPx, isSafariGlass) {
+        if (!canSwipeTabs) return@pointerInput
         var dragSum = 0f
         var switched = false
         detectHorizontalDragGestures(
             onDragStart = {
                 dragSum = 0f
                 switched = false
+                horizontalDragOffsetPx = 0f
             },
             onHorizontalDrag = { _, dragAmount ->
                 dragSum += dragAmount
+                if (isSafariGlass) {
+                    horizontalDragOffsetPx = dragSum.coerceIn(-swipeThresholdPx * 1.15f, swipeThresholdPx * 1.15f)
+                }
                 if (!switched && dragSum > swipeThresholdPx) {
                     switched = true
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -230,10 +268,12 @@ fun FrostedFloatingToolbar(
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     onSwitchTabRelative(1)
                 }
-            }
+            },
+            onDragEnd = { horizontalDragOffsetPx = 0f },
+            onDragCancel = { horizontalDragOffsetPx = 0f }
         )
     }.then(
-        if (!isTop && navBarStyle == NavBarStyle.PILL) {
+        if (!isTop && effectiveStyle == NavBarStyle.PILL) {
             Modifier.pointerInput(swipeThresholdPx) {
                 var verticalDrag = 0f
                 var opened = false
@@ -259,7 +299,8 @@ fun FrostedFloatingToolbar(
 
     val shouldShowContainer = when {
         isEditingUrl || findInPageVisible -> true
-        isTop && navBarStyle == NavBarStyle.CLASSIC -> true
+        isChromiumClassic || isSafariGlass -> true
+        isTop && effectiveStyle == NavBarStyle.CLASSIC -> true
         else -> visible
     }
 
@@ -277,8 +318,9 @@ fun FrostedFloatingToolbar(
     ) {
         CompositionLocalProvider(LocalContentColor provides onSurface) {
             val outerModifier = when {
-                navBarStyle == NavBarStyle.CLASSIC && isTop -> Modifier.fillMaxWidth()
-                navBarStyle == NavBarStyle.CLASSIC && !isTop -> Modifier
+                isChromiumClassic -> Modifier.fillMaxWidth()
+                effectiveStyle == NavBarStyle.CLASSIC && isTop -> Modifier.fillMaxWidth()
+                effectiveStyle == NavBarStyle.CLASSIC && !isTop -> Modifier
                     .fillMaxWidth()
                     .imePadding()
                 isTop -> Modifier
@@ -286,6 +328,10 @@ fun FrostedFloatingToolbar(
                     .statusBarsPadding()
                     .displayCutoutPadding()
                     .padding(horizontal = 12.dp, vertical = 6.dp)
+                isSafariCompact -> Modifier
+                    .navigationBarsPadding()
+                    .imePadding()
+                    .padding(horizontal = 56.dp, vertical = 8.dp)
                 else -> Modifier
                     .fillMaxWidth()
                     .navigationBarsPadding()
@@ -294,11 +340,29 @@ fun FrostedFloatingToolbar(
             }
 
             val containerShape = when {
-                navBarStyle == NavBarStyle.CLASSIC && isTop ->
+                isChromiumClassic -> RoundedCornerShape(0.dp)
+                effectiveStyle == NavBarStyle.CLASSIC && isTop ->
                     RoundedCornerShape(bottomStart = 20.dp, bottomEnd = 20.dp)
-                navBarStyle == NavBarStyle.CLASSIC && !isTop ->
+                effectiveStyle == NavBarStyle.CLASSIC && !isTop ->
                     RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
                 else -> RoundedCornerShape(28.dp)
+            }
+
+            val surfaceModifier = if (isChromiumClassic) {
+                Modifier
+                    .background(glassColor)
+            } else {
+                Modifier
+                    .hazeEffect(state = hazeState, style = glassStyle)
+                    .border(
+                        width = if (isSafariGlass) 0.65.dp else 0.5.dp,
+                        color = when {
+                            isPrivate -> MaterialTheme.colorScheme.tertiary.copy(alpha = 0.65f)
+                            isSafariGlass -> Color.White.copy(alpha = 0.24f)
+                            else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.58f)
+                        },
+                        shape = containerShape
+                    )
             }
 
             Column(
@@ -336,7 +400,8 @@ fun FrostedFloatingToolbar(
 
                 Box(
                     modifier = Modifier
-                        .fillMaxWidth()
+                        .then(if (isSafariCompact) Modifier else Modifier.fillMaxWidth())
+                        .graphicsLayer { translationX = animatedCapsuleOffsetX }
                         .onSizeChanged { size ->
                             if (isTop && !isClassicTopCompact && !isEditingUrl && !findInPageVisible) {
                                 with(density) { onExpandedBarHeightDp(size.height.toDp()) }
@@ -344,27 +409,19 @@ fun FrostedFloatingToolbar(
                         }
                         .animateContentSize(animationSpec = KiriSpring.standard())
                         .clip(containerShape)
-                        .hazeEffect(state = hazeState, style = glassStyle)
-                        .border(
-                            width = 0.5.dp,
-                            color = if (isPrivate) {
-                                MaterialTheme.colorScheme.tertiary.copy(alpha = 0.65f)
-                            } else {
-                                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.58f)
-                            },
-                            shape = containerShape
-                        )
+                        .then(surfaceModifier)
                         .then(swipeGestureModifier)
                 ) {
                     val innerInsetModifier = when {
-                        navBarStyle == NavBarStyle.CLASSIC && isTop -> Modifier.statusBarsPadding()
-                        navBarStyle == NavBarStyle.CLASSIC && !isTop -> Modifier.navigationBarsPadding()
+                        isChromiumClassic -> Modifier.statusBarsPadding()
+                        effectiveStyle == NavBarStyle.CLASSIC && isTop -> Modifier.statusBarsPadding()
+                        effectiveStyle == NavBarStyle.CLASSIC && !isTop -> Modifier.navigationBarsPadding()
                         else -> Modifier
                     }
 
                     Column(
                         modifier = Modifier
-                            .fillMaxWidth()
+                            .then(if (isSafariCompact) Modifier else Modifier.fillMaxWidth())
                             .then(innerInsetModifier)
                     ) {
                         if (!isTop) {
@@ -378,170 +435,85 @@ fun FrostedFloatingToolbar(
                             }
                         }
 
-                        if (isEditingUrl) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 12.dp, vertical = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Filled.Search,
-                                    contentDescription = kiriStr("nav_search", R.string.nav_search),
-                                    tint = primaryColor,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                BasicTextField(
-                                    value = textFieldValue,
+                        when {
+                            isEditingUrl -> {
+                                UrlEditingRow(
+                                    textFieldValue = textFieldValue,
+                                    urlFocusRequester = urlFocusRequester,
+                                    primaryColor = primaryColor,
+                                    onSurface = onSurface,
+                                    iconButtonColors = iconButtonColors,
                                     onValueChange = {
                                         textFieldValue = it
                                         onUrlDraftChange(it.text)
                                     },
-                                    singleLine = true,
-                                    textStyle = MaterialTheme.typography.bodyMedium.copy(color = onSurface),
-                                    cursorBrush = SolidColor(primaryColor),
-                                    keyboardOptions = KeyboardOptions(
-                                        keyboardType = KeyboardType.Uri,
-                                        imeAction = ImeAction.Go
-                                    ),
-                                    keyboardActions = KeyboardActions(
-                                        onGo = {
-                                            onEditingUrlChange(false)
-                                            onSubmitUrl(textFieldValue.text)
-                                        }
-                                    ),
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .focusRequester(urlFocusRequester)
-                                        .padding(vertical = 8.dp),
-                                    decorationBox = { innerTextField ->
-                                        if (textFieldValue.text.isEmpty()) {
-                                            Text(
-                                                text = kiriStr("nav_url_hint", R.string.nav_url_hint),
-                                                style = MaterialTheme.typography.bodyMedium,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                                            )
-                                        }
-                                        innerTextField()
-                                    }
-                                )
-                                if (textFieldValue.text.isNotEmpty()) {
-                                    IconButton(
-                                        onClick = {
-                                            textFieldValue = TextFieldValue("")
-                                            onUrlDraftChange("")
-                                        },
-                                        colors = iconButtonColors,
-                                        modifier = Modifier.size(40.dp)
-                                    ) {
-                                        Icon(
-                                            Icons.Filled.Close,
-                                            contentDescription = kiriStr("nav_clear", R.string.nav_clear),
-                                            modifier = Modifier.size(18.dp)
-                                        )
-                                    }
-                                }
-                                IconButton(
-                                    onClick = {
+                                    onClear = {
+                                        textFieldValue = TextFieldValue("")
+                                        onUrlDraftChange("")
+                                    },
+                                    onSubmit = {
                                         onEditingUrlChange(false)
                                         onSubmitUrl(textFieldValue.text)
-                                    },
-                                    colors = iconButtonColors,
-                                    modifier = Modifier.size(42.dp)
-                                ) {
-                                    Text(
-                                        text = kiriStr("nav_go", R.string.nav_go),
-                                        style = MaterialTheme.typography.labelLarge,
-                                        color = primaryColor,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                }
-                            }
-                        } else if (isClassicTopCompact) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable(onClick = onExpandFromCompact)
-                                    .padding(horizontal = 16.dp, vertical = 9.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.Center
-                            ) {
-                                Icon(
-                                    imageVector = when {
-                                        isPrivate -> FrostedIcons.Incognito
-                                        isHome -> FrostedIcons.Home
-                                        isSecure -> Icons.Filled.Lock
-                                        else -> Icons.Filled.Search
-                                    },
-                                    contentDescription = null,
-                                    tint = if (isPrivate) MaterialTheme.colorScheme.tertiary else primaryColor,
-                                    modifier = Modifier.size(14.dp)
-                                )
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text(
-                                    text = displayLabel,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = onSurface,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+                                    }
                                 )
                             }
-                        } else {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 6.dp, vertical = 6.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(2.dp)
-                            ) {
-                                IconButton(
-                                    onClick = onBack,
-                                    enabled = canGoBack,
-                                    colors = iconButtonColors,
-                                    modifier = Modifier.size(42.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                        contentDescription = kiriStr("nav_back", R.string.nav_back),
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                }
 
-                                IconButton(
-                                    onClick = onForward,
-                                    enabled = canGoForward,
-                                    colors = iconButtonColors,
-                                    modifier = Modifier.size(42.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                                        contentDescription = kiriStr("nav_forward", R.string.nav_forward),
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                }
-
+                            isSafariCompact || isClassicTopCompact -> {
                                 Row(
                                     modifier = Modifier
-                                        .weight(1f)
-                                        .height(40.dp)
-                                        .clip(CircleShape)
-                                        .background(
-                                            if (isPrivate) {
-                                                MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.55f)
-                                            } else {
-                                                MaterialTheme.colorScheme.surface.copy(alpha = 0.45f)
-                                            }
+                                        .then(if (isClassicTopCompact) Modifier.fillMaxWidth() else Modifier)
+                                        .clickable(onClick = onExpandFromCompact)
+                                        .padding(horizontal = 16.dp, vertical = 9.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.Center
+                                ) {
+                                    Icon(
+                                        imageVector = when {
+                                            isPrivate -> FrostedIcons.Incognito
+                                            isHome -> FrostedIcons.Home
+                                            isSecure -> Icons.Filled.Lock
+                                            else -> Icons.Filled.Search
+                                        },
+                                        contentDescription = null,
+                                        tint = if (isPrivate) MaterialTheme.colorScheme.tertiary else primaryColor,
+                                        modifier = Modifier.size(14.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(
+                                        text = displayLabel,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = onSurface,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
+
+                            useCleanBlumaPill -> {
+                                // Bluma Design (Default): Minimalist clean floating Frosted Glass pill
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .combinedClickable(
+                                            onClick = { onEditingUrlChange(true) },
+                                            onLongClick = onOpenPopupMenu
                                         )
-                                        .clickable { onEditingUrlChange(true) }
-                                        .padding(horizontal = 10.dp),
-                                    verticalAlignment = Alignment.CenterVertically
+                                        .padding(start = 10.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
                                     Box(
                                         modifier = Modifier
-                                            .size(26.dp)
+                                            .size(32.dp)
                                             .clip(CircleShape)
+                                            .background(
+                                                if (isPrivate) {
+                                                    MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.65f)
+                                                } else {
+                                                    MaterialTheme.colorScheme.surface.copy(alpha = 0.42f)
+                                                }
+                                            )
                                             .clickable(enabled = !isHome, onClick = onOpenSiteInfo),
                                         contentAlignment = Alignment.Center
                                     ) {
@@ -561,73 +533,168 @@ fun FrostedFloatingToolbar(
                                             modifier = Modifier.size(15.dp)
                                         )
                                     }
-                                    Spacer(modifier = Modifier.width(4.dp))
                                     Text(
                                         text = displayLabel,
                                         style = MaterialTheme.typography.bodyMedium,
+                                        fontWeight = FontWeight.Medium,
                                         color = onSurface,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
                                         modifier = Modifier.weight(1f)
                                     )
-                                    if (!isHome && adBlockerEnabled && blockedAdsCount > 0) {
-                                        Spacer(modifier = Modifier.width(4.dp))
-                                        Text(
-                                            text = "$blockedAdsCount",
-                                            fontSize = 11.sp,
-                                            fontWeight = FontWeight.SemiBold,
-                                            color = primaryColor
+                                    IconButton(
+                                        onClick = onOpenPopupMenu,
+                                        colors = iconButtonColors,
+                                        modifier = Modifier.size(36.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Filled.MoreVert,
+                                            contentDescription = kiriStr("nav_menu", R.string.nav_menu),
+                                            modifier = Modifier.size(18.dp)
                                         )
                                     }
                                 }
+                            }
 
-                                IconButton(
-                                    onClick = onReloadOrStop,
-                                    enabled = !isHome,
-                                    colors = iconButtonColors,
-                                    modifier = Modifier.size(42.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = if (isLoading) Icons.Filled.Close else Icons.Filled.Refresh,
-                                        contentDescription = if (isLoading) {
-                                            kiriStr("nav_stop", R.string.nav_stop)
-                                        } else {
-                                            kiriStr("nav_reload", R.string.nav_reload)
-                                        },
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                }
-
-                                Box(
+                            isChromiumClassic -> {
+                                // Chromium Classic: Fixed top bar, compact omnibox pill, tab counter, classic menu
+                                Row(
                                     modifier = Modifier
-                                        .size(38.dp)
-                                        .clip(RoundedCornerShape(12.dp))
-                                        .border(
-                                            width = 1.6.dp,
-                                            color = onSurface.copy(alpha = 0.88f),
-                                            shape = RoundedCornerShape(12.dp)
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 8.dp, vertical = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    IconButton(
+                                        onClick = onGoHome,
+                                        colors = iconButtonColors,
+                                        modifier = Modifier.size(40.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = FrostedIcons.Home,
+                                            contentDescription = kiriStr("home_title", R.string.home_title),
+                                            modifier = Modifier.size(20.dp)
                                         )
-                                        .clickable(onClick = onOpenTabSwitcher),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(
-                                        text = if (tabCount > 99) "99+" else tabCount.toString(),
-                                        style = MaterialTheme.typography.labelMedium,
-                                        fontWeight = FontWeight.Bold,
-                                        color = onSurface
+                                    }
+                                    UrlPillField(
+                                        isHome = isHome,
+                                        isPrivate = isPrivate,
+                                        isSecure = isSecure,
+                                        displayLabel = displayLabel,
+                                        blockedAdsCount = 0,
+                                        adBlockerEnabled = false,
+                                        pillBackground = MaterialTheme.colorScheme.surfaceContainerHighest,
+                                        primaryColor = primaryColor,
+                                        onSurface = onSurface,
+                                        onOpenSiteInfo = onOpenSiteInfo,
+                                        onStartEditing = { onEditingUrlChange(true) },
+                                        modifier = Modifier.weight(1f)
                                     )
+                                    TabCounterBadge(
+                                        tabCount = tabCount,
+                                        onSurface = onSurface,
+                                        onClick = onOpenTabSwitcher
+                                    )
+                                    IconButton(
+                                        onClick = onOpenPopupMenu,
+                                        colors = iconButtonColors,
+                                        modifier = Modifier.size(40.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Filled.MoreVert,
+                                            contentDescription = kiriStr("nav_menu", R.string.nav_menu),
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                    }
                                 }
+                            }
 
-                                IconButton(
-                                    onClick = onOpenPopupMenu,
-                                    colors = iconButtonColors,
-                                    modifier = Modifier.size(40.dp)
+                            else -> {
+                                // Safari Glass or Preview-enabled full Bluma toolbar
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 6.dp, vertical = 6.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(2.dp)
                                 ) {
-                                    Icon(
-                                        imageVector = Icons.Filled.MoreVert,
-                                        contentDescription = kiriStr("nav_menu", R.string.nav_menu),
-                                        modifier = Modifier.size(20.dp)
+                                    IconButton(
+                                        onClick = onBack,
+                                        enabled = canGoBack,
+                                        colors = iconButtonColors,
+                                        modifier = Modifier.size(40.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                            contentDescription = kiriStr("nav_back", R.string.nav_back),
+                                            modifier = Modifier.size(19.dp)
+                                        )
+                                    }
+                                    IconButton(
+                                        onClick = onForward,
+                                        enabled = canGoForward,
+                                        colors = iconButtonColors,
+                                        modifier = Modifier.size(40.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                                            contentDescription = kiriStr("nav_forward", R.string.nav_forward),
+                                            modifier = Modifier.size(19.dp)
+                                        )
+                                    }
+                                    UrlPillField(
+                                        isHome = isHome,
+                                        isPrivate = isPrivate,
+                                        isSecure = isSecure,
+                                        displayLabel = displayLabel,
+                                        blockedAdsCount = if (isSafariGlass) 0 else blockedAdsCount,
+                                        adBlockerEnabled = if (isSafariGlass) false else adBlockerEnabled,
+                                        pillBackground = if (isPrivate) {
+                                            MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.55f)
+                                        } else {
+                                            MaterialTheme.colorScheme.surface.copy(alpha = 0.45f)
+                                        },
+                                        primaryColor = primaryColor,
+                                        onSurface = onSurface,
+                                        onOpenSiteInfo = onOpenSiteInfo,
+                                        onStartEditing = { onEditingUrlChange(true) },
+                                        trailingContent = {
+                                            if (!isHome) {
+                                                IconButton(
+                                                    onClick = onReloadOrStop,
+                                                    colors = iconButtonColors,
+                                                    modifier = Modifier.size(28.dp)
+                                                ) {
+                                                    Icon(
+                                                        imageVector = if (isLoading) Icons.Filled.Close else Icons.Filled.Refresh,
+                                                        contentDescription = if (isLoading) {
+                                                            kiriStr("nav_stop", R.string.nav_stop)
+                                                        } else {
+                                                            kiriStr("nav_reload", R.string.nav_reload)
+                                                        },
+                                                        modifier = Modifier.size(16.dp)
+                                                    )
+                                                }
+                                            }
+                                        },
+                                        modifier = Modifier.weight(1f)
                                     )
+                                    TabCounterBadge(
+                                        tabCount = tabCount,
+                                        onSurface = onSurface,
+                                        onClick = onOpenTabSwitcher
+                                    )
+                                    IconButton(
+                                        onClick = onOpenPopupMenu,
+                                        colors = iconButtonColors,
+                                        modifier = Modifier.size(40.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Filled.MoreVert,
+                                            contentDescription = kiriStr("nav_menu", R.string.nav_menu),
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -641,11 +708,17 @@ fun FrostedFloatingToolbar(
                                     trackColor = primaryColor.copy(alpha = 0.14f)
                                 )
                             }
+                            if (isChromiumClassic) {
+                                HorizontalDivider(
+                                    thickness = 0.5.dp,
+                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+                                )
+                            }
                         }
                     }
                 }
 
-                if (isTop && navBarStyle == NavBarStyle.PILL && !isHome) {
+                if (isTop && !isChromiumClassic && effectiveStyle == NavBarStyle.PILL && !isHome) {
                     val surfaceColor = MaterialTheme.colorScheme.surface
                     val microBlurRadius = blurRadius.coerceAtLeast(8.dp)
                     Spacer(
@@ -698,6 +771,181 @@ fun FrostedFloatingToolbar(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun UrlEditingRow(
+    textFieldValue: TextFieldValue,
+    urlFocusRequester: FocusRequester,
+    primaryColor: Color,
+    onSurface: Color,
+    iconButtonColors: androidx.compose.material3.IconButtonColors,
+    onValueChange: (TextFieldValue) -> Unit,
+    onClear: () -> Unit,
+    onSubmit: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            imageVector = Icons.Filled.Search,
+            contentDescription = kiriStr("nav_search", R.string.nav_search),
+            tint = primaryColor,
+            modifier = Modifier.size(20.dp)
+        )
+        Spacer(modifier = Modifier.width(8.dp))
+        BasicTextField(
+            value = textFieldValue,
+            onValueChange = onValueChange,
+            singleLine = true,
+            textStyle = MaterialTheme.typography.bodyMedium.copy(color = onSurface),
+            cursorBrush = SolidColor(primaryColor),
+            keyboardOptions = KeyboardOptions(
+                keyboardType = KeyboardType.Uri,
+                imeAction = ImeAction.Go
+            ),
+            keyboardActions = KeyboardActions(onGo = { onSubmit() }),
+            modifier = Modifier
+                .weight(1f)
+                .focusRequester(urlFocusRequester)
+                .padding(vertical = 8.dp),
+            decorationBox = { innerTextField ->
+                if (textFieldValue.text.isEmpty()) {
+                    Text(
+                        text = kiriStr("nav_url_hint", R.string.nav_url_hint),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                innerTextField()
+            }
+        )
+        if (textFieldValue.text.isNotEmpty()) {
+            IconButton(
+                onClick = onClear,
+                colors = iconButtonColors,
+                modifier = Modifier.size(40.dp)
+            ) {
+                Icon(
+                    Icons.Filled.Close,
+                    contentDescription = kiriStr("nav_clear", R.string.nav_clear),
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+        }
+        IconButton(
+            onClick = onSubmit,
+            colors = iconButtonColors,
+            modifier = Modifier.size(42.dp)
+        ) {
+            Text(
+                text = kiriStr("nav_go", R.string.nav_go),
+                style = MaterialTheme.typography.labelLarge,
+                color = primaryColor,
+                fontWeight = FontWeight.Bold
+            )
+        }
+    }
+}
+
+@Composable
+private fun UrlPillField(
+    isHome: Boolean,
+    isPrivate: Boolean,
+    isSecure: Boolean,
+    displayLabel: String,
+    blockedAdsCount: Int,
+    adBlockerEnabled: Boolean,
+    pillBackground: Color,
+    primaryColor: Color,
+    onSurface: Color,
+    onOpenSiteInfo: () -> Unit,
+    onStartEditing: () -> Unit,
+    modifier: Modifier = Modifier,
+    trailingContent: @Composable () -> Unit = {}
+) {
+    Row(
+        modifier = modifier
+            .height(40.dp)
+            .clip(CircleShape)
+            .background(pillBackground)
+            .clickable(onClick = onStartEditing)
+            .padding(horizontal = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .size(26.dp)
+                .clip(CircleShape)
+                .clickable(enabled = !isHome, onClick = onOpenSiteInfo),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = when {
+                    isPrivate -> FrostedIcons.Incognito
+                    isHome -> FrostedIcons.Home
+                    isSecure -> Icons.Filled.Lock
+                    else -> FrostedIcons.Info
+                },
+                contentDescription = null,
+                tint = when {
+                    isPrivate -> MaterialTheme.colorScheme.tertiary
+                    isSecure || isHome -> primaryColor
+                    else -> MaterialTheme.colorScheme.error
+                },
+                modifier = Modifier.size(15.dp)
+            )
+        }
+        Spacer(modifier = Modifier.width(4.dp))
+        Text(
+            text = displayLabel,
+            style = MaterialTheme.typography.bodyMedium,
+            color = onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f)
+        )
+        if (!isHome && adBlockerEnabled && blockedAdsCount > 0) {
+            Spacer(modifier = Modifier.width(4.dp))
+            Text(
+                text = "$blockedAdsCount",
+                fontSize = 11.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = primaryColor
+            )
+        }
+        trailingContent()
+    }
+}
+
+@Composable
+private fun TabCounterBadge(
+    tabCount: Int,
+    onSurface: Color,
+    onClick: () -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .size(36.dp)
+            .clip(RoundedCornerShape(11.dp))
+            .border(
+                width = 1.6.dp,
+                color = onSurface.copy(alpha = 0.88f),
+                shape = RoundedCornerShape(11.dp)
+            )
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = if (tabCount > 99) "99+" else tabCount.toString(),
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.Bold,
+            color = onSurface
+        )
     }
 }
 

@@ -397,7 +397,7 @@
     <string name="contribute_open_locales">Папка locales/</string>
 
     <string name="about_title">О Bluma</string>
-    <string name="about_version">Bluma v2.1.0</string>
+    <string name="about_version">BLUMA v2.1.0</string>
     <string name="about_slogan">Лёгкий серфинг.</string>
     <string name="about_creator">Автор: Jhayder · @JHayDEr21</string>
     <string name="about_github_profile">Профиль GitHub</string>
@@ -442,4 +442,31 @@
     <string name="done">Готово</string>
     <string name="loading">Загрузка…</string>
     <string name="error_generic">Что-то пошло не так. Попробуйте снова.</string>
+    <string name="appearance_style_section">Дизайн интерфейса</string>
+    <string name="style_bluma_title">Bluma Design</string>
+    <string name="style_bluma_sub">Минималистичная нижняя капсула Frosted Glass (по умолчанию)</string>
+    <string name="style_chromium_title">Chromium Classic</string>
+    <string name="style_chromium_sub">Верхняя панель, компактный омнибокс, счётчик вкладок и меню</string>
+    <string name="style_safari_title">Safari Glass</string>
+    <string name="style_safari_sub">Нижняя стеклянная капсула, свайп вкладок и нижнее меню</string>
+    <string name="dev_preview_title">Предварительные функции</string>
+    <string name="dev_preview_sub">Включить экспериментальные настройки панели и главного экрана</string>
+    <string name="update_section">Обновления</string>
+    <string name="update_channel_title">Канал обновлений</string>
+    <string name="update_channel_release">Release (Стабильный)</string>
+    <string name="update_channel_nightly">Nightly (main)</string>
+    <string name="update_auto_check">Проверять при запуске</string>
+    <string name="update_auto_check_sub">Тихая проверка новых сборок на GitHub при открытии BLUMA</string>
+    <string name="update_card_title">OTA-обновление GitHub</string>
+    <string name="update_current_abi">Текущая: v%1$s · %2$s</string>
+    <string name="update_status_checking">Проверка релизов GitHub…</string>
+    <string name="update_status_latest">Установлена последняя (%1$s)</string>
+    <string name="update_status_available">Доступно обновление: %1$s</string>
+    <string name="update_status_downloading">Загрузка APK… %1$d%%</string>
+    <string name="update_status_ready">APK загружен и готов к установке</string>
+    <string name="update_status_error">Не удалось проверить обновления</string>
+    <string name="update_check_now">Проверить обновления</string>
+    <string name="update_download_install">Скачать и установить</string>
+    <string name="update_install_apk">Установить APK</string>
+    <string name="update_permission_prompt">Разрешите установку из этого источника для BLUMA и нажмите Установить APK</string>
 </resources>

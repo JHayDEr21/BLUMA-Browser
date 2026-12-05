@@ -178,6 +178,8 @@ fun FrostHomePage(
         }
     }
 
+    val effectivePlaygroundEditing = isPlaygroundEditing && settings.previewFeaturesEnabled
+
     Box(modifier = modifier.fillMaxSize()) {
         // Fondo personalizado / degradado Material You / minimalista
         if (wallpaperBitmap != null) {
@@ -264,7 +266,7 @@ fun FrostHomePage(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                if (!isPlaygroundEditing) {
+                if (!effectivePlaygroundEditing) {
                     Row(
                         modifier = Modifier
                             .clip(CircleShape)
@@ -294,53 +296,55 @@ fun FrostHomePage(
                     }
                 }
 
-                Row(
-                    modifier = Modifier
-                        .clip(CircleShape)
-                        .background(
-                            if (isPlaygroundEditing) {
-                                MaterialTheme.colorScheme.primaryContainer
+                if (settings.previewFeaturesEnabled) {
+                    Row(
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .background(
+                                if (effectivePlaygroundEditing) {
+                                    MaterialTheme.colorScheme.primaryContainer
+                                } else {
+                                    MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.65f)
+                                }
+                            )
+                            .border(
+                                width = 0.5.dp,
+                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
+                                shape = CircleShape
+                            )
+                            .clickable {
+                                selectedItemId = null
+                                onPlaygroundEditingChange(!isPlaygroundEditing)
+                            }
+                            .padding(horizontal = 12.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = FrostedIcons.Edit,
+                            contentDescription = null,
+                            tint = if (effectivePlaygroundEditing) {
+                                MaterialTheme.colorScheme.onPrimaryContainer
                             } else {
-                                MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.65f)
+                                MaterialTheme.colorScheme.onSurface
+                            },
+                            modifier = Modifier.size(14.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = if (effectivePlaygroundEditing) {
+                                kiriStr("done", R.string.done)
+                            } else {
+                                kiriStr("home_playground", R.string.home_playground)
+                            },
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = if (effectivePlaygroundEditing) {
+                                MaterialTheme.colorScheme.onPrimaryContainer
+                            } else {
+                                MaterialTheme.colorScheme.onSurface
                             }
                         )
-                        .border(
-                            width = 0.5.dp,
-                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
-                            shape = CircleShape
-                        )
-                        .clickable {
-                            selectedItemId = null
-                            onPlaygroundEditingChange(!isPlaygroundEditing)
-                        }
-                        .padding(horizontal = 12.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        imageVector = FrostedIcons.Edit,
-                        contentDescription = null,
-                        tint = if (isPlaygroundEditing) {
-                            MaterialTheme.colorScheme.onPrimaryContainer
-                        } else {
-                            MaterialTheme.colorScheme.onSurface
-                        },
-                        modifier = Modifier.size(14.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = if (isPlaygroundEditing) {
-                            kiriStr("done", R.string.done)
-                        } else {
-                            kiriStr("home_playground", R.string.home_playground)
-                        },
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = if (isPlaygroundEditing) {
-                            MaterialTheme.colorScheme.onPrimaryContainer
-                        } else {
-                            MaterialTheme.colorScheme.onSurface
-                        }
-                    )
+                    }
                 }
             }
         }
@@ -387,7 +391,7 @@ fun FrostHomePage(
                     Spacer(modifier = Modifier.height(18.dp))
                 }
 
-                if (settings.homeShowSearchBar && !isPlaygroundEditing) {
+                if (settings.homeShowSearchBar && !effectivePlaygroundEditing) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -512,7 +516,7 @@ fun FrostHomePage(
         // Capa interactiva del Patio de Juegos (arrastre libre 0..1 sin cierres obsoletos)
         PlaygroundOverlayLayer(
             items = settings.playgroundItems,
-            isEditing = isPlaygroundEditing,
+            isEditing = effectivePlaygroundEditing,
             selectedItemId = selectedItemId,
             nowMillis = nowMillis,
             onSelectItem = { selectedItemId = it },
@@ -521,7 +525,7 @@ fun FrostHomePage(
         )
 
         AnimatedVisibility(
-            visible = isPlaygroundEditing,
+            visible = effectivePlaygroundEditing,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .navigationBarsPadding()

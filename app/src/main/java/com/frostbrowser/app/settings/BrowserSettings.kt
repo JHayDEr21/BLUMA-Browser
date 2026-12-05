@@ -29,6 +29,37 @@ enum class AppThemeMode(val labelKey: String, @StringRes val labelRes: Int) {
     AMOLED("appearance_theme_amoled", R.string.appearance_theme_amoled)
 }
 
+enum class BrowserStyleMode(
+    val labelKey: String,
+    @StringRes val labelRes: Int,
+    val descKey: String,
+    @StringRes val descRes: Int
+) {
+    BLUMA_DESIGN(
+        "style_bluma_title",
+        R.string.style_bluma_title,
+        "style_bluma_sub",
+        R.string.style_bluma_sub
+    ),
+    CHROMIUM_CLASSIC(
+        "style_chromium_title",
+        R.string.style_chromium_title,
+        "style_chromium_sub",
+        R.string.style_chromium_sub
+    ),
+    SAFARI_GLASS(
+        "style_safari_title",
+        R.string.style_safari_title,
+        "style_safari_sub",
+        R.string.style_safari_sub
+    )
+}
+
+enum class UpdateChannel(val labelKey: String, @StringRes val labelRes: Int) {
+    RELEASE("update_channel_release", R.string.update_channel_release),
+    NIGHTLY("update_channel_nightly", R.string.update_channel_nightly)
+}
+
 enum class NavBarStyle(val labelKey: String, @StringRes val labelRes: Int) {
     PILL("navbar_style_pill", R.string.navbar_style_pill),
     CLASSIC("navbar_style_classic", R.string.navbar_style_classic)
@@ -174,6 +205,8 @@ class BrowserSettingsStore(context: Context) {
         appContext.getSharedPreferences("frost_settings", Context.MODE_PRIVATE)
 
     // Appearance, Glass & Typography
+    var browserStyleMode by mutableStateOf(readEnum(KEY_STYLE_MODE, BrowserStyleMode.BLUMA_DESIGN))
+        private set
     var themeMode by mutableStateOf(readEnum(KEY_THEME_MODE, AppThemeMode.SYSTEM))
         private set
     var dynamicColors by mutableStateOf(prefs.getBoolean(KEY_DYNAMIC_COLORS, true))
@@ -299,9 +332,22 @@ class BrowserSettingsStore(context: Context) {
     var tabSwitcherLayout by mutableStateOf(readEnum(KEY_TAB_LAYOUT, TabSwitcherLayout.GRID))
         private set
 
-    // Advanced / Diagnostics
+    // Advanced / Diagnostics & Updates
     var developerMode by mutableStateOf(prefs.getBoolean(KEY_DEV_MODE, false))
         private set
+    var previewFeaturesEnabled by mutableStateOf(prefs.getBoolean(KEY_PREVIEW_FEATURES, false))
+        private set
+    var updateChannel by mutableStateOf(readEnum(KEY_UPDATE_CHANNEL, UpdateChannel.RELEASE))
+        private set
+    var autoCheckUpdates by mutableStateOf(prefs.getBoolean(KEY_AUTO_CHECK_UPDATES, true))
+        private set
+    var installedNightlyStamp by mutableStateOf(prefs.getString(KEY_NIGHTLY_STAMP, "") ?: "")
+        private set
+
+    fun updateBrowserStyleMode(value: BrowserStyleMode) {
+        browserStyleMode = value
+        prefs.edit().putString(KEY_STYLE_MODE, value.name).apply()
+    }
 
     fun updateThemeMode(value: AppThemeMode) {
         themeMode = value
@@ -771,6 +817,26 @@ class BrowserSettingsStore(context: Context) {
         KiriLogger.setDeveloperMode(value)
     }
 
+    fun updatePreviewFeaturesEnabled(value: Boolean) {
+        previewFeaturesEnabled = value
+        prefs.edit().putBoolean(KEY_PREVIEW_FEATURES, value).apply()
+    }
+
+    fun updateUpdateChannel(value: UpdateChannel) {
+        updateChannel = value
+        prefs.edit().putString(KEY_UPDATE_CHANNEL, value.name).apply()
+    }
+
+    fun updateAutoCheckUpdates(value: Boolean) {
+        autoCheckUpdates = value
+        prefs.edit().putBoolean(KEY_AUTO_CHECK_UPDATES, value).apply()
+    }
+
+    fun updateInstalledNightlyStamp(value: String) {
+        installedNightlyStamp = value
+        prefs.edit().putString(KEY_NIGHTLY_STAMP, value).apply()
+    }
+
     fun saveOpenTabsSession(urls: List<String>, activeIndex: Int) {
         if (!restoreTabsOnStartup) {
             prefs.edit().remove(KEY_SAVED_SESSION).apply()
@@ -822,6 +888,7 @@ class BrowserSettingsStore(context: Context) {
         val root = JSONObject().apply {
             put("app", "Bluma")
             put("version", 2)
+            put(KEY_STYLE_MODE, browserStyleMode.name)
             put(KEY_THEME_MODE, themeMode.name)
             put(KEY_DYNAMIC_COLORS, dynamicColors)
             put(KEY_BLUR_RADIUS, blurRadiusDp.toDouble())
@@ -868,6 +935,9 @@ class BrowserSettingsStore(context: Context) {
             put(KEY_READER_FONT_SIZE, readerFontSizeSp.toDouble())
             put(KEY_TAB_LAYOUT, tabSwitcherLayout.name)
             put(KEY_DEV_MODE, developerMode)
+            put(KEY_PREVIEW_FEATURES, previewFeaturesEnabled)
+            put(KEY_UPDATE_CHANNEL, updateChannel.name)
+            put(KEY_AUTO_CHECK_UPDATES, autoCheckUpdates)
             put(KEY_SHORTCUTS, shortcutsToJsonArray())
             put(KEY_PLAYGROUND_ITEMS, playgroundToJsonArray())
         }
@@ -879,6 +949,9 @@ class BrowserSettingsStore(context: Context) {
         val appName = obj.optString("app")
         if (appName != "Bluma" && appName != "Kiri" && !obj.has(KEY_THEME_MODE)) return false
 
+        obj.optString(KEY_STYLE_MODE).takeIf { it.isNotBlank() }?.let {
+            runCatching { updateBrowserStyleMode(BrowserStyleMode.valueOf(it)) }
+        }
         obj.optString(KEY_THEME_MODE).takeIf { it.isNotBlank() }?.let {
             runCatching { updateThemeMode(AppThemeMode.valueOf(it)) }
         }
@@ -960,6 +1033,11 @@ class BrowserSettingsStore(context: Context) {
             runCatching { updateTabSwitcherLayout(TabSwitcherLayout.valueOf(it)) }
         }
         if (obj.has(KEY_DEV_MODE)) updateDeveloperMode(obj.optBoolean(KEY_DEV_MODE, false))
+        if (obj.has(KEY_PREVIEW_FEATURES)) updatePreviewFeaturesEnabled(obj.optBoolean(KEY_PREVIEW_FEATURES, false))
+        obj.optString(KEY_UPDATE_CHANNEL).takeIf { it.isNotBlank() }?.let {
+            runCatching { updateUpdateChannel(UpdateChannel.valueOf(it)) }
+        }
+        if (obj.has(KEY_AUTO_CHECK_UPDATES)) updateAutoCheckUpdates(obj.optBoolean(KEY_AUTO_CHECK_UPDATES, true))
         obj.optJSONArray(KEY_SHORTCUTS)?.let { arr ->
             prefs.edit().putString(KEY_SHORTCUTS, arr.toString()).apply()
             shortcuts.clear()
@@ -1177,5 +1255,10 @@ class BrowserSettingsStore(context: Context) {
         private const val KEY_READER_FONT_SIZE = "reader_font_size"
         private const val KEY_TAB_LAYOUT = "tab_layout"
         private const val KEY_DEV_MODE = "developer_mode"
+        private const val KEY_STYLE_MODE = "browser_style_mode"
+        private const val KEY_PREVIEW_FEATURES = "preview_features_enabled"
+        private const val KEY_UPDATE_CHANNEL = "update_channel"
+        private const val KEY_AUTO_CHECK_UPDATES = "auto_check_updates"
+        private const val KEY_NIGHTLY_STAMP = "installed_nightly_stamp"
     }
 }

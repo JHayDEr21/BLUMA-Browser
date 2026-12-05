@@ -418,7 +418,7 @@
 
     <!-- About Bluma -->
     <string name="about_title">About Bluma</string>
-    <string name="about_version">Bluma v2.1.0</string>
+    <string name="about_version">BLUMA v2.1.0</string>
     <string name="about_slogan">Weightless browsing.</string>
     <string name="about_creator">Created by Jhayder · @JHayDEr21</string>
     <string name="about_github_profile">GitHub Profile</string>
@@ -465,4 +465,32 @@
     <string name="done">Done</string>
     <string name="loading">Loading…</string>
     <string name="error_generic">Something went wrong. Please try again.</string>
+    <!-- 3-Style UI, Preview Features & OTA Updater -->
+    <string name="appearance_style_section">Interface Design</string>
+    <string name="style_bluma_title">Bluma Design</string>
+    <string name="style_bluma_sub">Minimal floating Frosted Glass bottom pill (Default)</string>
+    <string name="style_chromium_title">Chromium Classic</string>
+    <string name="style_chromium_sub">Fixed top bar, compact omnibox, tab counter &amp; vertical menu</string>
+    <string name="style_safari_title">Safari Glass</string>
+    <string name="style_safari_sub">Bottom glass capsule, tab swipe, scroll compact &amp; bottom sheet menu</string>
+    <string name="dev_preview_title">Preview Features</string>
+    <string name="dev_preview_sub">Enable experimental pill and Home Playground customization options</string>
+    <string name="update_section">Updates</string>
+    <string name="update_channel_title">Update channel</string>
+    <string name="update_channel_release">Release (Stable)</string>
+    <string name="update_channel_nightly">Nightly (main)</string>
+    <string name="update_auto_check">Auto-check on startup</string>
+    <string name="update_auto_check_sub">Silently check GitHub for new builds when opening BLUMA</string>
+    <string name="update_card_title">GitHub OTA Updater</string>
+    <string name="update_current_abi">Current: v%1$s · %2$s</string>
+    <string name="update_status_checking">Checking GitHub releases…</string>
+    <string name="update_status_latest">Up to date (%1$s)</string>
+    <string name="update_status_available">Update available: %1$s</string>
+    <string name="update_status_downloading">Downloading APK… %1$d%%</string>
+    <string name="update_status_ready">APK downloaded and ready to install</string>
+    <string name="update_status_error">Could not check for updates</string>
+    <string name="update_check_now">Check for updates</string>
+    <string name="update_download_install">Download &amp; Install</string>
+    <string name="update_install_apk">Install APK</string>
+    <string name="update_permission_prompt">Allow installing unknown apps for BLUMA, then tap Install APK</string>
 </resources>

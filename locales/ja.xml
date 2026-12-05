@@ -397,7 +397,7 @@
     <string name="contribute_open_locales">locales/ フォルダ</string>
 
     <string name="about_title">Blumaについて</string>
-    <string name="about_version">Bluma v2.1.0</string>
+    <string name="about_version">BLUMA v2.1.0</string>
     <string name="about_slogan">軽やかなブラウジング。</string>
     <string name="about_creator">作者: Jhayder · @JHayDEr21</string>
     <string name="about_github_profile">GitHubプロフィール</string>
@@ -442,4 +442,31 @@
     <string name="done">完了</string>
     <string name="loading">読み込み中…</string>
     <string name="error_generic">エラーが発生しました。もう一度お試しください。</string>
+    <string name="appearance_style_section">インターフェースデザイン</string>
+    <string name="style_bluma_title">Bluma Design</string>
+    <string name="style_bluma_sub">ミニマルなFrosted Glassフローティングピル（標準）</string>
+    <string name="style_chromium_title">Chromium Classic</string>
+    <string name="style_chromium_sub">固定トップバー、オムニボックス、タブ数表示、縦型メニュー</string>
+    <string name="style_safari_title">Safari Glass</string>
+    <string name="style_safari_sub">下部ガラスカプセル、横スワイプ切替、ボトムシートメニュー</string>
+    <string name="dev_preview_title">プレビュー機能</string>
+    <string name="dev_preview_sub">開発中のピルとPlaygroundの高度な設定を表示</string>
+    <string name="update_section">アップデート</string>
+    <string name="update_channel_title">更新チャンネル</string>
+    <string name="update_channel_release">Release (安定版)</string>
+    <string name="update_channel_nightly">Nightly (main)</string>
+    <string name="update_auto_check">起動時に自動確認</string>
+    <string name="update_auto_check_sub">起動時にGitHubの新しいビルドを自動で確認します</string>
+    <string name="update_card_title">GitHub OTA アップデーター</string>
+    <string name="update_current_abi">現在: v%1$s · %2$s</string>
+    <string name="update_status_checking">GitHubを確認中…</string>
+    <string name="update_status_latest">最新です (%1$s)</string>
+    <string name="update_status_available">更新が利用可能: %1$s</string>
+    <string name="update_status_downloading">APKをダウンロード中… %1$d%%</string>
+    <string name="update_status_ready">APKの準備ができました</string>
+    <string name="update_status_error">更新を確認できませんでした</string>
+    <string name="update_check_now">今すぐ確認</string>
+    <string name="update_download_install">ダウンロードしてインストール</string>
+    <string name="update_install_apk">APKをインストール</string>
+    <string name="update_permission_prompt">BLUMAの不明なアプリ許可を有効にしてインストールを押してください</string>
 </resources>

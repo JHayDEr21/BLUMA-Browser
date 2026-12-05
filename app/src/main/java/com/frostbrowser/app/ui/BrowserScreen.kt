@@ -102,6 +102,7 @@ import com.frostbrowser.app.browser.TextSelectionInfo
 import com.frostbrowser.app.browser.WebPermissionPrompt
 import com.frostbrowser.app.i18n.kiriFmt
 import com.frostbrowser.app.i18n.kiriStr
+import com.frostbrowser.app.settings.BrowserStyleMode
 import com.frostbrowser.app.settings.NavBarPosition
 import com.frostbrowser.app.settings.NavBarStyle
 import com.frostbrowser.app.settings.TabSwitcherLayout
@@ -231,8 +232,22 @@ fun BrowserScreen(
 
     val activeTab = tabManager.activeTab
     val isHomePage = activeTab?.url == TabManager.FROST_HOME_URL
-    val isTopNav = settings.navBarPosition == NavBarPosition.TOP
-    val isCompactNow = isScrolledCompact && settings.toolbarBehavior == ToolbarBehavior.HIDE_ON_SCROLL
+    val styleMode = settings.browserStyleMode
+    val effectiveStyle = when (styleMode) {
+        BrowserStyleMode.BLUMA_DESIGN -> if (settings.previewFeaturesEnabled) settings.navBarStyle else NavBarStyle.PILL
+        BrowserStyleMode.CHROMIUM_CLASSIC -> NavBarStyle.CLASSIC
+        BrowserStyleMode.SAFARI_GLASS -> NavBarStyle.PILL
+    }
+    val isTopNav = when (styleMode) {
+        BrowserStyleMode.BLUMA_DESIGN -> settings.previewFeaturesEnabled && settings.navBarPosition == NavBarPosition.TOP
+        BrowserStyleMode.CHROMIUM_CLASSIC -> true
+        BrowserStyleMode.SAFARI_GLASS -> false
+    }
+    val isCompactNow = when (styleMode) {
+        BrowserStyleMode.CHROMIUM_CLASSIC -> false
+        BrowserStyleMode.SAFARI_GLASS -> isScrolledCompact
+        BrowserStyleMode.BLUMA_DESIGN -> isScrolledCompact && (!settings.previewFeaturesEnabled || settings.toolbarBehavior == ToolbarBehavior.HIDE_ON_SCROLL)
+    }
 
     LaunchedEffect(activeTab?.id, settings.chameleonTopBarEnabled) {
         if (activeTab != null && !isHomePage && settings.chameleonTopBarEnabled) {
@@ -308,10 +323,11 @@ fun BrowserScreen(
 
     val topContentPaddingDp by animateDpAsState(
         targetValue = when {
+            styleMode == BrowserStyleMode.CHROMIUM_CLASSIC && !isFullscreen -> classicTopExpandedHeight
             isHomePage || isFullscreen -> 0.dp
-            isTopNav && settings.navBarStyle == NavBarStyle.CLASSIC ->
+            isTopNav && effectiveStyle == NavBarStyle.CLASSIC ->
                 if (!isCompactNow) classicTopExpandedHeight else 0.dp
-            isTopNav && settings.navBarStyle == NavBarStyle.PILL ->
+            isTopNav && effectiveStyle == NavBarStyle.PILL ->
                 if (!isCompactNow && scrollY <= 4) pillTopExpandedHeight else 0.dp
             !isTopNav && settings.chameleonTopBarEnabled && scrollY <= 4 -> statusBarHeightDp
             else -> 0.dp
@@ -487,7 +503,7 @@ fun BrowserScreen(
         }
 
         if (!isHomePage && !anyOverlayOpen && !isFullscreen) {
-            val isClassicTop = isTopNav && settings.navBarStyle == NavBarStyle.CLASSIC
+            val isClassicTop = styleMode == BrowserStyleMode.CHROMIUM_CLASSIC || (isTopNav && effectiveStyle == NavBarStyle.CLASSIC)
             if (!isClassicTop) {
                 val overlayHeight = if (scrollY > 4) statusBarHeightDp + 16.dp else statusBarHeightDp
                 val topAlpha = if (scrollY > 4) settings.topFadeIntensity else 0.72f
@@ -535,9 +551,11 @@ fun BrowserScreen(
             )
         }
 
-        if (activeTab != null && !anyOverlayOpen && !isFullscreen && !(isHomePage && isPlaygroundEditing)) {
-            val showBar = isHomePage || !isCompactNow
+        if (activeTab != null && !anyOverlayOpen && !isFullscreen && !(isHomePage && isPlaygroundEditing && settings.previewFeaturesEnabled)) {
+            val showBar = isHomePage || styleMode == BrowserStyleMode.CHROMIUM_CLASSIC || styleMode == BrowserStyleMode.SAFARI_GLASS || !isCompactNow
             FrostedFloatingToolbar(
+                styleMode = styleMode,
+                previewFeaturesEnabled = settings.previewFeaturesEnabled,
                 navBarStyle = settings.navBarStyle,
                 navBarPosition = settings.navBarPosition,
                 visible = showBar,
@@ -565,6 +583,10 @@ fun BrowserScreen(
                 onUrlDraftChange = { urlDraft = it },
                 onExpandFromCompact = onExpandCompactBar,
                 onOpenSiteInfo = { showSiteInfo = true },
+                onGoHome = {
+                    onExpandCompactBar()
+                    tabManager.loadUrlInActiveTab(TabManager.FROST_HOME_URL)
+                },
                 onBack = {
                     if (tabManager.goBackInActiveTab()) onExpandCompactBar()
                 },
@@ -712,10 +734,12 @@ fun BrowserScreen(
         if (activeTab != null && !anyOverlayOpen) {
             FrostedPopupMenu(
                 visible = showPopupMenu,
+                styleMode = styleMode,
                 hazeState = hazeState,
                 blurRadius = settings.blurRadiusDp.dp,
                 glassOpacity = settings.glassOpacity,
-                navBarPosition = settings.navBarPosition,
+                navBarPosition = if (isTopNav) NavBarPosition.TOP else NavBarPosition.BOTTOM,
+                tabCount = tabManager.tabs.size,
                 isWebPage = !isHomePage,
                 isLoading = activeTab.isLoading,
                 canGoForward = activeTab.canGoForward,
@@ -727,6 +751,11 @@ fun BrowserScreen(
                 desktopMode = activeTab.desktopMode,
                 isFullscreen = isFullscreen,
                 onDismiss = { showPopupMenu = false },
+                onOpenTabSwitcher = {
+                    tabManager.captureAllPreviews()
+                    showPopupMenu = false
+                    showTabSwitcher = true
+                },
                 onForward = { tabManager.goForwardInActiveTab() },
                 onReloadOrStop = {
                     if (activeTab.isLoading) {

@@ -53,6 +53,7 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -97,6 +98,7 @@ import com.frostbrowser.app.i18n.kiriFmt
 import com.frostbrowser.app.i18n.kiriStr
 import com.frostbrowser.app.settings.AppThemeMode
 import com.frostbrowser.app.settings.BrowserSettingsStore
+import com.frostbrowser.app.settings.BrowserStyleMode
 import com.frostbrowser.app.settings.HomeBackgroundStyle
 import com.frostbrowser.app.settings.KiriIconStyle
 import com.frostbrowser.app.settings.NavBarPosition
@@ -108,8 +110,11 @@ import com.frostbrowser.app.settings.StartPageMode
 import com.frostbrowser.app.settings.TabCloseFocusMode
 import com.frostbrowser.app.settings.ToolbarBehavior
 import com.frostbrowser.app.settings.UboFilterLevel
+import com.frostbrowser.app.settings.UpdateChannel
 import com.frostbrowser.app.settings.UserAgentProfile
 import com.frostbrowser.app.ui.theme.KiriSpring
+import com.frostbrowser.app.update.AppUpdater
+import com.frostbrowser.app.update.UpdateCheckStatus
 import dev.chrisbanes.haze.HazeProgressive
 import dev.chrisbanes.haze.HazeStyle
 import dev.chrisbanes.haze.HazeTint
@@ -196,6 +201,7 @@ fun SettingsScreen(
                 SettingsRoute.HUB -> SettingsHubContent(
                     topContentOffset = topBarContentOffset,
                     developerMode = settings.developerMode,
+                    previewFeaturesEnabled = settings.previewFeaturesEnabled,
                     searchQuery = searchQuery,
                     onSearchQueryChange = { searchQuery = it },
                     onNavigate = { target ->
@@ -223,7 +229,7 @@ fun SettingsScreen(
                     topContentOffset = topBarContentOffset,
                     onOpenUrlInBrowser = onOpenUrlInBrowser
                 )
-                SettingsRoute.ABOUT -> AboutKiriPage(topBarContentOffset, onOpenUrlInBrowser, onOpenOnboarding)
+                SettingsRoute.ABOUT -> AboutBlumaPage(topBarContentOffset, settings, onOpenUrlInBrowser, onOpenOnboarding)
             }
         }
 
@@ -304,11 +310,13 @@ fun SettingsScreen(
 private fun SettingsHubContent(
     topContentOffset: Dp,
     developerMode: Boolean,
+    previewFeaturesEnabled: Boolean,
     searchQuery: String,
     onSearchQueryChange: (String) -> Unit,
     onNavigate: (SettingsRoute) -> Unit
 ) {
     val labelAppearance = kiriStr("settings_appearance", R.string.settings_appearance)
+    val labelStyle = kiriStr("appearance_style_section", R.string.appearance_style_section)
     val labelTheme = kiriStr("appearance_theme", R.string.appearance_theme)
     val labelIcon = kiriStr("appearance_icon_section", R.string.appearance_icon_section)
     val labelGlass = kiriStr("appearance_glass_section", R.string.appearance_glass_section)
@@ -323,24 +331,29 @@ private fun SettingsHubContent(
     val labelBackup = kiriStr("privacy_backup_section", R.string.privacy_backup_section)
     val labelWeb = kiriStr("settings_web", R.string.settings_web)
     val labelDevMode = kiriStr("dev_mode_title", R.string.dev_mode_title)
+    val labelPreview = kiriStr("dev_preview_title", R.string.dev_preview_title)
     val labelLogs = kiriStr("logs_title", R.string.logs_title)
     val labelContribute = kiriStr("settings_contribute", R.string.settings_contribute)
     val labelAbout = kiriStr("settings_about", R.string.settings_about)
+    val labelUpdates = kiriStr("update_section", R.string.update_section)
 
     val allSearchEntries = remember(
-        developerMode,
-        labelAppearance, labelTheme, labelIcon, labelGlass, labelFont, labelLang,
+        developerMode, previewFeaturesEnabled,
+        labelAppearance, labelStyle, labelTheme, labelIcon, labelGlass, labelFont, labelLang,
         labelNavbar, labelHome, labelSearch, labelTabs, labelUa, labelPrivacy, labelBackup,
-        labelWeb, labelDevMode, labelLogs, labelContribute, labelAbout
+        labelWeb, labelDevMode, labelPreview, labelLogs, labelContribute, labelAbout, labelUpdates
     ) {
         buildList {
+            add(SettingsSearchEntry(labelStyle, "bluma chromium safari glass style design theme", SettingsRoute.APPEARANCE))
             add(SettingsSearchEntry(labelTheme, "theme amoled black dark light material you", SettingsRoute.APPEARANCE))
             add(SettingsSearchEntry(labelIcon, "icon launcher mist ocean emerald sunset monolith", SettingsRoute.APPEARANCE))
-            add(SettingsSearchEntry(labelGlass, "blur glass haze opacity frosted", SettingsRoute.APPEARANCE))
-            add(SettingsSearchEntry(labelFont, "font typography ttf otf", SettingsRoute.APPEARANCE))
+            if (previewFeaturesEnabled) {
+                add(SettingsSearchEntry(labelGlass, "blur glass haze opacity frosted", SettingsRoute.APPEARANCE))
+                add(SettingsSearchEntry(labelFont, "font typography ttf otf", SettingsRoute.APPEARANCE))
+                add(SettingsSearchEntry(labelNavbar, "navbar pill classic top bottom gestures refresh", SettingsRoute.NAVIGATION))
+                add(SettingsSearchEntry(labelHome, "home wallpaper playground shortcuts carousel grid", SettingsRoute.HOME))
+            }
             add(SettingsSearchEntry(labelLang, "language xml ota english spanish russian japanese portuguese", SettingsRoute.APPEARANCE))
-            add(SettingsSearchEntry(labelNavbar, "navbar pill classic top bottom gestures refresh", SettingsRoute.NAVIGATION))
-            add(SettingsSearchEntry(labelHome, "home wallpaper playground shortcuts carousel grid", SettingsRoute.HOME))
             add(SettingsSearchEntry(labelSearch, "search duckduckgo google brave startpage ecosia suggestions", SettingsRoute.SEARCH))
             add(SettingsSearchEntry(labelTabs, "tabs restore background close focus downloads", SettingsRoute.TABS_GENERAL))
             add(SettingsSearchEntry(labelUa, "user agent chrome firefox desktop custom", SettingsRoute.TABS_GENERAL))
@@ -349,10 +362,12 @@ private fun SettingsHubContent(
             add(SettingsSearchEntry(labelWeb, "dark mode text zoom javascript popups", SettingsRoute.WEB))
             add(SettingsSearchEntry(labelDevMode, "developer mode advanced debug diagnostics", SettingsRoute.ADVANCED))
             if (developerMode) {
+                add(SettingsSearchEntry(labelPreview, "preview experimental features playground pill", SettingsRoute.ADVANCED))
                 add(SettingsSearchEntry(labelLogs, "logs crash report stacktrace error diagnostics", SettingsRoute.LOGS))
             }
             add(SettingsSearchEntry(labelContribute, "contribute feature bug github issues pull requests translations", SettingsRoute.CONTRIBUTE))
             add(SettingsSearchEntry(labelAbout, "about bluma jhayder github credits version", SettingsRoute.ABOUT))
+            add(SettingsSearchEntry(labelUpdates, "update nightly release apk github", SettingsRoute.ABOUT))
         }
     }
 
@@ -426,10 +441,10 @@ private fun SettingsHubContent(
                 SettingsSection(title = kiriStr("settings_recommended", R.string.settings_recommended)) {
                     SettingsCategoryRow(
                         shape = topSegmentShape(),
-                        icon = FrostedIcons.NavBar,
-                        title = kiriStr("navbar_style", R.string.navbar_style),
-                        subtitle = kiriStr("settings_navbar_crumb", R.string.settings_navbar_crumb),
-                        onClick = { onNavigate(SettingsRoute.NAVIGATION) }
+                        icon = FrostedIcons.Palette,
+                        title = kiriStr("appearance_style_section", R.string.appearance_style_section),
+                        subtitle = kiriStr("settings_appearance_crumb", R.string.settings_appearance_crumb),
+                        onClick = { onNavigate(SettingsRoute.APPEARANCE) }
                     )
                     SettingsCategoryRow(
                         shape = middleSegmentShape(),
@@ -457,20 +472,22 @@ private fun SettingsHubContent(
                         subtitle = kiriStr("settings_appearance_sub", R.string.settings_appearance_sub),
                         onClick = { onNavigate(SettingsRoute.APPEARANCE) }
                     )
-                    SettingsCategoryRow(
-                        shape = middleSegmentShape(),
-                        icon = FrostedIcons.NavBar,
-                        title = kiriStr("settings_navbar", R.string.settings_navbar),
-                        subtitle = kiriStr("settings_navbar_sub", R.string.settings_navbar_sub),
-                        onClick = { onNavigate(SettingsRoute.NAVIGATION) }
-                    )
-                    SettingsCategoryRow(
-                        shape = middleSegmentShape(),
-                        icon = FrostedIcons.Home,
-                        title = kiriStr("settings_home", R.string.settings_home),
-                        subtitle = kiriStr("settings_home_sub", R.string.settings_home_sub),
-                        onClick = { onNavigate(SettingsRoute.HOME) }
-                    )
+                    if (previewFeaturesEnabled) {
+                        SettingsCategoryRow(
+                            shape = middleSegmentShape(),
+                            icon = FrostedIcons.NavBar,
+                            title = kiriStr("settings_navbar", R.string.settings_navbar),
+                            subtitle = kiriStr("settings_navbar_sub", R.string.settings_navbar_sub),
+                            onClick = { onNavigate(SettingsRoute.NAVIGATION) }
+                        )
+                        SettingsCategoryRow(
+                            shape = middleSegmentShape(),
+                            icon = FrostedIcons.Home,
+                            title = kiriStr("settings_home", R.string.settings_home),
+                            subtitle = kiriStr("settings_home_sub", R.string.settings_home_sub),
+                            onClick = { onNavigate(SettingsRoute.HOME) }
+                        )
+                    }
                     SettingsCategoryRow(
                         shape = middleSegmentShape(),
                         icon = Icons.Filled.Search,
@@ -576,50 +593,72 @@ private fun AppearanceSettingsPage(
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = (topContentOffset + 6.dp).coerceAtLeast(0.dp), bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        item {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(106.dp)
-                    .clip(RoundedCornerShape(26.dp))
-            ) {
+        if (settings.previewFeaturesEnabled) {
+            item {
                 Box(
                     modifier = Modifier
-                        .fillMaxSize()
-                        .hazeSource(previewHaze)
-                        .background(
-                            Brush.linearGradient(
-                                listOf(
-                                    MaterialTheme.colorScheme.primaryContainer,
-                                    MaterialTheme.colorScheme.tertiaryContainer,
-                                    MaterialTheme.colorScheme.secondaryContainer
+                        .fillMaxWidth()
+                        .height(106.dp)
+                        .clip(RoundedCornerShape(26.dp))
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .hazeSource(previewHaze)
+                            .background(
+                                Brush.linearGradient(
+                                    listOf(
+                                        MaterialTheme.colorScheme.primaryContainer,
+                                        MaterialTheme.colorScheme.tertiaryContainer,
+                                        MaterialTheme.colorScheme.secondaryContainer
+                                    )
                                 )
                             )
-                        )
-                )
-                val previewColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = settings.glassOpacity)
-                val previewStyle = remember(previewColor, settings.blurRadiusDp) {
-                    HazeStyle(
-                        backgroundColor = previewColor,
-                        tint = HazeTint(previewColor),
-                        blurRadius = settings.blurRadiusDp.dp
                     )
+                    val previewColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = settings.glassOpacity)
+                    val previewStyle = remember(previewColor, settings.blurRadiusDp) {
+                        HazeStyle(
+                            backgroundColor = previewColor,
+                            tint = HazeTint(previewColor),
+                            blurRadius = settings.blurRadiusDp.dp
+                        )
+                    }
+                    Row(
+                        modifier = Modifier
+                            .align(Alignment.Center)
+                            .fillMaxWidth()
+                            .padding(12.dp)
+                            .height(50.dp)
+                            .clip(CircleShape)
+                            .hazeEffect(previewHaze, previewStyle)
+                            .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f), CircleShape)
+                            .padding(horizontal = 16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(kiriStr("appearance_preview_pill", R.string.appearance_preview_pill), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                        Text("${settings.blurRadiusDp.roundToInt()}dp · ${(settings.glassOpacity * 100).roundToInt()}%", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                    }
                 }
-                Row(
-                    modifier = Modifier
-                        .align(Alignment.Center)
-                        .fillMaxWidth()
-                        .padding(12.dp)
-                        .height(50.dp)
-                        .clip(CircleShape)
-                        .hazeEffect(previewHaze, previewStyle)
-                        .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f), CircleShape)
-                        .padding(horizontal = 16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+            }
+        }
+
+        item {
+            SettingsSection(title = kiriStr("appearance_style_section", R.string.appearance_style_section)) {
+                SegmentedChoiceCard(
+                    shape = RoundedCornerShape(24.dp),
+                    title = kiriStr(settings.browserStyleMode.labelKey, settings.browserStyleMode.labelRes),
+                    subtitle = kiriStr(settings.browserStyleMode.descKey, settings.browserStyleMode.descRes)
                 ) {
-                    Text(kiriStr("appearance_preview_pill", R.string.appearance_preview_pill), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                    Text("${settings.blurRadiusDp.roundToInt()}dp · ${(settings.glassOpacity * 100).roundToInt()}%", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        BrowserStyleMode.entries.forEach { style ->
+                            FilterChip(
+                                selected = settings.browserStyleMode == style,
+                                onClick = { settings.updateBrowserStyleMode(style) },
+                                label = { Text(kiriStr(style.labelKey, style.labelRes)) }
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -704,61 +743,63 @@ private fun AppearanceSettingsPage(
             }
         }
 
-        item {
-            SettingsSection(title = kiriStr("appearance_glass_section", R.string.appearance_glass_section)) {
-                SegmentedChoiceCard(
-                    shape = topSegmentShape(),
-                    title = kiriStr("appearance_blur_radius", R.string.appearance_blur_radius),
-                    subtitle = "${settings.blurRadiusDp.roundToInt()} dp"
-                ) {
-                    Slider(
-                        value = settings.blurRadiusDp,
-                        onValueChange = { settings.updateBlurRadiusDp(it) },
-                        valueRange = 0f..40f
-                    )
-                }
-                SegmentedChoiceCard(
-                    shape = middleSegmentShape(),
-                    title = kiriStr("appearance_glass_opacity", R.string.appearance_glass_opacity),
-                    subtitle = "${(settings.glassOpacity * 100).roundToInt()}%"
-                ) {
-                    Slider(
-                        value = settings.glassOpacity,
-                        onValueChange = { settings.updateGlassOpacity(it) },
-                        valueRange = 0.10f..0.95f
-                    )
-                }
-                SegmentedChoiceCard(
-                    shape = bottomSegmentShape(),
-                    title = kiriStr("appearance_top_fade", R.string.appearance_top_fade),
-                    subtitle = "${(settings.topFadeIntensity * 100).roundToInt()}%"
-                ) {
-                    Slider(
-                        value = settings.topFadeIntensity,
-                        onValueChange = { settings.updateTopFadeIntensity(it) },
-                        valueRange = 0.10f..1.0f
-                    )
+        if (settings.previewFeaturesEnabled) {
+            item {
+                SettingsSection(title = kiriStr("appearance_glass_section", R.string.appearance_glass_section)) {
+                    SegmentedChoiceCard(
+                        shape = topSegmentShape(),
+                        title = kiriStr("appearance_blur_radius", R.string.appearance_blur_radius),
+                        subtitle = "${settings.blurRadiusDp.roundToInt()} dp"
+                    ) {
+                        Slider(
+                            value = settings.blurRadiusDp,
+                            onValueChange = { settings.updateBlurRadiusDp(it) },
+                            valueRange = 0f..40f
+                        )
+                    }
+                    SegmentedChoiceCard(
+                        shape = middleSegmentShape(),
+                        title = kiriStr("appearance_glass_opacity", R.string.appearance_glass_opacity),
+                        subtitle = "${(settings.glassOpacity * 100).roundToInt()}%"
+                    ) {
+                        Slider(
+                            value = settings.glassOpacity,
+                            onValueChange = { settings.updateGlassOpacity(it) },
+                            valueRange = 0.10f..0.95f
+                        )
+                    }
+                    SegmentedChoiceCard(
+                        shape = bottomSegmentShape(),
+                        title = kiriStr("appearance_top_fade", R.string.appearance_top_fade),
+                        subtitle = "${(settings.topFadeIntensity * 100).roundToInt()}%"
+                    ) {
+                        Slider(
+                            value = settings.topFadeIntensity,
+                            onValueChange = { settings.updateTopFadeIntensity(it) },
+                            valueRange = 0.10f..1.0f
+                        )
+                    }
                 }
             }
-        }
 
-        item {
-            SettingsSection(title = kiriStr("appearance_font_section", R.string.appearance_font_section)) {
-                SegmentedChoiceCard(
-                    shape = RoundedCornerShape(24.dp),
-                    title = kiriStr("appearance_font_active", R.string.appearance_font_active),
-                    subtitle = settings.customFontName ?: kiriStr("appearance_font_system", R.string.appearance_font_system)
-                ) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Button(onClick = { fontPicker.launch(arrayOf("font/ttf", "font/otf", "application/octet-stream", "*/*")) }) {
-                            Text(kiriStr("appearance_import_font", R.string.appearance_import_font))
-                        }
-                        if (settings.customFontPath != null) {
-                            FilledTonalButton(onClick = {
-                                settings.resetCustomFont()
-                                Toast.makeText(context, fontRestoredMsg, Toast.LENGTH_SHORT).show()
-                            }) {
-                                Text(kiriStr("appearance_reset_font", R.string.appearance_reset_font))
+            item {
+                SettingsSection(title = kiriStr("appearance_font_section", R.string.appearance_font_section)) {
+                    SegmentedChoiceCard(
+                        shape = RoundedCornerShape(24.dp),
+                        title = kiriStr("appearance_font_active", R.string.appearance_font_active),
+                        subtitle = settings.customFontName ?: kiriStr("appearance_font_system", R.string.appearance_font_system)
+                    ) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Button(onClick = { fontPicker.launch(arrayOf("font/ttf", "font/otf", "application/octet-stream", "*/*")) }) {
+                                Text(kiriStr("appearance_import_font", R.string.appearance_import_font))
+                            }
+                            if (settings.customFontPath != null) {
+                                FilledTonalButton(onClick = {
+                                    settings.resetCustomFont()
+                                    Toast.makeText(context, fontRestoredMsg, Toast.LENGTH_SHORT).show()
+                                }) {
+                                    Text(kiriStr("appearance_reset_font", R.string.appearance_reset_font))
+                                }
                             }
                         }
                     }
@@ -1436,16 +1477,23 @@ private fun WebAccessibilitySettingsPage(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun AboutKiriPage(
+private fun AboutBlumaPage(
     topContentOffset: Dp,
+    settings: BrowserSettingsStore,
     onOpenUrlInBrowser: (String) -> Unit,
     onOpenOnboarding: () -> Unit
 ) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val avatarBitmap by produceState<Bitmap?>(initialValue = null) {
         value = FaviconLoader.loadGithubAvatar(context, "JHayDEr21")
     }
+    val deviceAbi = remember { AppUpdater.detectDeviceAbi() }
+    val status = AppUpdater.status
+    val release = AppUpdater.availableRelease
+    val unknownSourcesMsg = kiriStr("update_permission_prompt", R.string.update_permission_prompt)
 
     LazyColumn(
         modifier = Modifier.fillMaxSize().navigationBarsPadding(),
@@ -1488,7 +1536,7 @@ private fun AboutKiriPage(
                 }
                 Spacer(modifier = Modifier.height(14.dp))
                 Text(
-                    text = "Bluma v${BuildConfig.VERSION_NAME}",
+                    text = "BLUMA v${BuildConfig.VERSION_NAME}",
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold
                 )
@@ -1515,6 +1563,110 @@ private fun AboutKiriPage(
                 Spacer(modifier = Modifier.height(10.dp))
                 OutlinedButton(onClick = onOpenOnboarding) {
                     Text(kiriStr("about_view_onboarding", R.string.about_view_onboarding))
+                }
+            }
+        }
+
+        item {
+            SettingsSection(title = kiriStr("update_section", R.string.update_section)) {
+                SegmentedChoiceCard(
+                    shape = topSegmentShape(),
+                    title = kiriStr("update_channel_title", R.string.update_channel_title),
+                    subtitle = kiriStr(settings.updateChannel.labelKey, settings.updateChannel.labelRes)
+                ) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        UpdateChannel.entries.forEach { channel ->
+                            FilterChip(
+                                selected = settings.updateChannel == channel,
+                                onClick = {
+                                    if (settings.updateChannel != channel) {
+                                        settings.updateUpdateChannel(channel)
+                                        AppUpdater.onChannelChanged()
+                                        scope.launch { AppUpdater.checkForUpdates(settings) }
+                                    }
+                                },
+                                label = { Text(kiriStr(channel.labelKey, channel.labelRes)) }
+                            )
+                        }
+                    }
+                }
+                SegmentedSwitchCard(
+                    shape = middleSegmentShape(),
+                    title = kiriStr("update_auto_check", R.string.update_auto_check),
+                    subtitle = kiriStr("update_auto_check_sub", R.string.update_auto_check_sub),
+                    checked = settings.autoCheckUpdates,
+                    onCheckedChange = { settings.updateAutoCheckUpdates(it) }
+                )
+                val statusSubtitle = when (status) {
+                    UpdateCheckStatus.IDLE -> kiriFmt("update_current_abi", R.string.update_current_abi, BuildConfig.VERSION_NAME, deviceAbi)
+                    UpdateCheckStatus.CHECKING -> kiriStr("update_status_checking", R.string.update_status_checking)
+                    UpdateCheckStatus.UP_TO_DATE -> kiriFmt("update_status_latest", R.string.update_status_latest, release?.versionDisplay ?: BuildConfig.VERSION_NAME)
+                    UpdateCheckStatus.UPDATE_AVAILABLE -> kiriFmt("update_status_available", R.string.update_status_available, release?.versionDisplay ?: "")
+                    UpdateCheckStatus.DOWNLOADING -> kiriFmt("update_status_downloading", R.string.update_status_downloading, (AppUpdater.downloadProgress * 100).roundToInt())
+                    UpdateCheckStatus.READY_TO_INSTALL -> kiriStr("update_status_ready", R.string.update_status_ready)
+                    UpdateCheckStatus.ERROR -> AppUpdater.errorMessage ?: kiriStr("update_status_error", R.string.update_status_error)
+                }
+                SegmentedChoiceCard(
+                    shape = bottomSegmentShape(),
+                    title = kiriStr("update_card_title", R.string.update_card_title),
+                    subtitle = statusSubtitle
+                ) {
+                    if (status == UpdateCheckStatus.DOWNLOADING) {
+                        LinearProgressIndicator(
+                            progress = { AppUpdater.downloadProgress },
+                            modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp)
+                        )
+                    }
+                    val targetRelease = release
+                    if (status == UpdateCheckStatus.UPDATE_AVAILABLE && targetRelease != null && targetRelease.notes.isNotBlank()) {
+                        Text(
+                            text = targetRelease.notes.take(260),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 4,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(bottom = 10.dp)
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        FilledTonalButton(
+                            enabled = status != UpdateCheckStatus.CHECKING && status != UpdateCheckStatus.DOWNLOADING,
+                            onClick = { scope.launch { AppUpdater.checkForUpdates(settings) } },
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text(kiriStr("update_check_now", R.string.update_check_now), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                        val readyFile = AppUpdater.downloadedApkFile
+                        if (status == UpdateCheckStatus.READY_TO_INSTALL && readyFile != null && readyFile.exists()) {
+                            Button(
+                                onClick = {
+                                    if (!AppUpdater.launchApkInstaller(context, readyFile)) {
+                                        Toast.makeText(context, unknownSourcesMsg, Toast.LENGTH_LONG).show()
+                                    }
+                                },
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text(kiriStr("update_install_apk", R.string.update_install_apk), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
+                        } else if (status == UpdateCheckStatus.UPDATE_AVAILABLE && targetRelease != null) {
+                            Button(
+                                onClick = {
+                                    scope.launch {
+                                        val launched = AppUpdater.downloadAndInstall(context, settings, targetRelease)
+                                        if (!launched && AppUpdater.status == UpdateCheckStatus.READY_TO_INSTALL) {
+                                            Toast.makeText(context, unknownSourcesMsg, Toast.LENGTH_LONG).show()
+                                        }
+                                    }
+                                },
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text(kiriStr("update_download_install", R.string.update_download_install), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -1551,6 +1703,13 @@ private fun AdvancedSettingsPage(
                     onCheckedChange = { settings.updateDeveloperMode(it) }
                 )
                 if (settings.developerMode) {
+                    SegmentedSwitchCard(
+                        shape = middleSegmentShape(),
+                        title = kiriStr("dev_preview_title", R.string.dev_preview_title),
+                        subtitle = kiriStr("dev_preview_sub", R.string.dev_preview_sub),
+                        checked = settings.previewFeaturesEnabled,
+                        onCheckedChange = { settings.updatePreviewFeaturesEnabled(it) }
+                    )
                     SettingsCategoryRow(
                         shape = bottomSegmentShape(),
                         icon = FrostedIcons.Code,

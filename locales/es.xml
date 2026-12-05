@@ -397,7 +397,7 @@
     <string name="contribute_open_locales">Carpeta locales/</string>
 
     <string name="about_title">Acerca de Bluma</string>
-    <string name="about_version">Bluma v2.1.0</string>
+    <string name="about_version">BLUMA v2.1.0</string>
     <string name="about_slogan">Navega sin peso.</string>
     <string name="about_creator">Creado por Jhayder · @JHayDEr21</string>
     <string name="about_github_profile">Perfil de GitHub</string>
@@ -442,4 +442,32 @@
     <string name="done">Listo</string>
     <string name="loading">Cargando…</string>
     <string name="error_generic">Algo salió mal. Inténtalo de nuevo.</string>
+    <!-- 3-Style UI, Preview Features & OTA Updater -->
+    <string name="appearance_style_section">Diseño de interfaz</string>
+    <string name="style_bluma_title">Bluma Design</string>
+    <string name="style_bluma_sub">Píldora inferior flotante Frosted Glass minimalista (Por defecto)</string>
+    <string name="style_chromium_title">Chromium Classic</string>
+    <string name="style_chromium_sub">Barra superior fija, omnibox compacto, contador y menú vertical</string>
+    <string name="style_safari_title">Safari Glass</string>
+    <string name="style_safari_sub">Cápsula inferior translúcida, gesto de pestañas y hoja modal</string>
+    <string name="dev_preview_title">Funciones previas</string>
+    <string name="dev_preview_sub">Activa ajustes experimentales de la píldora y el Playground</string>
+    <string name="update_section">Actualizaciones</string>
+    <string name="update_channel_title">Canal de actualización</string>
+    <string name="update_channel_release">Release (Estable)</string>
+    <string name="update_channel_nightly">Nightly (main)</string>
+    <string name="update_auto_check">Buscar al abrir la app</string>
+    <string name="update_auto_check_sub">Comprueba silenciosamente nuevas versiones en GitHub al iniciar</string>
+    <string name="update_card_title">Actualizador OTA de GitHub</string>
+    <string name="update_current_abi">Actual: v%1$s · %2$s</string>
+    <string name="update_status_checking">Buscando en GitHub…</string>
+    <string name="update_status_latest">Estás al día (%1$s)</string>
+    <string name="update_status_available">Actualización disponible: %1$s</string>
+    <string name="update_status_downloading">Descargando APK… %1$d%%</string>
+    <string name="update_status_ready">APK descargado y listo para instalar</string>
+    <string name="update_status_error">No se pudo comprobar actualizaciones</string>
+    <string name="update_check_now">Buscar actualizaciones ahora</string>
+    <string name="update_download_install">Descargar e instalar</string>
+    <string name="update_install_apk">Instalar APK</string>
+    <string name="update_permission_prompt">Permite instalar aplicaciones desconocidas para BLUMA y pulsa Instalar APK</string>
 </resources>
