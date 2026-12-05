@@ -1,0 +1,8 @@
+{
+  "recommendations": [
+    "fwcd.kotlin",
+    "github.vscode-github-actions",
+    "editorconfig.editorconfig",
+    "redhat.vscode-xml"
+  ]
+}

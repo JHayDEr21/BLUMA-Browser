@@ -75,3 +75,20 @@
    - **OTA GitHub Language Packs:** Live downloadable XML packs from `locales/manifest.json` (`en`, `es`, `ru`, `ja`, `pt`) with exact 1:1 key parity.
    - **MD3E Onboarding:** Morphing organic Canvas shapes + Frosted Glass setup cards, default-browser prompt, and direct GitHub contribution links.
    - **Developer Mode (`KiriLogger`) & Contribute Hub:** Circular in-memory/disk diagnostic logger (crash stacktraces, WebView & network errors) with Copy/Clear/pre-filled GitHub Issue reporting, plus dedicated **Contribute** settings page.
+
+---
+
+## 5. Hybrid 3-Theme Visual Architecture (`BrowserThemeStyle`)
+
+> Blueprint for the upcoming UI refactor. All 3 visual themes share a single core engine (`WebView`, `UBOLiteEngine`, tab state, history, bookmarks, downloads, and OTA `locales/` strings) while swapping only the stateless Compose chrome shell (`BrowserThemeStyle`) within the strict **< 5 MB APK** budget and **90/120 Hz** smoothness targets.
+
+| `BrowserThemeStyle` | Chrome Placement & Geometry | Material & Visual Surface | Navigation, Gestures & Modals |
+|---|---|---|---|
+| **1. `Bluma Design`** *(Default)* | **Floating Capsule** (adaptive bottom/top pill) | **Material 3 Expressive** + real-time `Haze` blur (`HazeProgressive.verticalGradient`), translucent `surfaceContainerHigh`, fine refractive border (`0.5.dp`–`1.dp`), Dynamic Material You / AMOLED Black | `KiriSpring` physics (`noBouncy()` on animated paddings + `.coerceAtLeast(0.dp)`), Chameleon status bar, swipe-on-bar tab switching, expressive bottom sheets |
+| **2. `Chromium Classic`** | **Fixed Top Bar** + compact rounded **Omnibox** | Crisp tonal/solid Material 3 surfaces (`surfaceContainer` / `surfaceContainerHigh`), minimal blur overhead for high contrast and zero GPU cost | Classic top toolbar: Home, compact URL/search omnibox, **numeric tab-counter badge (`[N]`)**, and **classic dropdown overflow menu** |
+| **3. `Safari Glass`** *(Apple Theme)* | **Unified Translucent Bottom Capsule** anchored above navigation insets | High-clarity Frosted Glass (`Haze` blur + fine specular highlight rim), adaptive light/dark legibility tinting over edge-to-edge web canvas | **Horizontal swipe gesture on the bar** for 1:1 finger-tracked tab switching, **dynamic scroll-driven minimization** into a compact domain pill, and **iOS-style modal sheets** (rounded top corners, drag handle, stacked grouped cards) |
+
+### Architectural Decoupling Rules (When Implementing)
+- **Stateless Chrome Shells:** `BrowserThemeStyle` selects the presentation shell only; URL, progress, SSL status, tab count, and callbacks come from a single hoisted state holder (`state hoisting`).
+- **90/120 Hz Composition Hygiene:** Defer scroll/progress state reads inside modifier lambdas (`Modifier.offset { ... }`, `graphicsLayer { ... }`) so WebView scrolling never triggers full-tree recomposition.
+- **Zero Extra Assets:** Reuse `FrostedIcons` vector paths and `material-icons-core` across all 3 themes.

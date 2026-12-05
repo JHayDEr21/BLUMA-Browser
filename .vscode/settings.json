@@ -1,0 +1,17 @@
+{
+  "files.watcherExclude": {
+    "**/.gradle/**": true,
+    "**/build/**": true,
+    "**/app/build/**": true
+  },
+  "search.exclude": {
+    "**/.gradle/**": true,
+    "**/build/**": true,
+    "**/app/build/**": true
+  },
+  "files.exclude": {
+    "**/.gradle": true,
+    "**/build": true,
+    "**/app/build": true
+  }
+}
