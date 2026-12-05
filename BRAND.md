@@ -14,7 +14,7 @@
 | **Repository** | `https://github.com/JHayDEr21/KIRI-Browser` |
 | **Current Version** | `v2.1.0` (`versionCode = 210`, `versionName = "2.1.0"`) |
 | **Application ID** | `com.frostbrowser.app` *(locked for seamless OTA/APK updates)* |
-| **Distribution** | Split Release APKs (`arm64-v8a` & `armeabi-v7a`, ~1.8–3 MB each) with persistent release signing (`kiri-release.jks` via `KEYSTORE_BASE64`, fallback to `debug`) |
+| **Distribution** | Split Release APKs (`arm64-v8a`, `armeabi-v7a`, `x86_64` & `x86`, ~1.8–4 MB each) with persistent release signing (`kiri-release.jks` via `KEYSTORE_BASE64`, fallback to `debug`) |
 
 ---
 
