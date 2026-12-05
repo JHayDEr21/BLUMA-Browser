@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -140,6 +141,8 @@ fun FrostedFloatingToolbar(
     onFindNext: (Boolean) -> Unit,
     onCloseFindInPage: () -> Unit,
     onExpandedBarHeightDp: (Dp) -> Unit = {},
+    showBlumaGestureHint: Boolean = false,
+    onDismissBlumaGestureHint: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val effectiveStyle = when (styleMode) {
@@ -159,8 +162,8 @@ fun FrostedFloatingToolbar(
     val surfaceHigh = MaterialTheme.colorScheme.surfaceContainerHigh
     val effectiveAlpha = when {
         isChromiumClassic -> 1f
-        effectiveStyle == NavBarStyle.CLASSIC -> glassOpacity.coerceAtMost(0.76f)
-        else -> glassOpacity
+        effectiveStyle == NavBarStyle.CLASSIC -> glassOpacity.coerceIn(0.72f, 0.84f)
+        else -> glassOpacity.coerceAtLeast(0.84f)
     }
     val glassColor = if (isChromiumClassic) {
         MaterialTheme.colorScheme.surfaceContainer
@@ -331,7 +334,7 @@ fun FrostedFloatingToolbar(
                 isSafariCompact -> Modifier
                     .navigationBarsPadding()
                     .imePadding()
-                    .padding(horizontal = 56.dp, vertical = 8.dp)
+                    .padding(start = 32.dp, end = 32.dp, top = 8.dp, bottom = 14.dp)
                 else -> Modifier
                     .fillMaxWidth()
                     .navigationBarsPadding()
@@ -355,20 +358,63 @@ fun FrostedFloatingToolbar(
                 Modifier
                     .hazeEffect(state = hazeState, style = glassStyle)
                     .border(
-                        width = if (isSafariGlass) 0.65.dp else 0.5.dp,
+                        width = if (isSafariGlass || useCleanBlumaPill) 1.dp else 0.75.dp,
                         color = when {
-                            isPrivate -> MaterialTheme.colorScheme.tertiary.copy(alpha = 0.65f)
-                            isSafariGlass -> Color.White.copy(alpha = 0.24f)
-                            else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.58f)
+                            isPrivate -> MaterialTheme.colorScheme.tertiary.copy(alpha = 0.78f)
+                            isSafariGlass -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.76f)
+                            else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.72f)
                         },
                         shape = containerShape
                     )
+            }
+            val constrainedWidthModifier = if (isChromiumClassic) {
+                Modifier.fillMaxWidth()
+            } else {
+                Modifier.widthIn(max = 540.dp).fillMaxWidth()
             }
 
             Column(
                 modifier = outerModifier,
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
+                AnimatedVisibility(
+                    visible = !isTop && useCleanBlumaPill && showBlumaGestureHint && !isEditingUrl && !findInPageVisible,
+                    enter = fadeIn(KiriSpring.Standard) + slideInVertically(initialOffsetY = { it / 2 }),
+                    exit = fadeOut(KiriSpring.Tight) + slideOutVertically(targetOffsetY = { it / 2 })
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .widthIn(max = 540.dp)
+                            .padding(bottom = 8.dp)
+                            .clip(CircleShape)
+                            .hazeEffect(state = hazeState, style = glassStyle)
+                            .border(
+                                width = 0.8.dp,
+                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f),
+                                shape = CircleShape
+                            )
+                            .clickable(onClick = onDismissBlumaGestureHint)
+                            .padding(start = 14.dp, end = 10.dp, top = 7.dp, bottom = 7.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = kiriStr("bluma_gesture_hint", R.string.bluma_gesture_hint),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false)
+                        )
+                        Icon(
+                            imageVector = Icons.Filled.Close,
+                            contentDescription = kiriStr("bluma_gesture_hint_got_it", R.string.bluma_gesture_hint_got_it),
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(15.dp)
+                        )
+                    }
+                }
+
                 if (!isTop && isEditingUrl && suggestions.isNotEmpty()) {
                     SuggestionsDropdownCard(
                         hazeState = hazeState,
@@ -377,7 +423,8 @@ fun FrostedFloatingToolbar(
                         onSelectSuggestion = { suggestion ->
                             onEditingUrlChange(false)
                             onSubmitUrl(suggestion.url ?: suggestion.text)
-                        }
+                        },
+                        modifier = constrainedWidthModifier
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                 }
@@ -393,14 +440,15 @@ fun FrostedFloatingToolbar(
                         iconButtonColors = iconButtonColors,
                         onQueryChange = onFindQueryChange,
                         onFindNext = onFindNext,
-                        onClose = onCloseFindInPage
+                        onClose = onCloseFindInPage,
+                        modifier = constrainedWidthModifier
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                 }
 
                 Box(
                     modifier = Modifier
-                        .then(if (isSafariCompact) Modifier else Modifier.fillMaxWidth())
+                        .then(if (isSafariCompact) Modifier else constrainedWidthModifier)
                         .graphicsLayer { translationX = animatedCapsuleOffsetX }
                         .onSizeChanged { size ->
                             if (isTop && !isClassicTopCompact && !isEditingUrl && !findInPageVisible) {
@@ -448,8 +496,12 @@ fun FrostedFloatingToolbar(
                                         onUrlDraftChange(it.text)
                                     },
                                     onClear = {
-                                        textFieldValue = TextFieldValue("")
-                                        onUrlDraftChange("")
+                                        if (textFieldValue.text.isNotEmpty()) {
+                                            textFieldValue = TextFieldValue("")
+                                            onUrlDraftChange("")
+                                        } else {
+                                            onEditingUrlChange(false)
+                                        }
                                     },
                                     onSubmit = {
                                         onEditingUrlChange(false)
@@ -650,9 +702,9 @@ fun FrostedFloatingToolbar(
                                         blockedAdsCount = if (isSafariGlass) 0 else blockedAdsCount,
                                         adBlockerEnabled = if (isSafariGlass) false else adBlockerEnabled,
                                         pillBackground = if (isPrivate) {
-                                            MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.55f)
+                                            MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.62f)
                                         } else {
-                                            MaterialTheme.colorScheme.surface.copy(alpha = 0.45f)
+                                            MaterialTheme.colorScheme.surface.copy(alpha = 0.56f)
                                         },
                                         primaryColor = primaryColor,
                                         onSurface = onSurface,
@@ -750,7 +802,8 @@ fun FrostedFloatingToolbar(
                         onSelectSuggestion = { suggestion ->
                             onEditingUrlChange(false)
                             onSubmitUrl(suggestion.url ?: suggestion.text)
-                        }
+                        },
+                        modifier = constrainedWidthModifier
                     )
                 }
 
@@ -766,7 +819,8 @@ fun FrostedFloatingToolbar(
                         iconButtonColors = iconButtonColors,
                         onQueryChange = onFindQueryChange,
                         onFindNext = onFindNext,
-                        onClose = onCloseFindInPage
+                        onClose = onCloseFindInPage,
+                        modifier = constrainedWidthModifier
                     )
                 }
             }
@@ -824,18 +878,16 @@ private fun UrlEditingRow(
                 innerTextField()
             }
         )
-        if (textFieldValue.text.isNotEmpty()) {
-            IconButton(
-                onClick = onClear,
-                colors = iconButtonColors,
-                modifier = Modifier.size(40.dp)
-            ) {
-                Icon(
-                    Icons.Filled.Close,
-                    contentDescription = kiriStr("nav_clear", R.string.nav_clear),
-                    modifier = Modifier.size(18.dp)
-                )
-            }
+        IconButton(
+            onClick = onClear,
+            colors = iconButtonColors,
+            modifier = Modifier.size(40.dp)
+        ) {
+            Icon(
+                Icons.Filled.Close,
+                contentDescription = kiriStr("nav_clear", R.string.nav_clear),
+                modifier = Modifier.size(18.dp)
+            )
         }
         IconButton(
             onClick = onSubmit,
@@ -954,10 +1006,11 @@ private fun SuggestionsDropdownCard(
     hazeState: HazeState,
     glassStyle: HazeStyle,
     suggestions: List<SearchSuggestion>,
-    onSelectSuggestion: (SearchSuggestion) -> Unit
+    onSelectSuggestion: (SearchSuggestion) -> Unit,
+    modifier: Modifier = Modifier
 ) {
     Column(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(22.dp))
             .hazeEffect(state = hazeState, style = glassStyle)
@@ -1031,11 +1084,12 @@ private fun FindInPageBar(
     iconButtonColors: androidx.compose.material3.IconButtonColors,
     onQueryChange: (String) -> Unit,
     onFindNext: (Boolean) -> Unit,
-    onClose: () -> Unit
+    onClose: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val onSurface = MaterialTheme.colorScheme.onSurface
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .clip(CircleShape)
             .hazeEffect(state = hazeState, style = glassStyle)

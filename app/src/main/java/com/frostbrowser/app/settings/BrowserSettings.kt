@@ -337,6 +337,8 @@ class BrowserSettingsStore(context: Context) {
         private set
     var previewFeaturesEnabled by mutableStateOf(prefs.getBoolean(KEY_PREVIEW_FEATURES, false))
         private set
+    var blumaGestureHintDismissed by mutableStateOf(prefs.getBoolean(KEY_BLUMA_HINT_DISMISSED, false))
+        private set
     var updateChannel by mutableStateOf(readEnum(KEY_UPDATE_CHANNEL, UpdateChannel.RELEASE))
         private set
     var autoCheckUpdates by mutableStateOf(prefs.getBoolean(KEY_AUTO_CHECK_UPDATES, true))
@@ -822,6 +824,11 @@ class BrowserSettingsStore(context: Context) {
         prefs.edit().putBoolean(KEY_PREVIEW_FEATURES, value).apply()
     }
 
+    fun dismissBlumaGestureHint() {
+        blumaGestureHintDismissed = true
+        prefs.edit().putBoolean(KEY_BLUMA_HINT_DISMISSED, true).apply()
+    }
+
     fun updateUpdateChannel(value: UpdateChannel) {
         updateChannel = value
         prefs.edit().putString(KEY_UPDATE_CHANNEL, value.name).apply()
@@ -1260,5 +1267,6 @@ class BrowserSettingsStore(context: Context) {
         private const val KEY_UPDATE_CHANNEL = "update_channel"
         private const val KEY_AUTO_CHECK_UPDATES = "auto_check_updates"
         private const val KEY_NIGHTLY_STAMP = "installed_nightly_stamp"
+        private const val KEY_BLUMA_HINT_DISMISSED = "bluma_gesture_hint_dismissed"
     }
 }

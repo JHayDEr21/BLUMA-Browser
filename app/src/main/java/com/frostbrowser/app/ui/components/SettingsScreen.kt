@@ -269,8 +269,13 @@ fun SettingsScreen(
                         }
                     } else {
                         Column {
+                            val headerTitle = if (currentRoute == SettingsRoute.APPEARANCE && !settings.previewFeaturesEnabled) {
+                                kiriStr("settings_appearance_clean", R.string.settings_appearance_clean)
+                            } else {
+                                kiriStr(currentRoute.titleKey, currentRoute.titleRes)
+                            }
                             Text(
-                                text = kiriStr(currentRoute.titleKey, currentRoute.titleRes),
+                                text = headerTitle,
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
                                 maxLines = 1,
@@ -315,7 +320,11 @@ private fun SettingsHubContent(
     onSearchQueryChange: (String) -> Unit,
     onNavigate: (SettingsRoute) -> Unit
 ) {
-    val labelAppearance = kiriStr("settings_appearance", R.string.settings_appearance)
+    val labelAppearance = if (previewFeaturesEnabled) {
+        kiriStr("settings_appearance", R.string.settings_appearance)
+    } else {
+        kiriStr("settings_appearance_clean", R.string.settings_appearance_clean)
+    }
     val labelStyle = kiriStr("appearance_style_section", R.string.appearance_style_section)
     val labelTheme = kiriStr("appearance_theme", R.string.appearance_theme)
     val labelIcon = kiriStr("appearance_icon_section", R.string.appearance_icon_section)
@@ -468,7 +477,11 @@ private fun SettingsHubContent(
                     SettingsCategoryRow(
                         shape = topSegmentShape(),
                         icon = FrostedIcons.Palette,
-                        title = kiriStr("settings_appearance", R.string.settings_appearance),
+                        title = if (previewFeaturesEnabled) {
+                            kiriStr("settings_appearance", R.string.settings_appearance)
+                        } else {
+                            kiriStr("settings_appearance_clean", R.string.settings_appearance_clean)
+                        },
                         subtitle = kiriStr("settings_appearance_sub", R.string.settings_appearance_sub),
                         onClick = { onNavigate(SettingsRoute.APPEARANCE) }
                     )
@@ -1620,10 +1633,10 @@ private fun AboutBlumaPage(
                     val targetRelease = release
                     if (status == UpdateCheckStatus.UPDATE_AVAILABLE && targetRelease != null && targetRelease.notes.isNotBlank()) {
                         Text(
-                            text = targetRelease.notes.take(260),
+                            text = cleanReleaseMarkdown(targetRelease.notes).take(320),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 4,
+                            maxLines = 5,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.padding(bottom = 10.dp)
                         )
@@ -1983,3 +1996,19 @@ private fun SegmentedChoiceCard(
 private fun topSegmentShape() = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp, bottomStart = 6.dp, bottomEnd = 6.dp)
 private fun middleSegmentShape() = RoundedCornerShape(6.dp)
 private fun bottomSegmentShape() = RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp, bottomStart = 22.dp, bottomEnd = 22.dp)
+
+/** Strip raw Markdown syntax (# headings, bold/code markers, bullet dashes) from GitHub release notes. */
+private fun cleanReleaseMarkdown(raw: String): String {
+    return raw.lineSequence()
+        .map { line ->
+            line.trim()
+                .replace(Regex("^#{1,6}\\s*"), "")
+                .replace(Regex("^[-*]\\s+"), "• ")
+                .replace("**", "")
+                .replace("__", "")
+                .replace("`", "")
+                .trim()
+        }
+        .filter { it.isNotEmpty() }
+        .joinToString("\n")
+}

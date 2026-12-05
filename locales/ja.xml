@@ -469,4 +469,10 @@
     <string name="update_download_install">ダウンロードしてインストール</string>
     <string name="update_install_apk">APKをインストール</string>
     <string name="update_permission_prompt">BLUMAの不明なアプリ許可を有効にしてインストールを押してください</string>
+    <string name="settings_appearance_clean">外観とカラー</string>
+    <string name="bluma_gesture_hint">ヒント: タップで検索・上スワイプでタブ・端スワイプで戻る</string>
+    <string name="bluma_gesture_hint_got_it">OK</string>
+    <string name="offline_error_title">ページを読み込めませんでした</string>
+    <string name="offline_error_retry">再試行</string>
+    <string name="offline_error_share">リンクを共有</string>
 </resources>

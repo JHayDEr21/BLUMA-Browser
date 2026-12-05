@@ -176,6 +176,7 @@ class BrowserTab(
     var startedOnFrostHome by mutableStateOf(initialUrl == TabManager.FROST_HOME_URL)
     var currentScrollY by mutableIntStateOf(0)
     var chameleonTopColor by mutableStateOf<Color?>(null)
+    var pageErrorMessage by mutableStateOf<String?>(null)
     var previewBitmap by mutableStateOf<Bitmap?>(null)
         private set
 

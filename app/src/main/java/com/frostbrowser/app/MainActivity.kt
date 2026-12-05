@@ -185,6 +185,7 @@ class MainActivity : ComponentActivity() {
 
             val activeLoading = tabManager.activeTab?.isLoading == true
             LaunchedEffect(Unit) {
+                localeManager.refreshActiveLocaleIfNeeded()
                 if (settingsStore.autoCheckUpdates) {
                     AppUpdater.checkForUpdates(settingsStore, silent = true)
                 }

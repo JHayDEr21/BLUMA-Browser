@@ -470,4 +470,10 @@
     <string name="update_download_install">Descargar e instalar</string>
     <string name="update_install_apk">Instalar APK</string>
     <string name="update_permission_prompt">Permite instalar aplicaciones desconocidas para BLUMA y pulsa Instalar APK</string>
+    <string name="settings_appearance_clean">Apariencia y Colores</string>
+    <string name="bluma_gesture_hint">Consejo: toca para buscar · desliza arriba para pestañas · borde para volver</string>
+    <string name="bluma_gesture_hint_got_it">Entendido</string>
+    <string name="offline_error_title">No se pudo cargar esta página</string>
+    <string name="offline_error_retry">Reintentar</string>
+    <string name="offline_error_share">Compartir enlace</string>
 </resources>

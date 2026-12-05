@@ -33,10 +33,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PageSize
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -93,6 +96,7 @@ import com.frostbrowser.app.i18n.LocalLocaleManager
 import com.frostbrowser.app.i18n.kiriFmt
 import com.frostbrowser.app.i18n.kiriStr
 import com.frostbrowser.app.settings.BrowserSettingsStore
+import com.frostbrowser.app.settings.BrowserStyleMode
 import com.frostbrowser.app.settings.ClockVisualStyle
 import com.frostbrowser.app.settings.HomeBackgroundStyle
 import com.frostbrowser.app.settings.PlaygroundItem
@@ -391,9 +395,13 @@ fun FrostHomePage(
                     Spacer(modifier = Modifier.height(18.dp))
                 }
 
-                if (settings.homeShowSearchBar && !effectivePlaygroundEditing) {
+                if (settings.browserStyleMode != BrowserStyleMode.BLUMA_DESIGN &&
+                    settings.homeShowSearchBar &&
+                    !effectivePlaygroundEditing
+                ) {
                     Row(
                         modifier = Modifier
+                            .widthIn(max = 540.dp)
                             .fillMaxWidth()
                             .height(52.dp)
                             .clip(CircleShape)
@@ -440,7 +448,9 @@ fun FrostHomePage(
                             contentPadding = PaddingValues(bottom = 110.dp),
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                             verticalArrangement = Arrangement.spacedBy(16.dp),
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier
+                                .widthIn(max = 540.dp)
+                                .fillMaxWidth()
                         ) {
                             items(settings.shortcuts, key = { it.id }) { shortcut ->
                                 Column(
@@ -856,120 +866,171 @@ private fun AccesoDirectoCarousel(
     onAddClick: () -> Unit
 ) {
     val totalPages = shortcuts.size + 1
-    val pagerState = rememberPagerState(pageCount = { totalPages })
-    val customFont = LocalCustomFontFamily.current
 
-    HorizontalPager(
-        state = pagerState,
-        contentPadding = PaddingValues(horizontal = 92.dp, vertical = 20.dp),
-        pageSpacing = 12.dp,
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(216.dp)
-            .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
-            .drawWithContent {
-                drawContent()
-                drawRect(
-                    brush = Brush.horizontalGradient(
-                        0f to Color.Transparent,
-                        0.12f to Color.Black,
-                        0.88f to Color.Black,
-                        1f to Color.Transparent
-                    ),
-                    blendMode = BlendMode.DstIn
+    if (totalPages <= 4) {
+        Row(
+            modifier = Modifier
+                .wrapContentWidth(align = Alignment.CenterHorizontally)
+                .widthIn(max = 540.dp)
+                .padding(vertical = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            shortcuts.forEach { shortcut ->
+                ShortcutCarouselCard(
+                    shortcut = shortcut,
+                    onClick = { onNavigate(shortcut.url) },
+                    onLongClick = { onLongPress(shortcut) },
+                    modifier = Modifier.size(width = 124.dp, height = 148.dp)
                 )
             }
-    ) { page ->
-        val pageOffset = ((pagerState.currentPage - page) + pagerState.currentPageOffsetFraction).absoluteValue
-        val scale = lerpFloat(0.78f, 1.04f, (1f - pageOffset).coerceIn(0f, 1f))
-        val alpha = lerpFloat(0.48f, 1f, (1f - pageOffset).coerceIn(0f, 1f))
+            AddShortcutCarouselCard(
+                onClick = onAddClick,
+                modifier = Modifier.size(width = 124.dp, height = 148.dp)
+            )
+        }
+    } else {
+        val pagerState = rememberPagerState(pageCount = { totalPages })
+        HorizontalPager(
+            state = pagerState,
+            pageSize = PageSize.Fixed(132.dp),
+            contentPadding = PaddingValues(horizontal = 24.dp, vertical = 14.dp),
+            pageSpacing = 12.dp,
+            modifier = Modifier
+                .widthIn(max = 540.dp)
+                .fillMaxWidth()
+                .height(192.dp)
+                .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
+                .drawWithContent {
+                    drawContent()
+                    drawRect(
+                        brush = Brush.horizontalGradient(
+                            0f to Color.Transparent,
+                            0.08f to Color.Black,
+                            0.92f to Color.Black,
+                            1f to Color.Transparent
+                        ),
+                        blendMode = BlendMode.DstIn
+                    )
+                }
+        ) { page ->
+            val pageOffset = ((pagerState.currentPage - page) + pagerState.currentPageOffsetFraction).absoluteValue
+            val scale = lerpFloat(0.86f, 1.02f, (1f - pageOffset).coerceIn(0f, 1f))
+            val alpha = lerpFloat(0.62f, 1f, (1f - pageOffset).coerceIn(0f, 1f))
+            val cardModifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer {
+                    scaleX = scale
+                    scaleY = scale
+                    this.alpha = alpha
+                }
 
-        if (page < shortcuts.size) {
-            val shortcut = shortcuts[page]
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .graphicsLayer {
-                        scaleX = scale
-                        scaleY = scale
-                        this.alpha = alpha
-                    }
-                    .clip(RoundedCornerShape(26.dp))
-                    .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.86f))
-                    .border(
-                        width = 0.7.dp,
-                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
-                        shape = RoundedCornerShape(26.dp)
-                    )
-                    .combinedClickable(
-                        onClick = { onNavigate(shortcut.url) },
-                        onLongClick = { onLongPress(shortcut) }
-                    )
-                    .padding(16.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
-            ) {
-                SiteFaviconBadge(
-                    url = shortcut.url,
-                    title = shortcut.title,
-                    size = 60.dp,
-                    cornerRadius = 18.dp
+            if (page < shortcuts.size) {
+                val shortcut = shortcuts[page]
+                ShortcutCarouselCard(
+                    shortcut = shortcut,
+                    onClick = { onNavigate(shortcut.url) },
+                    onLongClick = { onLongPress(shortcut) },
+                    modifier = cardModifier
                 )
-                Spacer(modifier = Modifier.height(12.dp))
-                Text(
-                    text = shortcut.title,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontFamily = customFont,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = FaviconLoader.extractHost(shortcut.url) ?: shortcut.url,
-                    style = MaterialTheme.typography.labelSmall,
-                    fontFamily = customFont,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-        } else {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .graphicsLayer {
-                        scaleX = scale
-                        scaleY = scale
-                        this.alpha = alpha
-                    }
-                    .clip(RoundedCornerShape(26.dp))
-                    .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.68f))
-                    .border(
-                        width = 0.7.dp,
-                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.45f),
-                        shape = RoundedCornerShape(26.dp)
-                    )
-                    .clickable(onClick = onAddClick)
-                    .padding(16.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.Add,
-                    contentDescription = kiriStr("home_add_shortcut", R.string.home_add_shortcut),
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.size(36.dp)
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = kiriStr("home_add_shortcut", R.string.home_add_shortcut),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer
+            } else {
+                AddShortcutCarouselCard(
+                    onClick = onAddClick,
+                    modifier = cardModifier
                 )
             }
         }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun ShortcutCarouselCard(
+    shortcut: QuickShortcut,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val customFont = LocalCustomFontFamily.current
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(24.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.86f))
+            .border(
+                width = 0.7.dp,
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
+                shape = RoundedCornerShape(24.dp)
+            )
+            .combinedClickable(
+                onClick = onClick,
+                onLongClick = onLongClick
+            )
+            .padding(12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        SiteFaviconBadge(
+            url = shortcut.url,
+            title = shortcut.title,
+            size = 48.dp,
+            cornerRadius = 15.dp
+        )
+        Spacer(modifier = Modifier.height(10.dp))
+        Text(
+            text = shortcut.title,
+            style = MaterialTheme.typography.titleSmall,
+            fontFamily = customFont,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Text(
+            text = FaviconLoader.extractHost(shortcut.url) ?: shortcut.url,
+            style = MaterialTheme.typography.labelSmall,
+            fontFamily = customFont,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+@Composable
+private fun AddShortcutCarouselCard(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(24.dp))
+            .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.68f))
+            .border(
+                width = 0.7.dp,
+                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.45f),
+                shape = RoundedCornerShape(24.dp)
+            )
+            .clickable(onClick = onClick)
+            .padding(12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Icon(
+            imageVector = Icons.Filled.Add,
+            contentDescription = kiriStr("home_add_shortcut", R.string.home_add_shortcut),
+            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+            modifier = Modifier.size(30.dp)
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            text = kiriStr("home_add_shortcut", R.string.home_add_shortcut),
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onPrimaryContainer,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
 

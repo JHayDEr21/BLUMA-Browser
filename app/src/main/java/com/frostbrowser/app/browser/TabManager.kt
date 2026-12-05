@@ -205,6 +205,7 @@ class TabManager(
         tab.url = normalized
         tab.currentScrollY = 0
         tab.chameleonTopColor = null
+        tab.pageErrorMessage = null
         loadWithHeaders(tab.webView, normalized)
         persistSession()
     }
@@ -242,6 +243,7 @@ class TabManager(
         tab.url = FROST_HOME_URL
         tab.currentScrollY = 0
         tab.chameleonTopColor = null
+        tab.pageErrorMessage = null
         tab.title = if (tab.isPrivate) {
             localeManager.resolve("home_private_title", R.string.home_private_title)
         } else {
@@ -657,6 +659,7 @@ class TabManager(
                 tab.isLoading = true
                 tab.progress = 0.12f
                 tab.blockedAdsCount = 0
+                tab.pageErrorMessage = null
                 tab.currentScrollY = view?.scrollY ?: 0
                 onSelectionChanged(tab, false)
                 syncNavFlags(tab)
@@ -700,11 +703,18 @@ class TabManager(
             ) {
                 super.onReceivedError(view, request, error)
                 if (request?.isForMainFrame == true) {
+                    val code = error?.errorCode ?: WebViewClient.ERROR_UNKNOWN
+                    val desc = error?.description?.toString()?.takeIf { it.isNotBlank() }
                     KiriLogger.logWebError(
                         url = request.url?.toString(),
-                        code = error?.errorCode ?: -1,
-                        description = error?.description?.toString()
+                        code = code,
+                        description = desc
                     )
+                    if (code != WebViewClient.ERROR_UNKNOWN && tab.url != FROST_HOME_URL) {
+                        tab.isLoading = false
+                        tab.progress = 1f
+                        tab.pageErrorMessage = desc ?: "Error ($code)"
+                    }
                 }
             }
 

@@ -469,4 +469,10 @@
     <string name="update_download_install">Скачать и установить</string>
     <string name="update_install_apk">Установить APK</string>
     <string name="update_permission_prompt">Разрешите установку из этого источника для BLUMA и нажмите Установить APK</string>
+    <string name="settings_appearance_clean">Оформление и цвета</string>
+    <string name="bluma_gesture_hint">Подсказка: нажмите для поиска · свайп вверх для вкладок · край для возврата</string>
+    <string name="bluma_gesture_hint_got_it">Понятно</string>
+    <string name="offline_error_title">Не удалось загрузить страницу</string>
+    <string name="offline_error_retry">Повторить</string>
+    <string name="offline_error_share">Поделиться</string>
 </resources>

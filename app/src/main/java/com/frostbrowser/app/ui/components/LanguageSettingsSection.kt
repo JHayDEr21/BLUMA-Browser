@@ -170,7 +170,7 @@ fun LanguageSettingsSection(
                     isCached = isCached,
                     downloadState = dlState,
                     onDownloadAndApply = {
-                        if (isCached) {
+                        if (isCached && localeManager.isCacheFresh(entry.code)) {
                             if (localeManager.applyCached(entry.code)) {
                                 Toast.makeText(context, applySuccessMsg, Toast.LENGTH_SHORT).show()
                                 return@LocaleRow

@@ -47,6 +47,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -55,12 +56,14 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshState
@@ -86,6 +89,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -340,6 +344,15 @@ fun BrowserScreen(
     val copiedLinkMsg = kiriStr("menu_copied_link", R.string.menu_copied_link)
     val ttsUnavailableMsg = kiriStr("selection_tts_unavailable", R.string.selection_tts_unavailable)
     val shareTitle = kiriStr("menu_share", R.string.menu_share)
+    val launchShare: (String) -> Unit = { targetUrl ->
+        runCatching {
+            val intent = Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(Intent.EXTRA_TEXT, targetUrl)
+            }
+            context.startActivity(Intent.createChooser(intent, shareTitle))
+        }
+    }
     val dataClearedMsg = kiriStr("privacy_data_cleared", R.string.privacy_data_cleared)
     val addedHomeMsg = kiriStr("menu_added_home", R.string.menu_added_home)
     val shortcutPinnedMsg = kiriStr("menu_shortcut_pinned", R.string.menu_shortcut_pinned)
@@ -377,17 +390,108 @@ fun BrowserScreen(
                             }
                         )
                     } else {
-                        AndroidView(
-                            modifier = Modifier.fillMaxSize(),
-                            factory = {
-                                (activeTab.webView.parent as? ViewGroup)?.removeView(activeTab.webView)
-                                activeTab.webView
-                            },
-                            update = { webView ->
-                                activeTab.canGoBack = webView.canGoBack() || activeTab.startedOnFrostHome
-                                activeTab.canGoForward = webView.canGoForward()
+                        Box(modifier = Modifier.fillMaxSize()) {
+                            AndroidView(
+                                modifier = Modifier.fillMaxSize(),
+                                factory = {
+                                    (activeTab.webView.parent as? ViewGroup)?.removeView(activeTab.webView)
+                                    activeTab.webView
+                                },
+                                update = { webView ->
+                                    activeTab.canGoBack = webView.canGoBack() || activeTab.startedOnFrostHome
+                                    activeTab.canGoForward = webView.canGoForward()
+                                }
+                            )
+                            val pageError = activeTab.pageErrorMessage
+                            if (pageError != null) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .background(MaterialTheme.colorScheme.surface)
+                                        .padding(24.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Column(
+                                        modifier = Modifier
+                                            .widthIn(max = 420.dp)
+                                            .fillMaxWidth()
+                                            .clip(RoundedCornerShape(26.dp))
+                                            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                                            .border(
+                                                width = 0.8.dp,
+                                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f),
+                                                shape = RoundedCornerShape(26.dp)
+                                            )
+                                            .padding(24.dp),
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(52.dp)
+                                                .clip(CircleShape)
+                                                .background(MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.72f)),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Icon(
+                                                imageVector = FrostedIcons.Info,
+                                                contentDescription = null,
+                                                tint = MaterialTheme.colorScheme.onErrorContainer,
+                                                modifier = Modifier.size(26.dp)
+                                            )
+                                        }
+                                        Text(
+                                            text = kiriStr("offline_error_title", R.string.offline_error_title),
+                                            style = MaterialTheme.typography.titleMedium,
+                                            fontWeight = FontWeight.Bold,
+                                            textAlign = TextAlign.Center
+                                        )
+                                        Text(
+                                            text = "${activeTab.url}\n$pageError",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            textAlign = TextAlign.Center,
+                                            maxLines = 4,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                        ) {
+                                            Button(
+                                                onClick = {
+                                                    activeTab.pageErrorMessage = null
+                                                    activeTab.webView.reload()
+                                                },
+                                                modifier = Modifier.weight(1f)
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Filled.Refresh,
+                                                    contentDescription = null,
+                                                    modifier = Modifier.size(16.dp)
+                                                )
+                                                Spacer(modifier = Modifier.width(6.dp))
+                                                Text(
+                                                    text = kiriStr("offline_error_retry", R.string.offline_error_retry),
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                            }
+                                            OutlinedButton(
+                                                onClick = { launchShare(activeTab.url) },
+                                                modifier = Modifier.weight(1f)
+                                            ) {
+                                                Text(
+                                                    text = kiriStr("offline_error_share", R.string.offline_error_share),
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
                             }
-                        )
+                        }
                     }
                 }
             }
@@ -629,6 +733,8 @@ fun BrowserScreen(
                     tabManager.clearFindInActivePage()
                 },
                 onExpandedBarHeightDp = { measuredTopBarDp = it },
+                showBlumaGestureHint = !settings.blumaGestureHintDismissed,
+                onDismissBlumaGestureHint = { settings.dismissBlumaGestureHint() },
                 modifier = Modifier.align(
                     if (isTopNav) Alignment.TopCenter else Alignment.BottomCenter
                 )
@@ -770,14 +876,8 @@ fun BrowserScreen(
                     Toast.makeText(context, if (saved) bookmarkAddedMsg else bookmarkRemovedMsg, Toast.LENGTH_SHORT).show()
                 },
                 onShareUrl = {
-                    val shareUrl = if (isHomePage) "https://github.com/JHayDEr21/KIRI-Browser" else activeTab.url
-                    runCatching {
-                        val intent = Intent(Intent.ACTION_SEND).apply {
-                            type = "text/plain"
-                            putExtra(Intent.EXTRA_TEXT, shareUrl)
-                        }
-                        context.startActivity(Intent.createChooser(intent, shareTitle))
-                    }
+                    val shareTarget = if (isHomePage) "https://github.com/JHayDEr21/KIRI-Browser" else activeTab.url
+                    launchShare(shareTarget)
                 },
                 onFindInPage = { findInPageVisible = true },
                 onReaderMode = {

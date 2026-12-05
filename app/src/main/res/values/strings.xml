@@ -493,4 +493,10 @@
     <string name="update_download_install">Download &amp; Install</string>
     <string name="update_install_apk">Install APK</string>
     <string name="update_permission_prompt">Allow installing unknown apps for BLUMA, then tap Install APK</string>
+    <string name="settings_appearance_clean">Appearance &amp; Colors</string>
+    <string name="bluma_gesture_hint">Tip: tap pill to search · swipe up for tabs · edge-swipe back</string>
+    <string name="bluma_gesture_hint_got_it">Got it</string>
+    <string name="offline_error_title">Could not load this page</string>
+    <string name="offline_error_retry">Retry</string>
+    <string name="offline_error_share">Share link</string>
 </resources>
