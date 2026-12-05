@@ -81,14 +81,27 @@ if ! waydroid status 2>/dev/null | grep -qiE 'Session:\s*RUNNING'; then
 fi
 
 echo "==> Connecting ADB exclusively to Waydroid ($WAYDROID_ADB)..."
+adb disconnect "$WAYDROID_ADB" >/dev/null 2>&1 || true
 for _ in $(seq 1 15); do
-  if adb connect "$WAYDROID_ADB" 2>&1 | grep -qiE "connected to $WAYDROID_ADB|already connected to $WAYDROID_ADB"; then
+  OUT="$(adb connect "$WAYDROID_ADB" 2>&1 || true)"
+  if echo "$OUT" | grep -qiE "connected to $WAYDROID_ADB|already connected to $WAYDROID_ADB"; then
+    break
+  fi
+  if echo "$OUT" | grep -qi "failed to authenticate"; then
     break
   fi
   sleep 1
 done
 
-adb -s "$WAYDROID_ADB" wait-for-device
+STATE="$(adb devices | awk -v dev="$WAYDROID_ADB" '$1 == dev {print $2; exit}')"
+if [[ "$STATE" == "unauthorized" ]]; then
+  echo "Error: Waydroid ADB ($WAYDROID_ADB) is 'unauthorized'." >&2
+  echo "Open Waydroid (waydroid show-full-ui), check 'Always allow from this computer', tap 'Allow', and re-run ./tools/prepare-audit.sh." >&2
+  exit 1
+fi
+if [[ "$STATE" != "device" ]]; then
+  adb -s "$WAYDROID_ADB" wait-for-device
+fi
 
 echo "==> Installing APK onto Waydroid..."
 adb -s "$WAYDROID_ADB" install -r "$APK_PATH"
