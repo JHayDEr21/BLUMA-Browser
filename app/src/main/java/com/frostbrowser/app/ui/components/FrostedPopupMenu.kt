@@ -37,6 +37,7 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -50,8 +51,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
@@ -65,6 +68,7 @@ import com.frostbrowser.app.i18n.kiriFmt
 import com.frostbrowser.app.i18n.kiriStr
 import com.frostbrowser.app.settings.BrowserStyleMode
 import com.frostbrowser.app.settings.NavBarPosition
+import com.frostbrowser.app.settings.SaferiEffectMode
 import com.frostbrowser.app.ui.theme.KiriSpring
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.HazeStyle
@@ -76,6 +80,7 @@ import dev.chrisbanes.haze.hazeEffect
 fun FrostedPopupMenu(
     visible: Boolean,
     styleMode: BrowserStyleMode,
+    saferiEffectMode: SaferiEffectMode,
     hazeState: HazeState,
     blurRadius: Dp,
     glassOpacity: Float,
@@ -101,6 +106,7 @@ fun FrostedPopupMenu(
     onReaderMode: () -> Unit,
     onListenPage: () -> Unit,
     onPrintPdf: () -> Unit,
+    onOpenSiteInfo: () -> Unit,
     onNewTab: () -> Unit,
     onNewPrivateTab: () -> Unit,
     onToggleDesktopMode: () -> Unit,
@@ -118,16 +124,29 @@ fun FrostedPopupMenu(
     onOpenLogs: () -> Unit = {},
     onOpenSettings: () -> Unit
 ) {
-    if (styleMode == BrowserStyleMode.SAFARI_GLASS) {
+    val isDarkSurface = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+
+    if (styleMode == BrowserStyleMode.SAFERI_GLASS) {
         if (!visible) return
         val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
         val maxSheetHeight = (LocalConfiguration.current.screenHeightDp.dp * 0.84f).coerceAtLeast(320.dp)
+        val sheetAlpha = if (saferiEffectMode == SaferiEffectMode.LIQUID_GLASS) 0.84f else 0.92f
+        val sheetBorderBrush = if (saferiEffectMode == SaferiEffectMode.LIQUID_GLASS) {
+            Brush.linearGradient(
+                listOf(
+                    if (isDarkSurface) Color.White.copy(alpha = 0.40f) else Color.White.copy(alpha = 0.85f),
+                    Color.White.copy(alpha = 0.10f)
+                )
+            )
+        } else {
+            null
+        }
         ModalBottomSheet(
             onDismissRequest = onDismiss,
             sheetState = sheetState,
             sheetMaxWidth = 540.dp,
             shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.90f),
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = sheetAlpha),
             scrimColor = Color.Black.copy(alpha = 0.28f),
             dragHandle = null
         ) {
@@ -135,6 +154,11 @@ fun FrostedPopupMenu(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(max = maxSheetHeight)
+                    .then(
+                        if (sheetBorderBrush != null) {
+                            Modifier.border(0.8.dp, sheetBorderBrush, RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
+                        } else Modifier
+                    )
                     .navigationBarsPadding()
                     .padding(horizontal = 14.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -163,34 +187,22 @@ fun FrostedPopupMenu(
                         .verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    MenuGroupCard(isSafariStyle = true) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            MenuQuickTile(
-                                icon = FrostedIcons.Grid,
-                                label = kiriFmt("tab_switcher_title", R.string.tab_switcher_title, tabCount),
-                                modifier = Modifier.weight(1f),
-                                onClick = { onDismiss(); onOpenTabSwitcher() }
-                            )
-                            MenuQuickTile(
-                                icon = Icons.Filled.Add,
-                                label = kiriStr("menu_new_tab", R.string.menu_new_tab),
-                                modifier = Modifier.weight(1f),
-                                onClick = { onDismiss(); onNewTab() }
-                            )
-                            MenuQuickTile(
-                                icon = FrostedIcons.Incognito,
-                                label = kiriStr("menu_new_private_tab", R.string.menu_new_private_tab),
-                                modifier = Modifier.weight(1f),
-                                onClick = { onDismiss(); onNewPrivateTab() }
-                            )
-                        }
+                    // iOS Context Menu Style (Label left, Icon right)
+                    MenuGroupCard(isSafariStyle = true, saferiEffectMode = saferiEffectMode, isDarkSurface = isDarkSurface) {
+                        IosContextActionRow(
+                            title = kiriFmt("tab_switcher_title", R.string.tab_switcher_title, tabCount),
+                            icon = FrostedIcons.Grid
+                        ) { onDismiss(); onOpenTabSwitcher() }
+                        HorizontalDivider(modifier = Modifier.padding(horizontal = 10.dp), thickness = 0.5.dp, color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
+                        IosContextActionRow(kiriStr("menu_new_tab", R.string.menu_new_tab), Icons.Filled.Add) { onDismiss(); onNewTab() }
+                        HorizontalDivider(modifier = Modifier.padding(horizontal = 10.dp), thickness = 0.5.dp, color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
+                        IosContextActionRow(kiriStr("menu_new_private_tab", R.string.menu_new_private_tab), FrostedIcons.Incognito) { onDismiss(); onNewPrivateTab() }
                     }
 
                     MenuSwitchesGroupCard(
                         isSafariStyle = true,
+                        saferiEffectMode = saferiEffectMode,
+                        isDarkSurface = isDarkSurface,
                         desktopMode = desktopMode,
                         isFullscreen = isFullscreen,
                         blockImagesMode = blockImagesMode,
@@ -201,17 +213,19 @@ fun FrostedPopupMenu(
                     )
 
                     if (isWebPage || developerMode) {
-                        MenuGroupCard(isSafariStyle = true) {
-                            MenuContextActionsList(
-                                isWebPage = isWebPage,
-                                developerMode = developerMode,
-                                onDismiss = onDismiss,
-                                onTranslatePage = onTranslatePage,
-                                onAddToBlumaHome = onAddToBlumaHome,
-                                onAddToLauncher = onAddToLauncher,
-                                onViewSource = onViewSource,
-                                onOpenLogs = onOpenLogs
-                            )
+                        MenuGroupCard(isSafariStyle = true, saferiEffectMode = saferiEffectMode, isDarkSurface = isDarkSurface) {
+                            if (isWebPage) {
+                                IosContextActionRow(kiriStr("menu_translate_page", R.string.menu_translate_page), FrostedIcons.Translate) { onDismiss(); onTranslatePage() }
+                                HorizontalDivider(modifier = Modifier.padding(horizontal = 10.dp), thickness = 0.5.dp, color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
+                                IosContextActionRow(kiriStr("menu_add_kiri_home", R.string.menu_add_kiri_home), FrostedIcons.Home) { onDismiss(); onAddToBlumaHome() }
+                                HorizontalDivider(modifier = Modifier.padding(horizontal = 10.dp), thickness = 0.5.dp, color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
+                                IosContextActionRow(kiriStr("menu_add_launcher", R.string.menu_add_launcher), Icons.Filled.Add) { onDismiss(); onAddToLauncher() }
+                                HorizontalDivider(modifier = Modifier.padding(horizontal = 10.dp), thickness = 0.5.dp, color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
+                                IosContextActionRow(kiriStr("menu_view_source", R.string.menu_view_source), FrostedIcons.Code) { onDismiss(); onViewSource() }
+                            }
+                            if (developerMode) {
+                                IosContextActionRow(kiriStr("menu_logs", R.string.menu_logs), FrostedIcons.Code) { onDismiss(); onOpenLogs() }
+                            }
                         }
                     }
                 }
@@ -231,9 +245,9 @@ fun FrostedPopupMenu(
         return
     }
 
-    val isClassicMode = styleMode == BrowserStyleMode.CHROMIUM_CLASSIC
+    val isClassicMode = styleMode == BrowserStyleMode.MATERIAL_CLASSIC
     val surfaceHigh = MaterialTheme.colorScheme.surfaceContainerHigh
-    val effectiveAlpha = if (isClassicMode) 0.98f else (glassOpacity + 0.08f).coerceIn(0.76f, 0.96f)
+    val effectiveAlpha = if (isClassicMode) 0.99f else (glassOpacity + 0.08f).coerceIn(0.76f, 0.96f)
     val glassColor = surfaceHigh.copy(alpha = effectiveAlpha)
     val glassStyle = remember(glassColor, blurRadius) {
         HazeStyle(
@@ -265,7 +279,7 @@ fun FrostedPopupMenu(
                     onClick = onDismiss
                 )
         ) {
-            val topGap = if (isTop) (if (isClassicMode) 48.dp else 62.dp) else 8.dp
+            val topGap = if (isTop) (if (isClassicMode) 44.dp else 60.dp) else 8.dp
             val bottomGap = if (isTop) 12.dp else 76.dp
             val maxAvailableHeight = (maxHeight - topGap - bottomGap).coerceAtLeast(240.dp)
             val anchorModifier = if (isTop) {
@@ -305,22 +319,66 @@ fun FrostedPopupMenu(
                         .padding(10.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    MenuTopQuickGrid(
-                        isWebPage = isWebPage,
-                        isLoading = isLoading,
-                        canGoForward = canGoForward,
-                        isBookmarked = isBookmarked,
-                        isSpeaking = isSpeaking,
-                        onDismiss = onDismiss,
-                        onForward = onForward,
-                        onReloadOrStop = onReloadOrStop,
-                        onToggleBookmark = onToggleBookmark,
-                        onShareUrl = onShareUrl,
-                        onFindInPage = onFindInPage,
-                        onReaderMode = onReaderMode,
-                        onListenPage = onListenPage,
-                        onPrintPdf = onPrintPdf
-                    )
+                    if (isClassicMode) {
+                        // Material Classic Chrome-style top 5-icon action bar:
+                        // Forward, Bookmark, Downloads, Site Info, Reload
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 4.dp, vertical = 2.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            ClassicHeaderIcon(
+                                icon = Icons.AutoMirrored.Filled.ArrowForward,
+                                contentDescription = kiriStr("menu_forward", R.string.menu_forward),
+                                enabled = canGoForward,
+                                onClick = { onDismiss(); onForward() }
+                            )
+                            ClassicHeaderIcon(
+                                icon = if (isBookmarked) FrostedIcons.Bookmark else FrostedIcons.BookmarkOutline,
+                                contentDescription = kiriStr("menu_bookmark", R.string.menu_bookmark),
+                                enabled = isWebPage,
+                                highlighted = isBookmarked,
+                                onClick = { onToggleBookmark(); onDismiss() }
+                            )
+                            ClassicHeaderIcon(
+                                icon = FrostedIcons.Download,
+                                contentDescription = kiriStr("menu_downloads", R.string.menu_downloads),
+                                enabled = true,
+                                onClick = { onDismiss(); onOpenDownloads() }
+                            )
+                            ClassicHeaderIcon(
+                                icon = FrostedIcons.Info,
+                                contentDescription = kiriStr("site_info_perms", R.string.site_info_perms),
+                                enabled = isWebPage,
+                                onClick = { onDismiss(); onOpenSiteInfo() }
+                            )
+                            ClassicHeaderIcon(
+                                icon = if (isLoading) Icons.Filled.Close else Icons.Filled.Refresh,
+                                contentDescription = kiriStr("menu_reload", R.string.menu_reload),
+                                enabled = isWebPage,
+                                onClick = { onDismiss(); onReloadOrStop() }
+                            )
+                        }
+                    } else {
+                        MenuTopQuickGrid(
+                            isWebPage = isWebPage,
+                            isLoading = isLoading,
+                            canGoForward = canGoForward,
+                            isBookmarked = isBookmarked,
+                            isSpeaking = isSpeaking,
+                            onDismiss = onDismiss,
+                            onForward = onForward,
+                            onReloadOrStop = onReloadOrStop,
+                            onToggleBookmark = onToggleBookmark,
+                            onShareUrl = onShareUrl,
+                            onFindInPage = onFindInPage,
+                            onReaderMode = onReaderMode,
+                            onListenPage = onListenPage,
+                            onPrintPdf = onPrintPdf
+                        )
+                    }
 
                     HorizontalDivider(
                         modifier = Modifier.padding(horizontal = 4.dp),
@@ -332,7 +390,7 @@ fun FrostedPopupMenu(
                             .fillMaxWidth()
                             .weight(1f, fill = false)
                             .verticalScroll(rememberScrollState()),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                        verticalArrangement = Arrangement.spacedBy(3.dp)
                     ) {
                         FrostedMenuActionRow(
                             icon = FrostedIcons.Grid,
@@ -346,9 +404,22 @@ fun FrostedPopupMenu(
                         FrostedMenuActionRow(FrostedIcons.Incognito, kiriStr("menu_new_private_tab", R.string.menu_new_private_tab)) {
                             onDismiss(); onNewPrivateTab()
                         }
+                        if (isClassicMode && isWebPage) {
+                            FrostedMenuActionRow(FrostedIcons.FindInPage, kiriStr("menu_find_in_page", R.string.menu_find_in_page)) {
+                                onDismiss(); onFindInPage()
+                            }
+                            FrostedMenuActionRow(FrostedIcons.Book, kiriStr("menu_reader_mode", R.string.menu_reader_mode)) {
+                                onDismiss(); onReaderMode()
+                            }
+                            FrostedMenuActionRow(FrostedIcons.Share, kiriStr("menu_share", R.string.menu_share)) {
+                                onDismiss(); onShareUrl()
+                            }
+                        }
 
                         MenuSwitchesGroupCard(
                             isSafariStyle = false,
+                            saferiEffectMode = saferiEffectMode,
+                            isDarkSurface = isDarkSurface,
                             desktopMode = desktopMode,
                             isFullscreen = isFullscreen,
                             blockImagesMode = blockImagesMode,
@@ -383,6 +454,32 @@ fun FrostedPopupMenu(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun ClassicHeaderIcon(
+    icon: ImageVector,
+    contentDescription: String,
+    enabled: Boolean,
+    highlighted: Boolean = false,
+    onClick: () -> Unit
+) {
+    IconButton(
+        enabled = enabled,
+        onClick = onClick,
+        modifier = Modifier.size(44.dp)
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = contentDescription,
+            tint = when {
+                !enabled -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f)
+                highlighted -> MaterialTheme.colorScheme.primary
+                else -> MaterialTheme.colorScheme.onSurface
+            },
+            modifier = Modifier.size(20.dp)
+        )
     }
 }
 
@@ -476,6 +573,8 @@ private fun MenuTopQuickGrid(
 @Composable
 private fun MenuSwitchesGroupCard(
     isSafariStyle: Boolean,
+    saferiEffectMode: SaferiEffectMode,
+    isDarkSurface: Boolean,
     desktopMode: Boolean,
     isFullscreen: Boolean,
     blockImagesMode: Boolean,
@@ -484,7 +583,7 @@ private fun MenuSwitchesGroupCard(
     onToggleFullscreen: () -> Unit,
     onToggleBlockImages: () -> Unit
 ) {
-    MenuGroupCard(isSafariStyle = isSafariStyle) {
+    MenuGroupCard(isSafariStyle = isSafariStyle, saferiEffectMode = saferiEffectMode, isDarkSurface = isDarkSurface) {
         FrostedMenuSwitchRow(
             icon = FrostedIcons.Desktop,
             title = kiriStr("menu_desktop_site", R.string.menu_desktop_site),
@@ -672,22 +771,72 @@ private fun MenuQuickTile(
 @Composable
 private fun MenuGroupCard(
     isSafariStyle: Boolean,
+    saferiEffectMode: SaferiEffectMode,
+    isDarkSurface: Boolean,
     content: @Composable ColumnScope.() -> Unit
 ) {
+    val borderModifier = if (isSafariStyle && saferiEffectMode == SaferiEffectMode.LIQUID_GLASS) {
+        Modifier.border(
+            width = 0.7.dp,
+            brush = Brush.linearGradient(
+                listOf(
+                    if (isDarkSurface) Color.White.copy(alpha = 0.30f) else Color.White.copy(alpha = 0.75f),
+                    Color.White.copy(alpha = 0.08f)
+                )
+            ),
+            shape = RoundedCornerShape(16.dp)
+        )
+    } else {
+        Modifier.border(
+            width = 0.6.dp,
+            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
+            shape = RoundedCornerShape(16.dp)
+        )
+    }
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
             .background(MaterialTheme.colorScheme.surface.copy(alpha = if (isSafariStyle) 0.52f else 0.40f))
-            .border(
-                width = 0.6.dp,
-                color = if (isSafariStyle) Color.White.copy(alpha = 0.22f) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
-                shape = RoundedCornerShape(16.dp)
-            )
+            .then(borderModifier)
             .padding(horizontal = 4.dp, vertical = 4.dp),
         verticalArrangement = Arrangement.spacedBy(1.dp),
         content = content
     )
+}
+
+@Composable
+private fun IosContextActionRow(
+    title: String,
+    icon: ImageVector,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 9.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.Medium,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f)
+        )
+        Spacer(modifier = Modifier.width(10.dp))
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(18.dp)
+        )
+    }
 }
 
 @Composable

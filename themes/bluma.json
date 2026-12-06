@@ -1,0 +1,39 @@
+{
+  "id": "bluma",
+  "name": "Bluma Terracota Etérea",
+  "version": 1,
+  "allowDynamicColors": true,
+  "blurRadiusDp": 22,
+  "glassOpacity": 0.78,
+  "cornerRadiusDp": 24,
+  "modalCornerRadiusDp": 28,
+  "cardCornerRadiusDp": 16,
+  "fonts": {
+    "editorial": "Newsreader.ttf",
+    "editorialItalic": "Newsreader-Italic.ttf",
+    "ui": "Inter.ttf",
+    "control": "PlusJakartaSans.ttf"
+  },
+  "dark": {
+    "bgBase": "#000000",
+    "surfaceGlass": "#C7161210",
+    "surfaceElevated": "#E6221B18",
+    "surfaceTint": "#1FD97757",
+    "accentPrimary": "#D97757",
+    "accentSecondary": "#E8A87C",
+    "textPrimary": "#F4F1EA",
+    "textSecondary": "#A69E95",
+    "borderGlass": "#24E8A87C"
+  },
+  "light": {
+    "bgBase": "#F5F3EE",
+    "surfaceGlass": "#D1FAF9F5",
+    "surfaceElevated": "#F2EAE6DD",
+    "surfaceTint": "#1FC15F3C",
+    "accentPrimary": "#C15F3C",
+    "accentSecondary": "#D97757",
+    "textPrimary": "#1C1B19",
+    "textSecondary": "#6B665E",
+    "borderGlass": "#141C1B19"
+  }
+}

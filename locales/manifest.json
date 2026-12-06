@@ -6,7 +6,7 @@
     "file": "en.xml",
     "author": "Bluma Team",
     "builtin": true,
-    "version": 3
+    "version": 4
   },
   {
     "code": "es",
@@ -14,7 +14,7 @@
     "nativeName": "Español",
     "file": "es.xml",
     "author": "JHayDEr21",
-    "version": 3
+    "version": 4
   },
   {
     "code": "ru",

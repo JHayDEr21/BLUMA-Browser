@@ -47,8 +47,10 @@ import com.frostbrowser.app.settings.BrowserSettingsStore
 import com.frostbrowser.app.settings.BrowserStyleMode
 import com.frostbrowser.app.settings.ToolbarBehavior
 import com.frostbrowser.app.ui.BrowserScreen
-import com.frostbrowser.app.ui.onboarding.OnboardingScreen
+import com.frostbrowser.app.ui.onboarding.StyleOnboardingScreen
 import com.frostbrowser.app.ui.theme.FrostBrowserTheme
+import com.frostbrowser.app.ui.theme.LocalThemePackManager
+import com.frostbrowser.app.ui.theme.ThemePackManager
 import com.frostbrowser.app.ui.theme.resolveDarkTheme
 import com.frostbrowser.app.update.AppUpdater
 
@@ -59,6 +61,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var dataStore: BrowserDataStore
     private lateinit var tabManager: TabManager
     private lateinit var localeManager: LocaleManager
+    private lateinit var themePackManager: ThemePackManager
     private var deferredDownload: PendingDownload? = null
     private var isScrolledCompact by mutableStateOf(false)
     private var isPullRefreshing by mutableStateOf(false)
@@ -120,6 +123,7 @@ class MainActivity : ComponentActivity() {
         KiriLogger.init(this, settingsStore.developerMode)
         dataStore = BrowserDataStore(this)
         localeManager = LocaleManager(this)
+        themePackManager = ThemePackManager(this)
         tabManager = TabManager(
             context = this,
             settings = settingsStore,
@@ -186,9 +190,14 @@ class MainActivity : ComponentActivity() {
             val activeLoading = tabManager.activeTab?.isLoading == true
             LaunchedEffect(Unit) {
                 localeManager.refreshActiveLocaleIfNeeded()
+                themePackManager.syncPendingIfNeeded(settingsStore.browserStyleMode)
                 if (settingsStore.autoCheckUpdates) {
                     AppUpdater.checkForUpdates(settingsStore, silent = true)
                 }
+            }
+
+            LaunchedEffect(settingsStore.browserStyleMode) {
+                themePackManager.activateTheme(settingsStore.browserStyleMode, this)
             }
 
             LaunchedEffect(activeLoading, isPullRefreshing) {
@@ -204,33 +213,23 @@ class MainActivity : ComponentActivity() {
             }
 
             FrostBrowserTheme(
+                styleMode = settingsStore.browserStyleMode,
                 themeMode = settingsStore.themeMode,
                 dynamicColors = settingsStore.dynamicColors,
+                accentStyle = settingsStore.blumaAccentStyle,
+                packTokens = themePackManager.activePack,
+                fontBundle = themePackManager.fontBundle,
                 customFontPath = settingsStore.customFontPath
             ) {
-                CompositionLocalProvider(LocalLocaleManager provides localeManager) {
-                    // Show onboarding on first run, or when re-opened from About
-                    val onboardingDone = remember {
-                        mutableStateOf(
-                            getSharedPreferences("kiri_onboarding", MODE_PRIVATE)
-                                .getBoolean("completed", false)
-                        )
-                    }
-                    if (!onboardingDone.value) {
-                        OnboardingScreen(
+                CompositionLocalProvider(
+                    LocalLocaleManager provides localeManager,
+                    LocalThemePackManager provides themePackManager
+                ) {
+                    if (!settingsStore.hasCompletedStyleOnboarding) {
+                        StyleOnboardingScreen(
                             settings = settingsStore,
-                            localeManager = localeManager,
-                            onFinished = {
-                                getSharedPreferences("kiri_onboarding", MODE_PRIVATE)
-                                    .edit().putBoolean("completed", true).apply()
-                                onboardingDone.value = true
-                            },
-                            onOpenUrl = { url ->
-                                getSharedPreferences("kiri_onboarding", MODE_PRIVATE)
-                                    .edit().putBoolean("completed", true).apply()
-                                onboardingDone.value = true
-                                tabManager.openNewTab(url, select = true)
-                            }
+                            themePackManager = themePackManager,
+                            onCompleted = { isScrolledCompact = false }
                         )
                     } else {
                         BrowserScreen(
@@ -262,7 +261,7 @@ class MainActivity : ComponentActivity() {
                                 accumulatedScrollDy = 0
                                 isScrolledCompact = false
                             },
-                            onOpenOnboarding = { onboardingDone.value = false },
+                            onOpenOnboarding = { settingsStore.reopenStyleOnboarding() },
                             onExitApp = { moveTaskToBack(true) }
                         )
                     }
@@ -357,8 +356,8 @@ class MainActivity : ComponentActivity() {
             activeSelectionInfo = null
         }
         val compactEnabled = when (settingsStore.browserStyleMode) {
-            BrowserStyleMode.CHROMIUM_CLASSIC -> false
-            BrowserStyleMode.SAFARI_GLASS -> true
+            BrowserStyleMode.MATERIAL_CLASSIC -> false
+            BrowserStyleMode.SAFERI_GLASS -> true
             BrowserStyleMode.BLUMA_DESIGN -> !settingsStore.previewFeaturesEnabled || settingsStore.toolbarBehavior != ToolbarBehavior.FIXED
         }
         if (!compactEnabled) {

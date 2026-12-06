@@ -444,12 +444,12 @@
     <string name="error_generic">Algo salió mal. Inténtalo de nuevo.</string>
     <!-- 3-Style UI, Preview Features & OTA Updater -->
     <string name="appearance_style_section">Diseño de interfaz</string>
-    <string name="style_bluma_title">Bluma Design</string>
-    <string name="style_bluma_sub">Píldora inferior flotante Frosted Glass minimalista (Por defecto)</string>
-    <string name="style_chromium_title">Chromium Classic</string>
-    <string name="style_chromium_sub">Barra superior fija, omnibox compacto, contador y menú vertical</string>
-    <string name="style_safari_title">Safari Glass</string>
-    <string name="style_safari_sub">Cápsula inferior translúcida, gesto de pestañas y hoja modal</string>
+    <string name="style_bluma_title">Bluma</string>
+    <string name="style_bluma_sub">Terracota Etérea y Newsreader en píldora inferior (Por defecto)</string>
+    <string name="style_chromium_title">Material Classic</string>
+    <string name="style_chromium_sub">Barra superior fija, omnibox, cuadrícula 2×N y Material You</string>
+    <string name="style_safari_title">Saferi</string>
+    <string name="style_safari_sub">Cápsula Liquid Glass separada y controles circulares iOS</string>
     <string name="dev_preview_title">Funciones previas</string>
     <string name="dev_preview_sub">Activa ajustes experimentales de la píldora y el Playground</string>
     <string name="update_section">Actualizaciones</string>
@@ -487,4 +487,24 @@
     <string name="privacy_ubo_high">Alto</string>
     <string name="privacy_ubo_high_desc">Por defecto: bloqueo completo de dominios, reglas cosméticas estrictas y escudo de YouTube móvil.</string>
     <string name="privacy_ubo_apply_reload">Aplicar y recargar</string>
+    <string name="bluma_accent_title">Acento editorial</string>
+    <string name="bluma_accent_terracota">Terracota (#D97757)</string>
+    <string name="bluma_accent_amber">Ámbar Miel (#E8A87C)</string>
+    <string name="saferi_effect_title">Efecto de cristal</string>
+    <string name="saferi_effect_liquid">Liquid Glass</string>
+    <string name="saferi_effect_blur">Blur</string>
+    <string name="saferi_start_title">Página de inicio</string>
+    <string name="saferi_favorites">Favoritos</string>
+    <string name="saferi_privacy_report">Reporte de Privacidad</string>
+    <string name="saferi_privacy_count">%1$d rastreadores y anuncios bloqueados</string>
+    <string name="saferi_privacy_sub">Impulsado por el escudo uBO Lite</string>
+    <string name="saferi_edit_start">Editar</string>
+    <string name="style_onboarding_title">Tu navegador, tu estilo</string>
+    <string name="style_onboarding_subtitle">Decide qué diseño es tu favorito</string>
+    <string name="style_default_badge">Por defecto</string>
+    <string name="style_bluma_pick_sub">Vidrio esmerilado moderno</string>
+    <string name="style_classic_pick_sub">El diseño de siempre, cómodo y simple</string>
+    <string name="style_saferi_pick_sub">Cristal limpio y elegante</string>
+    <string name="style_onboarding_start">Comenzar</string>
+    <string name="style_onboarding_applying">Aplicando diseño…</string>
 </resources>

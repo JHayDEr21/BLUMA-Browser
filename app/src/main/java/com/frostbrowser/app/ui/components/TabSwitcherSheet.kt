@@ -42,6 +42,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -73,6 +74,8 @@ import com.frostbrowser.app.browser.ClosedTabSnapshot
 import com.frostbrowser.app.browser.TabManager
 import com.frostbrowser.app.i18n.kiriFmt
 import com.frostbrowser.app.i18n.kiriStr
+import com.frostbrowser.app.settings.BrowserStyleMode
+import com.frostbrowser.app.settings.SaferiEffectMode
 import com.frostbrowser.app.settings.TabSwitcherLayout
 import com.frostbrowser.app.ui.theme.KiriSpring
 import dev.chrisbanes.haze.HazeState
@@ -88,6 +91,8 @@ import kotlinx.coroutines.delay
 @Composable
 fun TabSwitcherSheet(
     visible: Boolean,
+    styleMode: BrowserStyleMode,
+    saferiEffectMode: SaferiEffectMode,
     hazeState: HazeState,
     tabs: List<BrowserTab>,
     activeTabId: String?,
@@ -103,8 +108,12 @@ fun TabSwitcherSheet(
     onNewPrivateTab: () -> Unit,
     onDismiss: () -> Unit
 ) {
+    val isClassicMode = styleMode == BrowserStyleMode.MATERIAL_CLASSIC
+    val effectiveLayout = if (isClassicMode) TabSwitcherLayout.GRID else layout
     val surfaceHigh = MaterialTheme.colorScheme.surfaceContainerHigh
-    val glassColor = surfaceHigh.copy(alpha = 0.72f)
+    val glassColor = if (isClassicMode) surfaceHigh else surfaceHigh.copy(
+        alpha = if (styleMode == BrowserStyleMode.SAFERI_GLASS && saferiEffectMode == SaferiEffectMode.LIQUID_GLASS) 0.78f else 0.84f
+    )
     val backdropStyle = remember(glassColor) {
         HazeStyle(
             backgroundColor = glassColor,
@@ -184,16 +193,26 @@ fun TabSwitcherSheet(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(2.dp)
                         ) {
-                            IconButton(onClick = onToggleLayout) {
-                                Icon(
-                                    imageVector = if (layout == TabSwitcherLayout.GRID) {
-                                        FrostedIcons.ListView
-                                    } else {
-                                        FrostedIcons.Grid
-                                    },
-                                    contentDescription = kiriStr("tab_toggle_view", R.string.tab_toggle_view),
-                                    tint = MaterialTheme.colorScheme.onSurface
-                                )
+                            if (!isClassicMode) {
+                                IconButton(onClick = onToggleLayout) {
+                                    Icon(
+                                        imageVector = if (effectiveLayout == TabSwitcherLayout.GRID) {
+                                            FrostedIcons.ListView
+                                        } else {
+                                            FrostedIcons.Grid
+                                        },
+                                        contentDescription = kiriStr("tab_toggle_view", R.string.tab_toggle_view),
+                                        tint = MaterialTheme.colorScheme.onSurface
+                                    )
+                                }
+                            } else {
+                                IconButton(onClick = onNewPrivateTab) {
+                                    Icon(
+                                        imageVector = FrostedIcons.Incognito,
+                                        contentDescription = kiriStr("tab_private", R.string.tab_private),
+                                        tint = MaterialTheme.colorScheme.onSurface
+                                    )
+                                }
                             }
                             TextButton(onClick = onCloseAllTabs) {
                                 Text(
@@ -212,7 +231,7 @@ fun TabSwitcherSheet(
                         }
                     }
 
-                    if (layout == TabSwitcherLayout.GRID) {
+                    if (effectiveLayout == TabSwitcherLayout.GRID) {
                         LazyVerticalGrid(
                             columns = GridCells.Adaptive(minSize = 156.dp),
                             contentPadding = PaddingValues(bottom = 148.dp),
@@ -296,48 +315,62 @@ fun TabSwitcherSheet(
                     }
                 }
 
-                Row(
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .navigationBarsPadding()
-                        .padding(bottom = 18.dp, start = 16.dp, end = 16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    FilledTonalButton(
-                        onClick = onNewPrivateTab,
-                        shape = CircleShape,
-                        modifier = Modifier.height(50.dp)
-                    ) {
-                        Icon(
-                            imageVector = FrostedIcons.Incognito,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = kiriStr("tab_private", R.string.tab_private),
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
-
-                    Button(
+                if (isClassicMode) {
+                    ExtendedFloatingActionButton(
                         onClick = onNewTab,
-                        shape = CircleShape,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.primary,
-                            contentColor = MaterialTheme.colorScheme.onPrimary
-                        ),
-                        modifier = Modifier.height(50.dp)
+                        icon = { Icon(Icons.Filled.Add, contentDescription = null) },
+                        text = { Text(kiriStr("tab_new", R.string.tab_new), fontWeight = FontWeight.SemiBold) },
+                        containerColor = MaterialTheme.colorScheme.primaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .navigationBarsPadding()
+                            .padding(end = 20.dp, bottom = 20.dp)
+                    )
+                } else {
+                    Row(
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .navigationBarsPadding()
+                            .padding(bottom = 18.dp, start = 16.dp, end = 16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(Icons.Filled.Add, contentDescription = null)
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = kiriStr("tab_new", R.string.tab_new),
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.SemiBold
-                        )
+                        FilledTonalButton(
+                            onClick = onNewPrivateTab,
+                            shape = CircleShape,
+                            modifier = Modifier.height(50.dp)
+                        ) {
+                            Icon(
+                                imageVector = FrostedIcons.Incognito,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = kiriStr("tab_private", R.string.tab_private),
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+
+                        Button(
+                            onClick = onNewTab,
+                            shape = CircleShape,
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.primary,
+                                contentColor = MaterialTheme.colorScheme.onPrimary
+                            ),
+                            modifier = Modifier.height(50.dp)
+                        ) {
+                            Icon(Icons.Filled.Add, contentDescription = null)
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = kiriStr("tab_new", R.string.tab_new),
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
                     }
                 }
             }

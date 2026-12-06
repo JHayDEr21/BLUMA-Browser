@@ -467,12 +467,12 @@
     <string name="error_generic">Something went wrong. Please try again.</string>
     <!-- 3-Style UI, Preview Features & OTA Updater -->
     <string name="appearance_style_section">Interface Design</string>
-    <string name="style_bluma_title">Bluma Design</string>
-    <string name="style_bluma_sub">Minimal floating Frosted Glass bottom pill (Default)</string>
-    <string name="style_chromium_title">Chromium Classic</string>
-    <string name="style_chromium_sub">Fixed top bar, compact omnibox, tab counter &amp; vertical menu</string>
-    <string name="style_safari_title">Safari Glass</string>
-    <string name="style_safari_sub">Bottom glass capsule, tab swipe, scroll compact &amp; bottom sheet menu</string>
+    <string name="style_bluma_title">Bluma</string>
+    <string name="style_bluma_sub">Terracota Etérea &amp; Newsreader frosted bottom pill (Default)</string>
+    <string name="style_chromium_title">Material Classic</string>
+    <string name="style_chromium_sub">Fixed top bar, omnibox, tab grid &amp; Material You</string>
+    <string name="style_safari_title">Saferi</string>
+    <string name="style_safari_sub">Detached Liquid Glass capsule &amp; circular iOS controls</string>
     <string name="dev_preview_title">Preview Features</string>
     <string name="dev_preview_sub">Enable experimental pill and Home Playground customization options</string>
     <string name="update_section">Updates</string>
@@ -510,4 +510,24 @@
     <string name="privacy_ubo_high">High</string>
     <string name="privacy_ubo_high_desc">Default: full domain blocking, strict cosmetic rules, and mobile YouTube ad shield.</string>
     <string name="privacy_ubo_apply_reload">Apply &amp; Reload</string>
+    <string name="bluma_accent_title">Editorial Accent</string>
+    <string name="bluma_accent_terracota">Terracotta (#D97757)</string>
+    <string name="bluma_accent_amber">Honey Amber (#E8A87C)</string>
+    <string name="saferi_effect_title">Glass Effect</string>
+    <string name="saferi_effect_liquid">Liquid Glass</string>
+    <string name="saferi_effect_blur">Blur</string>
+    <string name="saferi_start_title">Start Page</string>
+    <string name="saferi_favorites">Favorites</string>
+    <string name="saferi_privacy_report">Privacy Report</string>
+    <string name="saferi_privacy_count">%1$d trackers &amp; ads prevented</string>
+    <string name="saferi_privacy_sub">Powered by uBO Lite shield</string>
+    <string name="saferi_edit_start">Edit</string>
+    <string name="style_onboarding_title">Your browser, your style</string>
+    <string name="style_onboarding_subtitle">Choose your favorite design</string>
+    <string name="style_default_badge">Default</string>
+    <string name="style_bluma_pick_sub">Modern frosted glass with warm Terracotta</string>
+    <string name="style_classic_pick_sub">Familiar, comfortable &amp; simple Chrome design</string>
+    <string name="style_saferi_pick_sub">Clean &amp; sleek detached Liquid Glass</string>
+    <string name="style_onboarding_start">Get started</string>
+    <string name="style_onboarding_applying">Applying theme…</string>
 </resources>

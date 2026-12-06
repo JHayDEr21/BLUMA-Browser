@@ -242,17 +242,17 @@ fun BrowserScreen(
     val styleMode = settings.browserStyleMode
     val effectiveStyle = when (styleMode) {
         BrowserStyleMode.BLUMA_DESIGN -> if (settings.previewFeaturesEnabled) settings.navBarStyle else NavBarStyle.PILL
-        BrowserStyleMode.CHROMIUM_CLASSIC -> NavBarStyle.CLASSIC
-        BrowserStyleMode.SAFARI_GLASS -> NavBarStyle.PILL
+        BrowserStyleMode.MATERIAL_CLASSIC -> NavBarStyle.CLASSIC
+        BrowserStyleMode.SAFERI_GLASS -> NavBarStyle.PILL
     }
     val isTopNav = when (styleMode) {
         BrowserStyleMode.BLUMA_DESIGN -> settings.previewFeaturesEnabled && settings.navBarPosition == NavBarPosition.TOP
-        BrowserStyleMode.CHROMIUM_CLASSIC -> true
-        BrowserStyleMode.SAFARI_GLASS -> false
+        BrowserStyleMode.MATERIAL_CLASSIC -> true
+        BrowserStyleMode.SAFERI_GLASS -> false
     }
     val isCompactNow = when (styleMode) {
-        BrowserStyleMode.CHROMIUM_CLASSIC -> false
-        BrowserStyleMode.SAFARI_GLASS -> isScrolledCompact
+        BrowserStyleMode.MATERIAL_CLASSIC -> false
+        BrowserStyleMode.SAFERI_GLASS -> isScrolledCompact
         BrowserStyleMode.BLUMA_DESIGN -> isScrolledCompact && (!settings.previewFeaturesEnabled || settings.toolbarBehavior == ToolbarBehavior.HIDE_ON_SCROLL)
     }
 
@@ -323,7 +323,7 @@ fun BrowserScreen(
     )
     val statusBarSurfaceBg = when {
         anyOverlayOpen || isHomePage -> surfaceColor
-        styleMode == BrowserStyleMode.CHROMIUM_CLASSIC -> MaterialTheme.colorScheme.surfaceContainer
+        styleMode == BrowserStyleMode.MATERIAL_CLASSIC -> MaterialTheme.colorScheme.surfaceContainer
         isTopNav && effectiveStyle == NavBarStyle.CLASSIC && !isCompactNow -> MaterialTheme.colorScheme.surfaceContainerHigh
         else -> activeTab?.chameleonTopColor ?: surfaceColor
     }
@@ -342,7 +342,7 @@ fun BrowserScreen(
 
     val topContentPaddingDp by animateDpAsState(
         targetValue = when {
-            styleMode == BrowserStyleMode.CHROMIUM_CLASSIC && !isFullscreen -> classicTopExpandedHeight
+            styleMode == BrowserStyleMode.MATERIAL_CLASSIC && !isFullscreen -> classicTopExpandedHeight
             isHomePage || isFullscreen -> 0.dp
             isTopNav && effectiveStyle == NavBarStyle.CLASSIC ->
                 if (!isCompactNow) classicTopExpandedHeight else 0.dp
@@ -622,7 +622,7 @@ fun BrowserScreen(
         }
 
         if (!isHomePage && !anyOverlayOpen && !isFullscreen) {
-            val isClassicTop = styleMode == BrowserStyleMode.CHROMIUM_CLASSIC || (isTopNav && effectiveStyle == NavBarStyle.CLASSIC)
+            val isClassicTop = styleMode == BrowserStyleMode.MATERIAL_CLASSIC || (isTopNav && effectiveStyle == NavBarStyle.CLASSIC)
             if (!isClassicTop) {
                 val overlayHeight = if (scrollY > 4) statusBarHeightDp + 16.dp else statusBarHeightDp
                 val topAlpha = if (scrollY > 4) settings.topFadeIntensity else 0.72f
@@ -671,12 +671,13 @@ fun BrowserScreen(
         }
 
         if (activeTab != null && !anyOverlayOpen && !isFullscreen && !(isHomePage && isPlaygroundEditing && settings.previewFeaturesEnabled)) {
-            val showBar = isHomePage || styleMode == BrowserStyleMode.CHROMIUM_CLASSIC || styleMode == BrowserStyleMode.SAFARI_GLASS || !isCompactNow
+            val showBar = isHomePage || styleMode == BrowserStyleMode.MATERIAL_CLASSIC || styleMode == BrowserStyleMode.SAFERI_GLASS || !isCompactNow
             FrostedFloatingToolbar(
                 styleMode = styleMode,
                 previewFeaturesEnabled = settings.previewFeaturesEnabled,
                 navBarStyle = settings.navBarStyle,
                 navBarPosition = settings.navBarPosition,
+                saferiEffectMode = settings.saferiEffectMode,
                 visible = showBar,
                 isCompactOnScroll = !isHomePage && isCompactNow,
                 hazeState = hazeState,
@@ -729,6 +730,10 @@ fun BrowserScreen(
                     tabManager.captureAllPreviews()
                     showPopupMenu = false
                     showTabSwitcher = true
+                },
+                onOpenNewTab = {
+                    onExpandCompactBar()
+                    tabManager.openNewTab()
                 },
                 onOpenPopupMenu = { showPopupMenu = !showPopupMenu },
                 onSwitchTabRelative = { delta ->
@@ -856,6 +861,7 @@ fun BrowserScreen(
             FrostedPopupMenu(
                 visible = showPopupMenu,
                 styleMode = styleMode,
+                saferiEffectMode = settings.saferiEffectMode,
                 hazeState = hazeState,
                 blurRadius = settings.blurRadiusDp.dp,
                 glassOpacity = settings.glassOpacity,
@@ -927,6 +933,7 @@ fun BrowserScreen(
                         Toast.makeText(context, printErrMsg, Toast.LENGTH_SHORT).show()
                     }
                 },
+                onOpenSiteInfo = { showSiteInfo = true },
                 onNewTab = {
                     onExpandCompactBar()
                     tabManager.openNewTab()
@@ -1180,6 +1187,8 @@ fun BrowserScreen(
 
         TabSwitcherSheet(
             visible = showTabSwitcher && !showSettings,
+            styleMode = styleMode,
+            saferiEffectMode = settings.saferiEffectMode,
             hazeState = hazeState,
             tabs = tabManager.tabs,
             activeTabId = tabManager.activeTabId,

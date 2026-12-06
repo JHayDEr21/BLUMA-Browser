@@ -324,7 +324,7 @@ class LocaleManager(context: Context) {
     }
 
     companion object {
-        private const val LOCALE_SCHEMA_VERSION = 3
+        private const val LOCALE_SCHEMA_VERSION = 4
         private const val KEY_ACTIVE_LOCALE = "active_locale"
         private const val KEY_MANIFEST_HASH = "manifest_hash"
         private const val KEY_LOCALE_STAMP_PREFIX = "locale_stamp_"

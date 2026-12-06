@@ -1,0 +1,33 @@
+{
+  "id": "material_classic",
+  "name": "Material Classic",
+  "version": 1,
+  "allowDynamicColors": true,
+  "blurRadiusDp": 0,
+  "glassOpacity": 1.0,
+  "cornerRadiusDp": 18,
+  "modalCornerRadiusDp": 24,
+  "cardCornerRadiusDp": 14,
+  "dark": {
+    "bgBase": "#121316",
+    "surfaceGlass": "#FF1E2025",
+    "surfaceElevated": "#FF282A30",
+    "surfaceTint": "#228AB4F8",
+    "accentPrimary": "#8AB4F8",
+    "accentSecondary": "#AECBFA",
+    "textPrimary": "#E8EAED",
+    "textSecondary": "#9AA0A6",
+    "borderGlass": "#339AA0A6"
+  },
+  "light": {
+    "bgBase": "#FFFFFF",
+    "surfaceGlass": "#FFF1F3F4",
+    "surfaceElevated": "#FFFFFFFF",
+    "surfaceTint": "#1A1A73E8",
+    "accentPrimary": "#1A73E8",
+    "accentSecondary": "#4285F4",
+    "textPrimary": "#202124",
+    "textSecondary": "#5F6368",
+    "borderGlass": "#265F6368"
+  }
+}

@@ -23,11 +23,12 @@
 ### Core Atmospheric Palette
 | Role | Hex / Token | Usage |
 |---|---|---|
-| **Deep Mist Dark** | `#0D1117` | Primary atmospheric canvas background |
-| **Surface Mist** | `#161B22` | Elevated cards, sheets, and dark containers |
-| **Mist Cyan** | `#38BDF8` *(and `#7DD3FC` / `#BAE6FD`)* | Brand highlights, refractive accents, active badges |
-| **Slate Glass** | `#1E293B` *(with `#0F172A` deep base)* | Frosted overlays and dark surfaces |
-| **Dynamic Material You** | `dynamicDarkColorScheme` / `dynamicLightColorScheme` | Wallpaper-derived system tinting on Android 12+, plus **AMOLED Black** mode |
+| **Core Canvas** | AMOLED `#000000` (Dark) / Pergamino `#F5F3EE` (Light) | Editorial canvas backgrounds |
+| **Elevated Mist** | `#161210` (Dark glass) / `#FAF9F5` (Light glass) | Floating capsules, cards, sheets, and menus |
+| **Terracota Primary** | `#D97757` *(Light: `#C15F3C`)* | Primary accent, integrated `2dp` pill progress, CTAs |
+| **Ámbar Miel** | `#E8A87C` | Secondary warm highlight and borders |
+| **Text Ivory / Ink** | `#F4F1EA` *(Dark)* / `#1C1B19` *(Light)* | Primary typography (`Newsreader`, `Inter`, `Plus Jakarta Sans`) |
+| **Dynamic Material You** | Supported in `Material Classic` & optional in `Bluma`; disabled in `Saferi` | System tinting strictly governed by active theme |
 
 ### Frosted Glass & Expressive Motion Rules
 - **Edge-to-Edge Canvas:** Always render content edge-to-edge (`enableEdgeToEdge()`) behind translucent navigation surfaces.
@@ -84,9 +85,9 @@
 
 | `BrowserThemeStyle` | Chrome Placement & Geometry | Material & Visual Surface | Navigation, Gestures & Modals |
 |---|---|---|---|
-| **1. `Bluma Design`** *(Default)* | **Floating Capsule** (adaptive bottom/top pill) | **Material 3 Expressive** + real-time `Haze` blur (`HazeProgressive.verticalGradient`), translucent `surfaceContainerHigh`, fine refractive border (`0.5.dp`–`1.dp`), Dynamic Material You / AMOLED Black | `KiriSpring` physics (`noBouncy()` on animated paddings + `.coerceAtLeast(0.dp)`), Chameleon status bar, swipe-on-bar tab switching, expressive bottom sheets |
-| **2. `Chromium Classic`** | **Fixed Top Bar** + compact rounded **Omnibox** | Crisp tonal/solid Material 3 surfaces (`surfaceContainer` / `surfaceContainerHigh`), minimal blur overhead for high contrast and zero GPU cost | Classic top toolbar: Home, compact URL/search omnibox, **numeric tab-counter badge (`[N]`)**, and **classic dropdown overflow menu** |
-| **3. `Safari Glass`** *(Apple Theme)* | **Unified Translucent Bottom Capsule** anchored above navigation insets | High-clarity Frosted Glass (`Haze` blur + fine specular highlight rim), adaptive light/dark legibility tinting over edge-to-edge web canvas | **Horizontal swipe gesture on the bar** for 1:1 finger-tracked tab switching, **dynamic scroll-driven minimization** into a compact domain pill, and **iOS-style modal sheets** (rounded top corners, drag handle, stacked grouped cards) |
+| **1. `Bluma`** *(Default — Terracota Etérea)* | **Floating Capsule** (`24dp`, bottom `widthIn(max = 540dp)`) | `#000000` AMOLED / `#F5F3EE` Pergamino, `#D97757` Terracota, `Newsreader` + `Inter` + `Plus Jakarta Sans`, `Haze` `22dp` | `2dp` Terracota progress clipped to bottom of pill, adaptive status bar, customizable warm accent & glass |
+| **2. `Material Classic`** *(Chrome Android)* | **Fixed Top Bar** + compact **Omnibox** + `[N]` square counter | Crisp Material 3 surfaces + system **Material You** only | Top 5-icon action row in overflow menu (`Forward, Bookmark, Download, Info, Reload`), 2×N tab grid + FAB, limited customization |
+| **3. `Saferi`** *(Apple iOS 26 Liquid Glass)* | **Separated Floating Elements** (detached capsule + circular side buttons) | Pure neutral Apple aesthetics (**NO Material You**), specular refraction (`Liquid Glass`) or soft `Blur` | Horizontal capsule swipe tab switch, dynamic scroll minimization, iOS label-left/icon-right menus, Start Page with Favorites & uBO Lite Privacy Report |
 
 ### Architectural Decoupling Rules (When Implementing)
 - **Stateless Chrome Shells:** `BrowserThemeStyle` selects the presentation shell only; URL, progress, SSL status, tab count, and callbacks come from a single hoisted state holder (`state hoisting`).
