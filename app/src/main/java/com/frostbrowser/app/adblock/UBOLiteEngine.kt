@@ -4,7 +4,7 @@ import android.content.Context
 import android.net.Uri
 import android.webkit.WebResourceResponse
 import com.frostbrowser.app.diagnostics.KiriLogger
-import com.frostbrowser.app.settings.UboFilterLevel
+import com.frostbrowser.app.settings.AdBlockLevel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayInputStream
@@ -161,6 +161,37 @@ object UBOLiteEngine {
     @Volatile
     private var initialized = false
 
+    private val heavyAdDomains: HashSet<String> = hashSetOf(
+        "doubleclick.net",
+        "adservice.google.com",
+        "pagead2.googlesyndication.com",
+        "tpc.googlesyndication.com",
+        "googleadservices.com",
+        "adclick.g.doubleclick.net",
+        "pubads.g.doubleclick.net",
+        "securepubads.g.doubleclick.net",
+        "ads.youtube.com",
+        "ad.doubleclick.net",
+        "amazon-adsystem.com",
+        "adnxs.com",
+        "criteo.com",
+        "taboola.com",
+        "outbrain.com",
+        "mgid.com",
+        "revcontent.com",
+        "popads.net",
+        "popcash.net",
+        "propellerads.com",
+        "exoclick.com",
+        "zedo.com",
+        "adform.net",
+        "moatads.com"
+    )
+
+    private val lowIntrusivePatterns = listOf(
+        "/popunder", "/popup_ad", "/pagead/js/adsbygoogle", "exoclick.com", "popads.net", "popcash.net"
+    )
+
     private val balancedPathPatterns = listOf(
         "/pagead/", "/adsid/", "/adserver/", "/adservice/", "/banner_ads/",
         "/analytics.js", "/gtm.js", "/gtag/js", "/fbevents.js", "/pixel.",
@@ -200,7 +231,7 @@ object UBOLiteEngine {
     fun isBlocked(
         url: String?,
         pageHost: String? = null,
-        level: UboFilterLevel = UboFilterLevel.BALANCED,
+        level: AdBlockLevel = AdBlockLevel.HIGH,
         whitelist: Collection<String> = emptyList()
     ): Boolean {
         if (url.isNullOrBlank()) return false
@@ -211,8 +242,12 @@ object UBOLiteEngine {
 
         var candidate = host
         while (true) {
-            if (builtInDomains.contains(candidate) || dynamicDomains.contains(candidate)) {
-                return true
+            if (level == AdBlockLevel.LOW) {
+                if (heavyAdDomains.contains(candidate)) return true
+            } else {
+                if (builtInDomains.contains(candidate) || dynamicDomains.contains(candidate)) {
+                    return true
+                }
             }
             val dotIndex = candidate.indexOf('.')
             if (dotIndex < 0 || dotIndex + 1 >= candidate.length) {
@@ -221,28 +256,29 @@ object UBOLiteEngine {
             candidate = candidate.substring(dotIndex + 1)
         }
 
-        if (level == UboFilterLevel.BASIC) return false
-
         val lowerUrl = url.lowercase()
+        if (level == AdBlockLevel.LOW) {
+            return lowIntrusivePatterns.any { lowerUrl.contains(it) }
+        }
         if (balancedPathPatterns.any { lowerUrl.contains(it) }) {
             return true
         }
-        if (level == UboFilterLevel.STRICT && strictPathPatterns.any { lowerUrl.contains(it) }) {
+        if (level == AdBlockLevel.HIGH && strictPathPatterns.any { lowerUrl.contains(it) }) {
             return true
         }
         return false
     }
 
-    fun cosmeticCssScript(level: UboFilterLevel): String? {
-        if (level == UboFilterLevel.BASIC) return null
+    fun cosmeticCssScript(level: AdBlockLevel): String? {
+        if (level == AdBlockLevel.LOW) return null
         val baseSelectors = "[id^=\"google_ads\"],[id^=\"div-gpt-ad\"],.adsbygoogle,ins.adsbygoogle,[data-ad-slot],[data-ad-unit],.ad-banner,.ad-container,.sponsored-content"
         val strictSelectors = ",#onetrust-banner-sdk,#onetrust-consent-sdk,.qc-cmp2-container,.fc-consent-root,#CybotCookiebotDialog,[class*=\"cookie-banner\"],[id*=\"cookie-notice\"],[class*=\"consent-banner\"]"
-        val css = if (level == UboFilterLevel.STRICT) {
+        val css = if (level == AdBlockLevel.HIGH) {
             "$baseSelectors$strictSelectors{display:none!important;visibility:hidden!important;height:0!important;}"
         } else {
             "$baseSelectors{display:none!important;visibility:hidden!important;}"
         }
-        return "(function(){try{if(document.getElementById('kiri-ubo-style'))return;var s=document.createElement('style');s.id='kiri-ubo-style';s.textContent='$css';(document.head||document.documentElement).appendChild(s);}catch(e){}})();"
+        return "(function(){try{if(document.getElementById('bluma-ubo-style'))return;var s=document.createElement('style');s.id='bluma-ubo-style';s.textContent='$css';(document.head||document.documentElement).appendChild(s);}catch(e){}})();"
     }
 
     suspend fun updateFilterLists(context: Context): Int = withContext(Dispatchers.IO) {

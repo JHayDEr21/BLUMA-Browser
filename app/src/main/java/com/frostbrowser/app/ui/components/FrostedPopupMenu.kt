@@ -53,6 +53,7 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -105,14 +106,14 @@ fun FrostedPopupMenu(
     onToggleDesktopMode: () -> Unit,
     onToggleFullscreen: () -> Unit,
     onTranslatePage: () -> Unit,
-    onAddToKiriHome: () -> Unit,
+    onAddToBlumaHome: () -> Unit,
     onAddToLauncher: () -> Unit,
     onViewSource: () -> Unit,
     onToggleBlockImages: () -> Unit,
     onOpenDownloads: () -> Unit,
     onOpenHistory: () -> Unit,
     onOpenBookmarks: () -> Unit,
-    onToggleAdBlocker: () -> Unit,
+    onOpenUboPanel: () -> Unit,
     developerMode: Boolean = false,
     onOpenLogs: () -> Unit = {},
     onOpenSettings: () -> Unit
@@ -120,41 +121,31 @@ fun FrostedPopupMenu(
     if (styleMode == BrowserStyleMode.SAFARI_GLASS) {
         if (!visible) return
         val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        val maxSheetHeight = (LocalConfiguration.current.screenHeightDp.dp * 0.84f).coerceAtLeast(320.dp)
         ModalBottomSheet(
             onDismissRequest = onDismiss,
             sheetState = sheetState,
             sheetMaxWidth = 540.dp,
             shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.88f),
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.90f),
             scrimColor = Color.Black.copy(alpha = 0.28f),
             dragHandle = null
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .heightIn(max = maxSheetHeight)
                     .navigationBarsPadding()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 14.dp, vertical = 12.dp)
-                    .padding(bottom = 12.dp),
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                MenuContentBody(
-                    isClassicVertical = false,
-                    isSafariSheet = true,
-                    tabCount = tabCount,
+                MenuTopQuickGrid(
                     isWebPage = isWebPage,
                     isLoading = isLoading,
                     canGoForward = canGoForward,
                     isBookmarked = isBookmarked,
                     isSpeaking = isSpeaking,
-                    adBlockerEnabled = adBlockerEnabled,
-                    blockedAdsCount = blockedAdsCount,
-                    blockImagesMode = blockImagesMode,
-                    desktopMode = desktopMode,
-                    isFullscreen = isFullscreen,
-                    developerMode = developerMode,
                     onDismiss = onDismiss,
-                    onOpenTabSwitcher = onOpenTabSwitcher,
                     onForward = onForward,
                     onReloadOrStop = onReloadOrStop,
                     onToggleBookmark = onToggleBookmark,
@@ -162,21 +153,77 @@ fun FrostedPopupMenu(
                     onFindInPage = onFindInPage,
                     onReaderMode = onReaderMode,
                     onListenPage = onListenPage,
-                    onPrintPdf = onPrintPdf,
-                    onNewTab = onNewTab,
-                    onNewPrivateTab = onNewPrivateTab,
-                    onToggleDesktopMode = onToggleDesktopMode,
-                    onToggleFullscreen = onToggleFullscreen,
-                    onTranslatePage = onTranslatePage,
-                    onAddToKiriHome = onAddToKiriHome,
-                    onAddToLauncher = onAddToLauncher,
-                    onViewSource = onViewSource,
-                    onToggleBlockImages = onToggleBlockImages,
+                    onPrintPdf = onPrintPdf
+                )
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f, fill = false)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    MenuGroupCard(isSafariStyle = true) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            MenuQuickTile(
+                                icon = FrostedIcons.Grid,
+                                label = kiriFmt("tab_switcher_title", R.string.tab_switcher_title, tabCount),
+                                modifier = Modifier.weight(1f),
+                                onClick = { onDismiss(); onOpenTabSwitcher() }
+                            )
+                            MenuQuickTile(
+                                icon = Icons.Filled.Add,
+                                label = kiriStr("menu_new_tab", R.string.menu_new_tab),
+                                modifier = Modifier.weight(1f),
+                                onClick = { onDismiss(); onNewTab() }
+                            )
+                            MenuQuickTile(
+                                icon = FrostedIcons.Incognito,
+                                label = kiriStr("menu_new_private_tab", R.string.menu_new_private_tab),
+                                modifier = Modifier.weight(1f),
+                                onClick = { onDismiss(); onNewPrivateTab() }
+                            )
+                        }
+                    }
+
+                    MenuSwitchesGroupCard(
+                        isSafariStyle = true,
+                        desktopMode = desktopMode,
+                        isFullscreen = isFullscreen,
+                        blockImagesMode = blockImagesMode,
+                        onDismiss = onDismiss,
+                        onToggleDesktopMode = onToggleDesktopMode,
+                        onToggleFullscreen = onToggleFullscreen,
+                        onToggleBlockImages = onToggleBlockImages
+                    )
+
+                    if (isWebPage || developerMode) {
+                        MenuGroupCard(isSafariStyle = true) {
+                            MenuContextActionsList(
+                                isWebPage = isWebPage,
+                                developerMode = developerMode,
+                                onDismiss = onDismiss,
+                                onTranslatePage = onTranslatePage,
+                                onAddToBlumaHome = onAddToBlumaHome,
+                                onAddToLauncher = onAddToLauncher,
+                                onViewSource = onViewSource,
+                                onOpenLogs = onOpenLogs
+                            )
+                        }
+                    }
+                }
+
+                MenuFixedFooter(
+                    adBlockerEnabled = adBlockerEnabled,
+                    blockedAdsCount = blockedAdsCount,
+                    onDismiss = onDismiss,
                     onOpenDownloads = onOpenDownloads,
                     onOpenHistory = onOpenHistory,
                     onOpenBookmarks = onOpenBookmarks,
-                    onToggleAdBlocker = onToggleAdBlocker,
-                    onOpenLogs = onOpenLogs,
+                    onOpenUboPanel = onOpenUboPanel,
                     onOpenSettings = onOpenSettings
                 )
             }
@@ -186,7 +233,7 @@ fun FrostedPopupMenu(
 
     val isClassicMode = styleMode == BrowserStyleMode.CHROMIUM_CLASSIC
     val surfaceHigh = MaterialTheme.colorScheme.surfaceContainerHigh
-    val effectiveAlpha = if (isClassicMode) 0.98f else (glassOpacity + 0.08f).coerceIn(0.72f, 0.96f)
+    val effectiveAlpha = if (isClassicMode) 0.98f else (glassOpacity + 0.08f).coerceIn(0.76f, 0.96f)
     val glassColor = surfaceHigh.copy(alpha = effectiveAlpha)
     val glassStyle = remember(glassColor, blurRadius) {
         HazeStyle(
@@ -211,15 +258,16 @@ fun FrostedPopupMenu(
                 .fillMaxSize()
                 .statusBarsPadding()
                 .navigationBarsPadding()
+                .padding(top = 16.dp)
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
                     onClick = onDismiss
                 )
         ) {
-            val topGap = if (isTop) (if (isClassicMode) 56.dp else 68.dp) else 12.dp
-            val bottomGap = if (isTop) 12.dp else 78.dp
-            val maxMenuHeight = (maxHeight - topGap - bottomGap).coerceAtLeast(220.dp)
+            val topGap = if (isTop) (if (isClassicMode) 48.dp else 62.dp) else 8.dp
+            val bottomGap = if (isTop) 12.dp else 76.dp
+            val maxAvailableHeight = (maxHeight - topGap - bottomGap).coerceAtLeast(240.dp)
             val anchorModifier = if (isTop) {
                 Modifier
                     .align(Alignment.TopEnd)
@@ -230,7 +278,7 @@ fun FrostedPopupMenu(
                     .padding(end = 12.dp, top = topGap, bottom = bottomGap)
             }
 
-            val cardShape = RoundedCornerShape(if (isClassicMode) 18.dp else 28.dp)
+            val cardShape = RoundedCornerShape(if (isClassicMode) 18.dp else 26.dp)
             val surfaceBgModifier = if (isClassicMode) {
                 Modifier.background(glassColor)
             } else {
@@ -240,8 +288,8 @@ fun FrostedPopupMenu(
             CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
                 Column(
                     modifier = anchorModifier
-                        .widthIn(min = if (isClassicMode) 256.dp else 296.dp, max = 336.dp)
-                        .heightIn(max = maxMenuHeight)
+                        .widthIn(min = 276.dp, max = 332.dp)
+                        .heightIn(max = (maxAvailableHeight * 0.82f).coerceAtLeast(240.dp))
                         .clip(cardShape)
                         .then(surfaceBgModifier)
                         .border(
@@ -254,27 +302,16 @@ fun FrostedPopupMenu(
                             indication = null,
                             onClick = {}
                         )
-                        .verticalScroll(rememberScrollState())
                         .padding(10.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    MenuContentBody(
-                        isClassicVertical = isClassicMode,
-                        isSafariSheet = false,
-                        tabCount = tabCount,
+                    MenuTopQuickGrid(
                         isWebPage = isWebPage,
                         isLoading = isLoading,
                         canGoForward = canGoForward,
                         isBookmarked = isBookmarked,
                         isSpeaking = isSpeaking,
-                        adBlockerEnabled = adBlockerEnabled,
-                        blockedAdsCount = blockedAdsCount,
-                        blockImagesMode = blockImagesMode,
-                        desktopMode = desktopMode,
-                        isFullscreen = isFullscreen,
-                        developerMode = developerMode,
                         onDismiss = onDismiss,
-                        onOpenTabSwitcher = onOpenTabSwitcher,
                         onForward = onForward,
                         onReloadOrStop = onReloadOrStop,
                         onToggleBookmark = onToggleBookmark,
@@ -282,21 +319,65 @@ fun FrostedPopupMenu(
                         onFindInPage = onFindInPage,
                         onReaderMode = onReaderMode,
                         onListenPage = onListenPage,
-                        onPrintPdf = onPrintPdf,
-                        onNewTab = onNewTab,
-                        onNewPrivateTab = onNewPrivateTab,
-                        onToggleDesktopMode = onToggleDesktopMode,
-                        onToggleFullscreen = onToggleFullscreen,
-                        onTranslatePage = onTranslatePage,
-                        onAddToKiriHome = onAddToKiriHome,
-                        onAddToLauncher = onAddToLauncher,
-                        onViewSource = onViewSource,
-                        onToggleBlockImages = onToggleBlockImages,
+                        onPrintPdf = onPrintPdf
+                    )
+
+                    HorizontalDivider(
+                        modifier = Modifier.padding(horizontal = 4.dp),
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
+                    )
+
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f, fill = false)
+                            .verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        FrostedMenuActionRow(
+                            icon = FrostedIcons.Grid,
+                            title = kiriFmt("tab_switcher_title", R.string.tab_switcher_title, tabCount)
+                        ) {
+                            onDismiss(); onOpenTabSwitcher()
+                        }
+                        FrostedMenuActionRow(Icons.Filled.Add, kiriStr("menu_new_tab", R.string.menu_new_tab)) {
+                            onDismiss(); onNewTab()
+                        }
+                        FrostedMenuActionRow(FrostedIcons.Incognito, kiriStr("menu_new_private_tab", R.string.menu_new_private_tab)) {
+                            onDismiss(); onNewPrivateTab()
+                        }
+
+                        MenuSwitchesGroupCard(
+                            isSafariStyle = false,
+                            desktopMode = desktopMode,
+                            isFullscreen = isFullscreen,
+                            blockImagesMode = blockImagesMode,
+                            onDismiss = onDismiss,
+                            onToggleDesktopMode = onToggleDesktopMode,
+                            onToggleFullscreen = onToggleFullscreen,
+                            onToggleBlockImages = onToggleBlockImages
+                        )
+
+                        MenuContextActionsList(
+                            isWebPage = isWebPage,
+                            developerMode = developerMode,
+                            onDismiss = onDismiss,
+                            onTranslatePage = onTranslatePage,
+                            onAddToBlumaHome = onAddToBlumaHome,
+                            onAddToLauncher = onAddToLauncher,
+                            onViewSource = onViewSource,
+                            onOpenLogs = onOpenLogs
+                        )
+                    }
+
+                    MenuFixedFooter(
+                        adBlockerEnabled = adBlockerEnabled,
+                        blockedAdsCount = blockedAdsCount,
+                        onDismiss = onDismiss,
                         onOpenDownloads = onOpenDownloads,
                         onOpenHistory = onOpenHistory,
                         onOpenBookmarks = onOpenBookmarks,
-                        onToggleAdBlocker = onToggleAdBlocker,
-                        onOpenLogs = onOpenLogs,
+                        onOpenUboPanel = onOpenUboPanel,
                         onOpenSettings = onOpenSettings
                     )
                 }
@@ -306,23 +387,13 @@ fun FrostedPopupMenu(
 }
 
 @Composable
-private fun MenuContentBody(
-    isClassicVertical: Boolean,
-    isSafariSheet: Boolean,
-    tabCount: Int,
+private fun MenuTopQuickGrid(
     isWebPage: Boolean,
     isLoading: Boolean,
     canGoForward: Boolean,
     isBookmarked: Boolean,
     isSpeaking: Boolean,
-    adBlockerEnabled: Boolean,
-    blockedAdsCount: Int,
-    blockImagesMode: Boolean,
-    desktopMode: Boolean,
-    isFullscreen: Boolean,
-    developerMode: Boolean,
     onDismiss: () -> Unit,
-    onOpenTabSwitcher: () -> Unit,
     onForward: () -> Unit,
     onReloadOrStop: () -> Unit,
     onToggleBookmark: () -> Unit,
@@ -330,193 +401,90 @@ private fun MenuContentBody(
     onFindInPage: () -> Unit,
     onReaderMode: () -> Unit,
     onListenPage: () -> Unit,
-    onPrintPdf: () -> Unit,
-    onNewTab: () -> Unit,
-    onNewPrivateTab: () -> Unit,
-    onToggleDesktopMode: () -> Unit,
-    onToggleFullscreen: () -> Unit,
-    onTranslatePage: () -> Unit,
-    onAddToKiriHome: () -> Unit,
-    onAddToLauncher: () -> Unit,
-    onViewSource: () -> Unit,
-    onToggleBlockImages: () -> Unit,
-    onOpenDownloads: () -> Unit,
-    onOpenHistory: () -> Unit,
-    onOpenBookmarks: () -> Unit,
-    onToggleAdBlocker: () -> Unit,
-    onOpenLogs: () -> Unit,
-    onOpenSettings: () -> Unit
+    onPrintPdf: () -> Unit
 ) {
-    // Row 1: Forward, Reload/Stop, Bookmark, Share
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(6.dp)
-    ) {
-        MenuQuickTile(
-            icon = Icons.AutoMirrored.Filled.ArrowForward,
-            label = kiriStr("menu_forward", R.string.menu_forward),
-            enabled = canGoForward,
-            modifier = Modifier.weight(1f),
-            onClick = { onDismiss(); onForward() }
-        )
-        MenuQuickTile(
-            icon = if (isLoading) Icons.Filled.Close else Icons.Filled.Refresh,
-            label = if (isLoading) kiriStr("menu_stop", R.string.menu_stop) else kiriStr("menu_reload", R.string.menu_reload),
-            enabled = isWebPage,
-            modifier = Modifier.weight(1f),
-            onClick = { onDismiss(); onReloadOrStop() }
-        )
-        MenuQuickTile(
-            icon = if (isBookmarked) FrostedIcons.Bookmark else FrostedIcons.BookmarkOutline,
-            label = if (isBookmarked) kiriStr("menu_bookmarked", R.string.menu_bookmarked) else kiriStr("menu_bookmark", R.string.menu_bookmark),
-            enabled = isWebPage,
-            highlighted = isBookmarked,
-            modifier = Modifier.weight(1f),
-            onClick = { onToggleBookmark(); onDismiss() }
-        )
-        MenuQuickTile(
-            icon = FrostedIcons.Share,
-            label = kiriStr("menu_share", R.string.menu_share),
-            modifier = Modifier.weight(1f),
-            onClick = { onDismiss(); onShareUrl() }
-        )
-    }
-
-    if (isWebPage && !isClassicVertical) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             MenuQuickTile(
-                icon = FrostedIcons.FindInPage,
-                label = kiriStr("menu_find_in_page", R.string.menu_find_in_page),
+                icon = Icons.AutoMirrored.Filled.ArrowForward,
+                label = kiriStr("menu_forward", R.string.menu_forward),
+                enabled = canGoForward,
                 modifier = Modifier.weight(1f),
-                onClick = { onDismiss(); onFindInPage() }
+                onClick = { onDismiss(); onForward() }
             )
             MenuQuickTile(
-                icon = FrostedIcons.Book,
-                label = kiriStr("menu_reader_mode", R.string.menu_reader_mode),
+                icon = if (isLoading) Icons.Filled.Close else Icons.Filled.Refresh,
+                label = if (isLoading) kiriStr("menu_stop", R.string.menu_stop) else kiriStr("menu_reload", R.string.menu_reload),
+                enabled = isWebPage,
                 modifier = Modifier.weight(1f),
-                onClick = { onDismiss(); onReaderMode() }
+                onClick = { onDismiss(); onReloadOrStop() }
             )
             MenuQuickTile(
-                icon = FrostedIcons.VolumeUp,
-                label = if (isSpeaking) kiriStr("menu_listen_stop", R.string.menu_listen_stop) else kiriStr("menu_listen_page", R.string.menu_listen_page),
-                highlighted = isSpeaking,
+                icon = if (isBookmarked) FrostedIcons.Bookmark else FrostedIcons.BookmarkOutline,
+                label = if (isBookmarked) kiriStr("menu_bookmarked", R.string.menu_bookmarked) else kiriStr("menu_bookmark", R.string.menu_bookmark),
+                enabled = isWebPage,
+                highlighted = isBookmarked,
                 modifier = Modifier.weight(1f),
-                onClick = { onListenPage(); onDismiss() }
+                onClick = { onToggleBookmark(); onDismiss() }
             )
             MenuQuickTile(
-                icon = FrostedIcons.Print,
-                label = kiriStr("menu_print_pdf", R.string.menu_print_pdf),
+                icon = FrostedIcons.Share,
+                label = kiriStr("menu_share", R.string.menu_share),
                 modifier = Modifier.weight(1f),
-                onClick = { onDismiss(); onPrintPdf() }
+                onClick = { onDismiss(); onShareUrl() }
             )
         }
-    }
 
-    if (isSafariSheet) {
-        SafariGlassGroupCard {
+        if (isWebPage) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 MenuQuickTile(
-                    icon = FrostedIcons.Grid,
-                    label = kiriFmt("tab_switcher_title", R.string.tab_switcher_title, tabCount),
+                    icon = FrostedIcons.FindInPage,
+                    label = kiriStr("menu_find_short", R.string.menu_find_short),
                     modifier = Modifier.weight(1f),
-                    onClick = { onDismiss(); onOpenTabSwitcher() }
+                    onClick = { onDismiss(); onFindInPage() }
                 )
                 MenuQuickTile(
-                    icon = Icons.Filled.Add,
-                    label = kiriStr("menu_new_tab", R.string.menu_new_tab),
+                    icon = FrostedIcons.Book,
+                    label = kiriStr("menu_reader_short", R.string.menu_reader_short),
                     modifier = Modifier.weight(1f),
-                    onClick = { onDismiss(); onNewTab() }
+                    onClick = { onDismiss(); onReaderMode() }
                 )
                 MenuQuickTile(
-                    icon = FrostedIcons.Incognito,
-                    label = kiriStr("menu_new_private_tab", R.string.menu_new_private_tab),
+                    icon = FrostedIcons.VolumeUp,
+                    label = if (isSpeaking) kiriStr("menu_listen_stop", R.string.menu_listen_stop) else kiriStr("menu_listen_page", R.string.menu_listen_page),
+                    highlighted = isSpeaking,
                     modifier = Modifier.weight(1f),
-                    onClick = { onDismiss(); onNewPrivateTab() }
+                    onClick = { onListenPage(); onDismiss() }
+                )
+                MenuQuickTile(
+                    icon = FrostedIcons.Print,
+                    label = kiriStr("menu_print_short", R.string.menu_print_short),
+                    modifier = Modifier.weight(1f),
+                    onClick = { onDismiss(); onPrintPdf() }
                 )
             }
         }
-        SafariGlassGroupCard {
-            FrostedMenuSwitchRow(
-                icon = FrostedIcons.Desktop,
-                title = kiriStr("menu_desktop_site", R.string.menu_desktop_site),
-                subtitle = null,
-                checked = desktopMode,
-                onToggle = { onToggleDesktopMode(); onDismiss() }
-            )
-            FrostedMenuSwitchRow(
-                icon = FrostedIcons.Fullscreen,
-                title = kiriStr("menu_fullscreen", R.string.menu_fullscreen),
-                subtitle = null,
-                checked = isFullscreen,
-                onToggle = { onToggleFullscreen(); onDismiss() }
-            )
-            FrostedMenuSwitchRow(
-                icon = FrostedIcons.ImageOff,
-                title = kiriStr("menu_no_images", R.string.menu_no_images),
-                subtitle = kiriStr("menu_no_images_sub", R.string.menu_no_images_sub),
-                checked = blockImagesMode,
-                onToggle = onToggleBlockImages
-            )
-            if (isWebPage) {
-                FrostedMenuActionRow(FrostedIcons.Translate, kiriStr("menu_translate_page", R.string.menu_translate_page)) {
-                    onDismiss(); onTranslatePage()
-                }
-                FrostedMenuActionRow(FrostedIcons.Home, kiriStr("menu_add_kiri_home", R.string.menu_add_kiri_home)) {
-                    onDismiss(); onAddToKiriHome()
-                }
-                FrostedMenuActionRow(Icons.Filled.Add, kiriStr("menu_add_launcher", R.string.menu_add_launcher)) {
-                    onDismiss(); onAddToLauncher()
-                }
-                FrostedMenuActionRow(FrostedIcons.Code, kiriStr("menu_view_source", R.string.menu_view_source)) {
-                    onDismiss(); onViewSource()
-                }
-            }
-        }
-    } else {
-        HorizontalDivider(
-            modifier = Modifier.padding(vertical = 2.dp, horizontal = 6.dp),
-            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
-        )
+    }
+}
 
-        FrostedMenuActionRow(
-            icon = FrostedIcons.Grid,
-            title = kiriFmt("tab_switcher_title", R.string.tab_switcher_title, tabCount)
-        ) {
-            onDismiss(); onOpenTabSwitcher()
-        }
-        FrostedMenuActionRow(Icons.Filled.Add, kiriStr("menu_new_tab", R.string.menu_new_tab)) {
-            onDismiss(); onNewTab()
-        }
-        FrostedMenuActionRow(FrostedIcons.Incognito, kiriStr("menu_new_private_tab", R.string.menu_new_private_tab)) {
-            onDismiss(); onNewPrivateTab()
-        }
-
-        if (isClassicVertical) {
-            FrostedMenuActionRow(FrostedIcons.History, kiriStr("menu_history", R.string.menu_history)) {
-                onDismiss(); onOpenHistory()
-            }
-            FrostedMenuActionRow(FrostedIcons.Download, kiriStr("menu_downloads", R.string.menu_downloads)) {
-                onDismiss(); onOpenDownloads()
-            }
-            FrostedMenuActionRow(FrostedIcons.Bookmark, kiriStr("menu_bookmarks", R.string.menu_bookmarks)) {
-                onDismiss(); onOpenBookmarks()
-            }
-            if (isWebPage) {
-                FrostedMenuActionRow(FrostedIcons.FindInPage, kiriStr("menu_find_in_page", R.string.menu_find_in_page)) {
-                    onDismiss(); onFindInPage()
-                }
-                FrostedMenuActionRow(FrostedIcons.Book, kiriStr("menu_reader_mode", R.string.menu_reader_mode)) {
-                    onDismiss(); onReaderMode()
-                }
-            }
-        }
-
+@Composable
+private fun MenuSwitchesGroupCard(
+    isSafariStyle: Boolean,
+    desktopMode: Boolean,
+    isFullscreen: Boolean,
+    blockImagesMode: Boolean,
+    onDismiss: () -> Unit,
+    onToggleDesktopMode: () -> Unit,
+    onToggleFullscreen: () -> Unit,
+    onToggleBlockImages: () -> Unit
+) {
+    MenuGroupCard(isSafariStyle = isSafariStyle) {
         FrostedMenuSwitchRow(
             icon = FrostedIcons.Desktop,
             title = kiriStr("menu_desktop_site", R.string.menu_desktop_site),
@@ -538,26 +506,56 @@ private fun MenuContentBody(
             checked = blockImagesMode,
             onToggle = onToggleBlockImages
         )
+    }
+}
 
-        if (isWebPage) {
-            FrostedMenuActionRow(FrostedIcons.Translate, kiriStr("menu_translate_page", R.string.menu_translate_page)) {
-                onDismiss(); onTranslatePage()
-            }
-            FrostedMenuActionRow(FrostedIcons.Home, kiriStr("menu_add_kiri_home", R.string.menu_add_kiri_home)) {
-                onDismiss(); onAddToKiriHome()
-            }
-            FrostedMenuActionRow(Icons.Filled.Add, kiriStr("menu_add_launcher", R.string.menu_add_launcher)) {
-                onDismiss(); onAddToLauncher()
-            }
-            FrostedMenuActionRow(FrostedIcons.Code, kiriStr("menu_view_source", R.string.menu_view_source)) {
-                onDismiss(); onViewSource()
-            }
+@Composable
+private fun MenuContextActionsList(
+    isWebPage: Boolean,
+    developerMode: Boolean,
+    onDismiss: () -> Unit,
+    onTranslatePage: () -> Unit,
+    onAddToBlumaHome: () -> Unit,
+    onAddToLauncher: () -> Unit,
+    onViewSource: () -> Unit,
+    onOpenLogs: () -> Unit
+) {
+    if (isWebPage) {
+        FrostedMenuActionRow(FrostedIcons.Translate, kiriStr("menu_translate_page", R.string.menu_translate_page)) {
+            onDismiss(); onTranslatePage()
+        }
+        FrostedMenuActionRow(FrostedIcons.Home, kiriStr("menu_add_kiri_home", R.string.menu_add_kiri_home)) {
+            onDismiss(); onAddToBlumaHome()
+        }
+        FrostedMenuActionRow(Icons.Filled.Add, kiriStr("menu_add_launcher", R.string.menu_add_launcher)) {
+            onDismiss(); onAddToLauncher()
+        }
+        FrostedMenuActionRow(FrostedIcons.Code, kiriStr("menu_view_source", R.string.menu_view_source)) {
+            onDismiss(); onViewSource()
         }
     }
+    if (developerMode) {
+        FrostedMenuActionRow(FrostedIcons.Code, kiriStr("menu_logs", R.string.menu_logs)) {
+            onDismiss()
+            onOpenLogs()
+        }
+    }
+}
 
-    if (!isClassicVertical) {
+@Composable
+private fun MenuFixedFooter(
+    adBlockerEnabled: Boolean,
+    blockedAdsCount: Int,
+    onDismiss: () -> Unit,
+    onOpenDownloads: () -> Unit,
+    onOpenHistory: () -> Unit,
+    onOpenBookmarks: () -> Unit,
+    onOpenUboPanel: () -> Unit,
+    onOpenSettings: () -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         HorizontalDivider(
-            modifier = Modifier.padding(vertical = 2.dp, horizontal = 6.dp),
+            modifier = Modifier.padding(horizontal = 4.dp),
             color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
         )
         Row(
@@ -584,57 +582,42 @@ private fun MenuContentBody(
             )
             MenuQuickTile(
                 icon = FrostedIcons.Shield,
-                label = if (adBlockerEnabled && blockedAdsCount > 0) "$blockedAdsCount" else kiriStr("menu_ubo_shield", R.string.menu_ubo_shield),
+                label = if (adBlockerEnabled && blockedAdsCount > 0) "uBO ($blockedAdsCount)" else kiriStr("menu_ubo_shield", R.string.menu_ubo_shield),
                 highlighted = adBlockerEnabled,
                 modifier = Modifier.weight(1f),
-                onClick = onToggleAdBlocker
+                onClick = {
+                    onDismiss()
+                    onOpenUboPanel()
+                }
             )
         }
-    } else {
-        FrostedMenuSwitchRow(
-            icon = FrostedIcons.Shield,
-            title = kiriStr("menu_ubo_shield", R.string.menu_ubo_shield),
-            subtitle = if (adBlockerEnabled && blockedAdsCount > 0) "$blockedAdsCount" else null,
-            checked = adBlockerEnabled,
-            onToggle = onToggleAdBlocker
-        )
-    }
-
-    if (developerMode) {
-        FrostedMenuActionRow(FrostedIcons.Code, kiriStr("menu_logs", R.string.menu_logs)) {
-            onDismiss()
-            onOpenLogs()
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.90f))
+                .clickable {
+                    onDismiss()
+                    onOpenSettings()
+                }
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center
+        ) {
+            Icon(
+                imageVector = FrostedIcons.Settings,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                modifier = Modifier.size(17.dp)
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = kiriStr("menu_settings", R.string.menu_settings),
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onPrimaryContainer
+            )
         }
-    }
-
-    Spacer(modifier = Modifier.height(2.dp))
-
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.90f))
-            .clickable {
-                onDismiss()
-                onOpenSettings()
-            }
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.Center
-    ) {
-        Icon(
-            imageVector = FrostedIcons.Settings,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onPrimaryContainer,
-            modifier = Modifier.size(18.dp)
-        )
-        Spacer(modifier = Modifier.width(8.dp))
-        Text(
-            text = kiriStr("menu_settings", R.string.menu_settings),
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onPrimaryContainer
-        )
     }
 }
 
@@ -659,49 +642,50 @@ private fun MenuQuickTile(
 
     Column(
         modifier = modifier
-            .heightIn(min = 60.dp)
-            .clip(RoundedCornerShape(16.dp))
+            .height(54.dp)
+            .clip(RoundedCornerShape(14.dp))
             .background(bgColor)
             .clickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = 4.dp, vertical = 8.dp),
+            .padding(horizontal = 3.dp, vertical = 5.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically)
+        verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically)
     ) {
         Icon(
             imageVector = icon,
             contentDescription = label,
             tint = fgColor,
-            modifier = Modifier.size(19.dp)
+            modifier = Modifier.size(18.dp)
         )
         Text(
             text = label,
-            fontSize = 10.5.sp,
-            lineHeight = 12.sp,
+            fontSize = 10.sp,
+            lineHeight = 11.sp,
             textAlign = TextAlign.Center,
             fontWeight = FontWeight.Medium,
             color = fgColor,
-            maxLines = 2,
+            maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
     }
 }
 
 @Composable
-private fun SafariGlassGroupCard(
+private fun MenuGroupCard(
+    isSafariStyle: Boolean,
     content: @Composable ColumnScope.() -> Unit
 ) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
-            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.52f))
+            .clip(RoundedCornerShape(16.dp))
+            .background(MaterialTheme.colorScheme.surface.copy(alpha = if (isSafariStyle) 0.52f else 0.40f))
             .border(
-                width = 0.7.dp,
-                color = Color.White.copy(alpha = 0.24f),
-                shape = RoundedCornerShape(18.dp)
+                width = 0.6.dp,
+                color = if (isSafariStyle) Color.White.copy(alpha = 0.22f) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
+                shape = RoundedCornerShape(16.dp)
             )
-            .padding(horizontal = 6.dp, vertical = 6.dp),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
+            .padding(horizontal = 4.dp, vertical = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(1.dp),
         content = content
     )
 }
@@ -715,23 +699,25 @@ private fun FrostedMenuActionRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(12.dp))
             .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+            .padding(horizontal = 10.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
             imageVector = icon,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.size(19.dp)
+            modifier = Modifier.size(18.dp)
         )
-        Spacer(modifier = Modifier.width(12.dp))
+        Spacer(modifier = Modifier.width(10.dp))
         Text(
             text = title,
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.Medium,
-            color = MaterialTheme.colorScheme.onSurface
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
         )
     }
 }
@@ -747,37 +733,39 @@ private fun FrostedMenuSwitchRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(12.dp))
             .clickable(onClick = onToggle)
-            .padding(horizontal = 12.dp, vertical = 3.dp),
+            .padding(horizontal = 10.dp, vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
             imageVector = icon,
             contentDescription = null,
             tint = if (checked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.size(19.dp)
+            modifier = Modifier.size(18.dp)
         )
-        Spacer(modifier = Modifier.width(12.dp))
+        Spacer(modifier = Modifier.width(10.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.bodySmall,
                 fontWeight = FontWeight.Medium,
                 color = MaterialTheme.colorScheme.onSurface
             )
             if (!subtitle.isNullOrBlank()) {
                 Text(
                     text = subtitle,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    fontSize = 11.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
         }
         Switch(
             checked = checked,
             onCheckedChange = { onToggle() },
-            modifier = Modifier.scale(0.80f)
+            modifier = Modifier.scale(0.76f)
         )
     }
 }

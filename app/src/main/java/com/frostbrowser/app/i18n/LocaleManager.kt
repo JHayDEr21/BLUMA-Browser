@@ -225,8 +225,8 @@ class LocaleManager(context: Context) {
         val pkgStamp = runCatching {
             val pkgInfo = appContext.packageManager.getPackageInfo(appContext.packageName, 0)
             val versionCode = PackageInfoCompat.getLongVersionCode(pkgInfo)
-            "${versionCode}:${pkgInfo.lastUpdateTime}"
-        }.getOrDefault("${BuildConfig.VERSION_CODE}:0")
+            "v$LOCALE_SCHEMA_VERSION:${versionCode}:${pkgInfo.lastUpdateTime}"
+        }.getOrDefault("v$LOCALE_SCHEMA_VERSION:${BuildConfig.VERSION_CODE}:0")
         return pkgStamp
     }
 
@@ -324,6 +324,7 @@ class LocaleManager(context: Context) {
     }
 
     companion object {
+        private const val LOCALE_SCHEMA_VERSION = 3
         private const val KEY_ACTIVE_LOCALE = "active_locale"
         private const val KEY_MANIFEST_HASH = "manifest_hash"
         private const val KEY_LOCALE_STAMP_PREFIX = "locale_stamp_"

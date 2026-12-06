@@ -30,6 +30,7 @@ import androidx.webkit.WebSettingsCompat
 import androidx.webkit.WebViewFeature
 import com.frostbrowser.app.R
 import com.frostbrowser.app.adblock.UBOLiteEngine
+import com.frostbrowser.app.adblock.YouTubeAdShield
 import com.frostbrowser.app.diagnostics.KiriLogger
 import com.frostbrowser.app.i18n.LocaleManager
 import com.frostbrowser.app.settings.BrowserSettingsStore
@@ -518,6 +519,8 @@ class TabManager(
     }
 
     private fun attachClients(tab: BrowserTab) {
+        YouTubeAdShield.attachToWebView(tab.webView, tab, settings)
+
         tab.webView.onScrollDelta = { dy, scrollY ->
             tab.currentScrollY = scrollY
             onWebScrollDelta(tab, dy, scrollY)
@@ -580,7 +583,7 @@ class TabManager(
                 if (settings.adBlockerEnabled && UBOLiteEngine.isBlocked(
                         url = requestUrl,
                         pageHost = pageHost,
-                        level = settings.uboFilterLevel,
+                        level = settings.adBlockLevel,
                         whitelist = settings.whitelistedSites
                     )
                 ) {
@@ -663,6 +666,7 @@ class TabManager(
                 tab.currentScrollY = view?.scrollY ?: 0
                 onSelectionChanged(tab, false)
                 syncNavFlags(tab)
+                YouTubeAdShield.injectFallbackIfNeeded(view, url, settings)
             }
 
             override fun onPageFinished(view: WebView?, url: String?) {
@@ -689,9 +693,10 @@ class TabManager(
                         settings.javaScriptEnabled &&
                         !UBOLiteEngine.isSiteWhitelisted(pageHost, settings.whitelistedSites)
                     ) {
-                        UBOLiteEngine.cosmeticCssScript(settings.uboFilterLevel)?.let { script ->
+                        UBOLiteEngine.cosmeticCssScript(settings.adBlockLevel)?.let { script ->
                             view?.evaluateJavascript(script, null)
                         }
+                        YouTubeAdShield.injectFallbackIfNeeded(view, tab.url, settings)
                     }
                 }
             }
@@ -781,7 +786,7 @@ class TabManager(
     }
 
     fun detectChameleonTopColor(tab: BrowserTab) {
-        if (!settings.chameleonTopBarEnabled || tab.url == FROST_HOME_URL) return
+        if (tab.url == FROST_HOME_URL) return
         if (settings.javaScriptEnabled) {
             tab.webView.evaluateJavascript(CHAMELEON_JS) { result ->
                 val cleaned = result?.trim('"')?.takeIf { it.isNotBlank() && it != "null" }
@@ -905,7 +910,8 @@ class TabManager(
                 var bodyBg = document.body ? getComputedStyle(document.body).backgroundColor : '';
                 if (bodyBg && bodyBg !== 'transparent' && bodyBg !== 'rgba(0, 0, 0, 0)') return bodyBg;
                 var htmlBg = document.documentElement ? getComputedStyle(document.documentElement).backgroundColor : '';
-                return htmlBg || '';
+                if (htmlBg && htmlBg !== 'transparent' && htmlBg !== 'rgba(0, 0, 0, 0)') return htmlBg;
+                return '';
               } catch (e) { return ''; }
             })();
         """.trimIndent()

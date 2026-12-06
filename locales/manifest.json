@@ -5,14 +5,16 @@
     "nativeName": "English",
     "file": "en.xml",
     "author": "Bluma Team",
-    "builtin": true
+    "builtin": true,
+    "version": 3
   },
   {
     "code": "es",
     "name": "Spanish",
     "nativeName": "Español",
     "file": "es.xml",
-    "author": "JHayDEr21"
+    "author": "JHayDEr21",
+    "version": 3
   },
   {
     "code": "ru",

@@ -128,7 +128,7 @@
     <string name="site_info_microphone">Microphone access</string>
     <string name="site_info_javascript">JavaScript enabled</string>
     <string name="site_info_popups">Block pop-ups</string>
-    <string name="site_info_app_perms">Manage Android permissions</string>
+    <string name="site_info_app_perms">App permissions</string>
     <string name="site_info_clear_cookies">Clear cookies for this site</string>
     <string name="site_info_cookies_cleared">Site data cleared</string>
 
@@ -499,4 +499,15 @@
     <string name="offline_error_title">Could not load this page</string>
     <string name="offline_error_retry">Retry</string>
     <string name="offline_error_share">Share link</string>
+    <string name="menu_find_short">Find</string>
+    <string name="menu_reader_short">Reader</string>
+    <string name="menu_print_short">Print</string>
+    <string name="settings_appearance_sub_clean">Theme, AMOLED, Material You, icons, fonts &amp; languages</string>
+    <string name="privacy_ubo_low">Low</string>
+    <string name="privacy_ubo_low_desc">Blocks only intrusive popups, malicious redirects, and heavy ad networks so download pages work smoothly.</string>
+    <string name="privacy_ubo_medium">Medium</string>
+    <string name="privacy_ubo_medium_desc">Standard ad and tracker domain blocking with basic cosmetic element hiding.</string>
+    <string name="privacy_ubo_high">High</string>
+    <string name="privacy_ubo_high_desc">Default: full domain blocking, strict cosmetic rules, and mobile YouTube ad shield.</string>
+    <string name="privacy_ubo_apply_reload">Apply &amp; Reload</string>
 </resources>

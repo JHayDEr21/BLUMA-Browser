@@ -96,6 +96,7 @@ import com.frostbrowser.app.diagnostics.KiriLogger
 import com.frostbrowser.app.i18n.LocalLocaleManager
 import com.frostbrowser.app.i18n.kiriFmt
 import com.frostbrowser.app.i18n.kiriStr
+import com.frostbrowser.app.settings.AdBlockLevel
 import com.frostbrowser.app.settings.AppThemeMode
 import com.frostbrowser.app.settings.BrowserSettingsStore
 import com.frostbrowser.app.settings.BrowserStyleMode
@@ -109,7 +110,6 @@ import com.frostbrowser.app.settings.ShortcutsPosition
 import com.frostbrowser.app.settings.StartPageMode
 import com.frostbrowser.app.settings.TabCloseFocusMode
 import com.frostbrowser.app.settings.ToolbarBehavior
-import com.frostbrowser.app.settings.UboFilterLevel
 import com.frostbrowser.app.settings.UpdateChannel
 import com.frostbrowser.app.settings.UserAgentProfile
 import com.frostbrowser.app.ui.theme.KiriSpring
@@ -482,7 +482,11 @@ private fun SettingsHubContent(
                         } else {
                             kiriStr("settings_appearance_clean", R.string.settings_appearance_clean)
                         },
-                        subtitle = kiriStr("settings_appearance_sub", R.string.settings_appearance_sub),
+                        subtitle = if (previewFeaturesEnabled) {
+                            kiriStr("settings_appearance_sub", R.string.settings_appearance_sub)
+                        } else {
+                            kiriStr("settings_appearance_sub_clean", R.string.settings_appearance_sub_clean)
+                        },
                         onClick = { onNavigate(SettingsRoute.APPEARANCE) }
                     )
                     if (previewFeaturesEnabled) {
@@ -1296,17 +1300,9 @@ private fun PrivacySettingsPage(
                 SegmentedChoiceCard(
                     shape = middleSegmentShape(),
                     title = kiriStr("privacy_ubo_level", R.string.privacy_ubo_level),
-                    subtitle = kiriStr(settings.uboFilterLevel.labelKey, settings.uboFilterLevel.labelRes)
+                    subtitle = kiriStr(settings.adBlockLevel.labelKey, settings.adBlockLevel.labelRes)
                 ) {
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        UboFilterLevel.entries.forEach { level ->
-                            FilterChip(
-                                selected = settings.uboFilterLevel == level,
-                                onClick = { settings.updateUboFilterLevel(level) },
-                                label = { Text(kiriStr(level.labelKey, level.labelRes)) }
-                            )
-                        }
-                    }
+                    AdBlockLevelSelector(settings = settings)
                 }
                 SegmentedChoiceCard(
                     shape = bottomSegmentShape(),

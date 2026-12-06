@@ -122,7 +122,7 @@
     <string name="site_info_microphone">Acceso a micrófono</string>
     <string name="site_info_javascript">JavaScript activado</string>
     <string name="site_info_popups">Bloquear ventanas emergentes</string>
-    <string name="site_info_app_perms">Gestionar permisos de Android</string>
+    <string name="site_info_app_perms">Permisos de app</string>
     <string name="site_info_clear_cookies">Borrar cookies de este sitio</string>
     <string name="site_info_cookies_cleared">Datos del sitio borrados</string>
 
@@ -476,4 +476,15 @@
     <string name="offline_error_title">No se pudo cargar esta página</string>
     <string name="offline_error_retry">Reintentar</string>
     <string name="offline_error_share">Compartir enlace</string>
+    <string name="menu_find_short">Buscar</string>
+    <string name="menu_reader_short">Lectura</string>
+    <string name="menu_print_short">Imprimir</string>
+    <string name="settings_appearance_sub_clean">Tema, AMOLED, Material You, ícono, fuentes e idiomas</string>
+    <string name="privacy_ubo_low">Bajo</string>
+    <string name="privacy_ubo_low_desc">Bloquea solo popups intrusivos, redirecciones maliciosas y redes publicitarias pesadas para no romper descargas.</string>
+    <string name="privacy_ubo_medium">Medio</string>
+    <string name="privacy_ubo_medium_desc">Bloqueo estándar de dominios de anuncios y rastreadores con filtrado cosmético básico.</string>
+    <string name="privacy_ubo_high">Alto</string>
+    <string name="privacy_ubo_high_desc">Por defecto: bloqueo completo de dominios, reglas cosméticas estrictas y escudo de YouTube móvil.</string>
+    <string name="privacy_ubo_apply_reload">Aplicar y recargar</string>
 </resources>

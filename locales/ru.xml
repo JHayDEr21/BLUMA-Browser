@@ -122,7 +122,7 @@
     <string name="site_info_microphone">Доступ к микрофону</string>
     <string name="site_info_javascript">JavaScript включён</string>
     <string name="site_info_popups">Блокировать всплывающие окна</string>
-    <string name="site_info_app_perms">Разрешения Android</string>
+    <string name="site_info_app_perms">Права прилож.</string>
     <string name="site_info_clear_cookies">Очистить cookie сайта</string>
     <string name="site_info_cookies_cleared">Данные сайта очищены</string>
 
@@ -475,4 +475,15 @@
     <string name="offline_error_title">Не удалось загрузить страницу</string>
     <string name="offline_error_retry">Повторить</string>
     <string name="offline_error_share">Поделиться</string>
+    <string name="menu_find_short">Поиск</string>
+    <string name="menu_reader_short">Чтение</string>
+    <string name="menu_print_short">Печать</string>
+    <string name="settings_appearance_sub_clean">Тема, AMOLED, Material You, иконка, шрифты и языки</string>
+    <string name="privacy_ubo_low">Низкий</string>
+    <string name="privacy_ubo_low_desc">Блокирует только навязчивые окна и тяжелые рекламные сети, сохраняя работу страниц загрузки.</string>
+    <string name="privacy_ubo_medium">Средний</string>
+    <string name="privacy_ubo_medium_desc">Стандартная блокировка рекламных и трекинговых доменов и базовое скрытие элементов.</string>
+    <string name="privacy_ubo_high">Высокий</string>
+    <string name="privacy_ubo_high_desc">По умолчанию: полная блокировка, строгие косметические правила и защита мобильного YouTube.</string>
+    <string name="privacy_ubo_apply_reload">Применить и обновить</string>
 </resources>

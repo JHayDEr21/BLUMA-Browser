@@ -81,6 +81,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
@@ -123,6 +124,7 @@ import com.frostbrowser.app.ui.components.ReaderModeSheet
 import com.frostbrowser.app.ui.components.SettingsScreen
 import com.frostbrowser.app.ui.components.SiteInfoSheet
 import com.frostbrowser.app.ui.components.TabSwitcherSheet
+import com.frostbrowser.app.ui.components.UboLiteSheet
 import com.frostbrowser.app.ui.theme.KiriSpring
 import dev.chrisbanes.haze.HazeProgressive
 import dev.chrisbanes.haze.HazeState
@@ -171,6 +173,7 @@ fun BrowserScreen(
     var openLogsDirect by remember { mutableStateOf(false) }
     var showReaderMode by remember { mutableStateOf(false) }
     var showSiteInfo by remember { mutableStateOf(false) }
+    var showUboPanel by remember { mutableStateOf(false) }
     var showHistory by remember { mutableStateOf(false) }
     var showBookmarks by remember { mutableStateOf(false) }
     var showDownloads by remember { mutableStateOf(false) }
@@ -260,7 +263,7 @@ fun BrowserScreen(
     }
 
     val anyOverlayOpen = showTabSwitcher || showSettings || showReaderMode ||
-        showSiteInfo || showHistory || showBookmarks || showDownloads || showLanguageModal
+        showSiteInfo || showUboPanel || showHistory || showBookmarks || showDownloads || showLanguageModal
 
     BackHandler {
         when {
@@ -273,6 +276,7 @@ fun BrowserScreen(
             }
             showLanguageModal -> showLanguageModal = false
             showSiteInfo -> showSiteInfo = false
+            showUboPanel -> showUboPanel = false
             showDownloads -> showDownloads = false
             showHistory -> showHistory = false
             showBookmarks -> showBookmarks = false
@@ -317,6 +321,17 @@ fun BrowserScreen(
         animationSpec = KiriSpring.gentle(),
         label = "chameleonTopColor"
     )
+    val statusBarSurfaceBg = when {
+        anyOverlayOpen || isHomePage -> surfaceColor
+        styleMode == BrowserStyleMode.CHROMIUM_CLASSIC -> MaterialTheme.colorScheme.surfaceContainer
+        isTopNav && effectiveStyle == NavBarStyle.CLASSIC && !isCompactNow -> MaterialTheme.colorScheme.surfaceContainerHigh
+        else -> activeTab?.chameleonTopColor ?: surfaceColor
+    }
+    val useDarkStatusBarIcons = statusBarSurfaceBg.luminance() > 0.52f
+    LaunchedEffect(useDarkStatusBarIcons, isFullscreen) {
+        val window = (context as? Activity)?.window ?: return@LaunchedEffect
+        WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = useDarkStatusBarIcons
+    }
 
     val scrollY = activeTab?.currentScrollY ?: 0
     val classicTopExpandedHeight = measuredTopBarDp
@@ -897,7 +912,7 @@ fun BrowserScreen(
                         tabManager.extractReaderArticle(activeTab) { title, paragraphs ->
                             val fullText = (listOf(title) + paragraphs).joinToString(". ").take(3800)
                             if (fullText.isNotBlank()) {
-                                tts.speak(fullText, TextToSpeech.QUEUE_FLUSH, null, "kiri_page_tts")
+                                tts.speak(fullText, TextToSpeech.QUEUE_FLUSH, null, "bluma_page_tts")
                             }
                         }
                     }
@@ -927,7 +942,7 @@ fun BrowserScreen(
                     val translateUrl = "https://translate.google.com/translate?sl=auto&tl=$targetLang&u=${Uri.encode(activeTab.url)}"
                     tabManager.loadUrlInActiveTab(translateUrl)
                 },
-                onAddToKiriHome = {
+                onAddToBlumaHome = {
                     settings.addShortcut(activeTab.title.ifBlank { activeTab.url }, activeTab.url)
                     Toast.makeText(context, addedHomeMsg, Toast.LENGTH_SHORT).show()
                 },
@@ -938,7 +953,7 @@ fun BrowserScreen(
                             action = Intent.ACTION_VIEW
                             data = Uri.parse(activeTab.url)
                         }
-                        val pinInfo = ShortcutInfo.Builder(context, "kiri_${activeTab.url.hashCode()}")
+                        val pinInfo = ShortcutInfo.Builder(context, "bluma_${activeTab.url.hashCode()}")
                             .setShortLabel(activeTab.title.ifBlank { activeTab.url }.take(24))
                             .setIcon(AndroidIcon.createWithResource(context, R.mipmap.ic_launcher))
                             .setIntent(launchIntent)
@@ -958,10 +973,7 @@ fun BrowserScreen(
                 onOpenDownloads = { showDownloads = true },
                 onOpenHistory = { showHistory = true },
                 onOpenBookmarks = { showBookmarks = true },
-                onToggleAdBlocker = {
-                    settings.updateAdBlockerEnabled(!settings.adBlockerEnabled)
-                    if (!isHomePage) activeTab.webView.reload()
-                },
+                onOpenUboPanel = { showUboPanel = true },
                 developerMode = settings.developerMode,
                 onOpenLogs = {
                     openLogsDirect = true
@@ -1100,6 +1112,27 @@ fun BrowserScreen(
                     if (!isHomePage) activeTab.webView.reload()
                 },
                 onDismiss = { showSiteInfo = false }
+            )
+
+            UboLiteSheet(
+                visible = showUboPanel,
+                hazeState = hazeState,
+                settings = settings,
+                url = activeTab.url,
+                blockedAdsCount = activeTab.blockedAdsCount,
+                onToggleGlobalShield = {
+                    settings.updateAdBlockerEnabled(!settings.adBlockerEnabled)
+                },
+                onToggleSiteShield = {
+                    val host = runCatching { Uri.parse(activeTab.url).host }.getOrNull()
+                    if (!host.isNullOrBlank()) {
+                        settings.toggleSiteWhitelist(host)
+                    }
+                },
+                onReloadPage = {
+                    if (!isHomePage) activeTab.webView.reload()
+                },
+                onDismiss = { showUboPanel = false }
             )
         }
 

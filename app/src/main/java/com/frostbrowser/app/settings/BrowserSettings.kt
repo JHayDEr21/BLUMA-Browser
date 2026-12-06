@@ -114,11 +114,27 @@ enum class ReaderTheme(val labelKey: String, @StringRes val labelRes: Int) {
     SEPIA("reader_theme_sepia", R.string.reader_theme_sepia)
 }
 
-enum class UboFilterLevel(val labelKey: String, @StringRes val labelRes: Int) {
-    BASIC("privacy_ubo_basic", R.string.privacy_ubo_basic),
-    BALANCED("privacy_ubo_balanced", R.string.privacy_ubo_balanced),
-    STRICT("privacy_ubo_strict", R.string.privacy_ubo_strict)
+enum class AdBlockLevel(
+    val labelKey: String,
+    @StringRes val labelRes: Int,
+    val descKey: String,
+    @StringRes val descRes: Int
+) {
+    LOW("privacy_ubo_low", R.string.privacy_ubo_low, "privacy_ubo_low_desc", R.string.privacy_ubo_low_desc),
+    MEDIUM("privacy_ubo_medium", R.string.privacy_ubo_medium, "privacy_ubo_medium_desc", R.string.privacy_ubo_medium_desc),
+    HIGH("privacy_ubo_high", R.string.privacy_ubo_high, "privacy_ubo_high_desc", R.string.privacy_ubo_high_desc);
+
+    companion object {
+        fun fromStored(raw: String?): AdBlockLevel = when (raw?.uppercase()) {
+            "LOW", "BASIC" -> LOW
+            "MEDIUM", "BALANCED" -> MEDIUM
+            "HIGH", "STRICT", null, "" -> HIGH
+            else -> runCatching { valueOf(raw) }.getOrDefault(HIGH)
+        }
+    }
 }
+
+typealias UboFilterLevel = AdBlockLevel
 
 enum class TabCloseFocusMode(val labelKey: String, @StringRes val labelRes: Int) {
     PREVIOUS("tabs_focus_previous", R.string.tabs_focus_previous),
@@ -296,8 +312,14 @@ class BrowserSettingsStore(context: Context) {
     // Privacy, uBO Lite & Data Saver
     var adBlockerEnabled by mutableStateOf(prefs.getBoolean(KEY_AD_BLOCKER, true))
         private set
-    var uboFilterLevel by mutableStateOf(readEnum(KEY_UBO_LEVEL, UboFilterLevel.BALANCED))
+    var adBlockLevel by mutableStateOf(
+        AdBlockLevel.fromStored(
+            prefs.getString(KEY_AD_BLOCK_LEVEL, null) ?: prefs.getString(KEY_UBO_LEVEL, null)
+        )
+    )
         private set
+    val uboFilterLevel: AdBlockLevel
+        get() = adBlockLevel
     val whitelistedSites = mutableStateListOf<String>().apply {
         addAll(loadWhitelist())
     }
@@ -721,10 +743,15 @@ class BrowserSettingsStore(context: Context) {
         prefs.edit().putBoolean(KEY_AD_BLOCKER, value).apply()
     }
 
-    fun updateUboFilterLevel(level: UboFilterLevel) {
-        uboFilterLevel = level
-        prefs.edit().putString(KEY_UBO_LEVEL, level.name).apply()
+    fun updateAdBlockLevel(level: AdBlockLevel) {
+        adBlockLevel = level
+        prefs.edit()
+            .putString(KEY_AD_BLOCK_LEVEL, level.name)
+            .putString(KEY_UBO_LEVEL, level.name)
+            .apply()
     }
+
+    fun updateUboFilterLevel(level: AdBlockLevel) = updateAdBlockLevel(level)
 
     fun isSiteWhitelisted(host: String?): Boolean {
         val clean = host?.lowercase()?.removePrefix("www.") ?: return false
@@ -746,8 +773,9 @@ class BrowserSettingsStore(context: Context) {
         return whitelisted
     }
 
-    fun incrementTotalBlockedCount() {
-        totalBlockedCount += 1
+    fun incrementTotalBlockedCount(delta: Int = 1) {
+        if (delta <= 0) return
+        totalBlockedCount += delta
         prefs.edit().putInt(KEY_TOTAL_BLOCKED, totalBlockedCount).apply()
     }
 
@@ -927,7 +955,8 @@ class BrowserSettingsStore(context: Context) {
             put(KEY_SHORTCUTS_POSITION, shortcutsPosition.name)
             put(KEY_SHORTCUTS_BIAS, shortcutsVerticalBias.toDouble())
             put(KEY_AD_BLOCKER, adBlockerEnabled)
-            put(KEY_UBO_LEVEL, uboFilterLevel.name)
+            put(KEY_AD_BLOCK_LEVEL, adBlockLevel.name)
+            put(KEY_UBO_LEVEL, adBlockLevel.name)
             put(KEY_WHITELIST, JSONArray(whitelistedSites))
             put(KEY_HTTPS_ONLY, httpsOnlyMode)
             put(KEY_BLOCK_THIRD_PARTY_COOKIES, blockThirdPartyCookies)
@@ -1012,8 +1041,10 @@ class BrowserSettingsStore(context: Context) {
         }
         if (obj.has(KEY_SHORTCUTS_BIAS)) updateShortcutsVerticalBias(obj.optDouble(KEY_SHORTCUTS_BIAS, 0.45).toFloat())
         if (obj.has(KEY_AD_BLOCKER)) updateAdBlockerEnabled(obj.optBoolean(KEY_AD_BLOCKER, true))
-        obj.optString(KEY_UBO_LEVEL).takeIf { it.isNotBlank() }?.let {
-            runCatching { updateUboFilterLevel(UboFilterLevel.valueOf(it)) }
+        val rawLevel = obj.optString(KEY_AD_BLOCK_LEVEL).takeIf { it.isNotBlank() }
+            ?: obj.optString(KEY_UBO_LEVEL).takeIf { it.isNotBlank() }
+        if (rawLevel != null) {
+            updateAdBlockLevel(AdBlockLevel.fromStored(rawLevel))
         }
         obj.optJSONArray(KEY_WHITELIST)?.let { arr ->
             whitelistedSites.clear()
@@ -1246,6 +1277,7 @@ class BrowserSettingsStore(context: Context) {
         private const val KEY_SHORTCUTS = "home_shortcuts"
         private const val KEY_PLAYGROUND_ITEMS = "playground_items"
         private const val KEY_AD_BLOCKER = "ad_blocker"
+        private const val KEY_AD_BLOCK_LEVEL = "ad_block_level"
         private const val KEY_UBO_LEVEL = "ubo_filter_level"
         private const val KEY_WHITELIST = "ubo_whitelisted_sites"
         private const val KEY_TOTAL_BLOCKED = "total_blocked"
