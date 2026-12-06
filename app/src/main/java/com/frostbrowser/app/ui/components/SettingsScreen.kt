@@ -51,6 +51,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -103,18 +104,17 @@ import com.frostbrowser.app.settings.BlumaAccentStyle
 import com.frostbrowser.app.settings.BrowserSettingsStore
 import com.frostbrowser.app.settings.ColorSourceMode
 import com.frostbrowser.app.settings.HomeBackgroundStyle
-import com.frostbrowser.app.settings.NavBarPosition
-import com.frostbrowser.app.settings.NavBarStyle
 import com.frostbrowser.app.settings.SearchEngine
 import com.frostbrowser.app.settings.ShortcutsDisplayMode
 import com.frostbrowser.app.settings.ShortcutsPosition
 import com.frostbrowser.app.settings.StartPageMode
 import com.frostbrowser.app.settings.TabCloseFocusMode
-import com.frostbrowser.app.settings.ToolbarBehavior
 import com.frostbrowser.app.settings.UpdateChannel
 import com.frostbrowser.app.settings.UserAgentProfile
+import com.frostbrowser.app.ui.theme.CustomHsvColorPicker
 import com.frostbrowser.app.ui.theme.KiriSpring
-import com.frostbrowser.app.ui.theme.PantoneHsvColorPicker
+import com.frostbrowser.app.ui.theme.LocalBlumaFonts
+import com.frostbrowser.app.ui.theme.LocalIsAmoledMode
 import com.frostbrowser.app.update.AppUpdater
 import com.frostbrowser.app.update.UpdateCheckStatus
 import dev.chrisbanes.haze.HazeProgressive
@@ -129,7 +129,6 @@ import kotlin.math.roundToInt
 private enum class SettingsRoute(val titleKey: String, val titleRes: Int, val crumbKey: String, val crumbRes: Int) {
     HUB("settings_title", R.string.settings_title, "settings_title", R.string.settings_title),
     APPEARANCE("settings_appearance", R.string.settings_appearance, "settings_appearance_crumb", R.string.settings_appearance_crumb),
-    NAVIGATION("settings_navbar", R.string.settings_navbar, "settings_navbar_crumb", R.string.settings_navbar_crumb),
     HOME("settings_home", R.string.settings_home, "settings_home_crumb", R.string.settings_home_crumb),
     SEARCH("settings_search", R.string.settings_search, "settings_search_crumb", R.string.settings_search_crumb),
     TABS_GENERAL("settings_tabs_general", R.string.settings_tabs_general, "settings_tabs_general_crumb", R.string.settings_tabs_general_crumb),
@@ -211,8 +210,7 @@ fun SettingsScreen(
                         currentRoute = target
                     }
                 )
-                SettingsRoute.APPEARANCE -> AppearanceSettingsPage(topBarContentOffset, settings)
-                SettingsRoute.NAVIGATION -> NavigationSettingsPage(topBarContentOffset, settings, onSettingsApplied)
+                SettingsRoute.APPEARANCE -> AppearanceSettingsPage(topBarContentOffset, settings, onSettingsApplied)
                 SettingsRoute.HOME -> HomePlaygroundSettingsPage(topBarContentOffset, settings, onOpenPlaygroundEdit)
                 SettingsRoute.SEARCH -> SearchSettingsPage(topBarContentOffset, settings)
                 SettingsRoute.TABS_GENERAL -> TabsGeneralSettingsPage(topBarContentOffset, settings, onSettingsApplied)
@@ -235,15 +233,16 @@ fun SettingsScreen(
             }
         }
 
+        val blumaFonts = LocalBlumaFonts.current
         val surfaceColor = MaterialTheme.colorScheme.surface
         val fixedHeaderStyle = remember(surfaceColor, settings.blurRadiusDp) {
             HazeStyle(
-                backgroundColor = surfaceColor.copy(alpha = 0.88f),
-                tint = HazeTint(surfaceColor.copy(alpha = 0.88f)),
-                blurRadius = settings.blurRadiusDp.coerceAtLeast(16f).dp
+                backgroundColor = surfaceColor.copy(alpha = 0.80f),
+                tint = HazeTint(surfaceColor.copy(alpha = 0.80f)),
+                blurRadius = settings.blurRadiusDp.coerceAtLeast(18f).dp
             )
         }
-        Box(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .align(Alignment.TopCenter)
@@ -254,10 +253,15 @@ fun SettingsScreen(
                 title = {
                     if (currentRoute == SettingsRoute.HUB) {
                         Column {
-                            Text(kiriStr("settings_title", R.string.settings_title), fontWeight = FontWeight.Bold)
                             Text(
-                                "${kiriStr("about_version", R.string.about_version)} · ${kiriStr("about_slogan", R.string.about_slogan)}",
+                                text = kiriStr("settings_title", R.string.settings_title),
+                                fontFamily = blumaFonts.editorial,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Text(
+                                text = "${kiriStr("about_version", R.string.about_version)} · ${kiriStr("about_slogan", R.string.about_slogan)}",
                                 style = MaterialTheme.typography.labelSmall,
+                                fontFamily = blumaFonts.ui,
                                 color = MaterialTheme.colorScheme.primary
                             )
                         }
@@ -270,14 +274,16 @@ fun SettingsScreen(
                             }
                             Text(
                                 text = headerTitle,
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
+                                style = MaterialTheme.typography.titleLarge,
+                                fontFamily = blumaFonts.editorial,
+                                fontWeight = FontWeight.SemiBold,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
                                 text = kiriStr(currentRoute.crumbKey, currentRoute.crumbRes),
                                 style = MaterialTheme.typography.labelSmall,
+                                fontFamily = blumaFonts.ui,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
@@ -301,6 +307,10 @@ fun SettingsScreen(
                 ),
                 modifier = Modifier.statusBarsPadding()
             )
+            HorizontalDivider(
+                thickness = 1.dp,
+                color = MaterialTheme.colorScheme.outlineVariant
+            )
         }
     }
 }
@@ -323,7 +333,6 @@ private fun SettingsHubContent(
     val labelGlass = kiriStr("appearance_glass_section", R.string.appearance_glass_section)
     val labelFont = kiriStr("appearance_font_section", R.string.appearance_font_section)
     val labelLang = kiriStr("lang_title", R.string.lang_title)
-    val labelNavbar = kiriStr("settings_navbar", R.string.settings_navbar)
     val labelHome = kiriStr("settings_home", R.string.settings_home)
     val labelSearch = kiriStr("settings_search", R.string.settings_search)
     val labelTabs = kiriStr("settings_tabs_general", R.string.settings_tabs_general)
@@ -341,17 +350,16 @@ private fun SettingsHubContent(
     val allSearchEntries = remember(
         developerMode, previewFeaturesEnabled,
         labelAppearance, labelTheme, labelGlass, labelFont, labelLang,
-        labelNavbar, labelHome, labelSearch, labelTabs, labelUa, labelPrivacy, labelBackup,
+        labelHome, labelSearch, labelTabs, labelUa, labelPrivacy, labelBackup,
         labelWeb, labelDevMode, labelPreview, labelLogs, labelContribute, labelAbout, labelUpdates
     ) {
         buildList {
-            add(SettingsSearchEntry(labelAppearance, "bluma terracota appearance color pantone theme", SettingsRoute.APPEARANCE))
-            add(SettingsSearchEntry(labelTheme, "theme amoled black dark light material you pantone", SettingsRoute.APPEARANCE))
-            add(SettingsSearchEntry(labelGlass, "blur glass liquid haze opacity frosted", SettingsRoute.APPEARANCE))
+            add(SettingsSearchEntry(labelAppearance, "bluma terracota appearance color custom theme pill reload tabs", SettingsRoute.APPEARANCE))
+            add(SettingsSearchEntry(labelTheme, "theme amoled black dark light material you custom", SettingsRoute.APPEARANCE))
+            add(SettingsSearchEntry(labelGlass, "blur glass liquid haze opacity frosted gestures refresh", SettingsRoute.APPEARANCE))
             add(SettingsSearchEntry(labelHome, "home wallpaper playground shortcuts carousel grid greeting", SettingsRoute.HOME))
             if (previewFeaturesEnabled) {
                 add(SettingsSearchEntry(labelFont, "font typography ttf otf", SettingsRoute.APPEARANCE))
-                add(SettingsSearchEntry(labelNavbar, "navbar pill classic top bottom gestures refresh", SettingsRoute.NAVIGATION))
             }
             add(SettingsSearchEntry(labelLang, "language xml ota english spanish russian japanese portuguese", SettingsRoute.APPEARANCE))
             add(SettingsSearchEntry(labelSearch, "search duckduckgo google brave startpage ecosia suggestions", SettingsRoute.SEARCH))
@@ -480,15 +488,6 @@ private fun SettingsHubContent(
                         },
                         onClick = { onNavigate(SettingsRoute.APPEARANCE) }
                     )
-                    if (previewFeaturesEnabled) {
-                        SettingsCategoryRow(
-                            shape = middleSegmentShape(),
-                            icon = FrostedIcons.NavBar,
-                            title = kiriStr("settings_navbar", R.string.settings_navbar),
-                            subtitle = kiriStr("settings_navbar_sub", R.string.settings_navbar_sub),
-                            onClick = { onNavigate(SettingsRoute.NAVIGATION) }
-                        )
-                    }
                     SettingsCategoryRow(
                         shape = middleSegmentShape(),
                         icon = FrostedIcons.Home,
@@ -562,7 +561,6 @@ private fun SettingsHubContent(
 
 private fun iconForRoute(route: SettingsRoute): ImageVector = when (route) {
     SettingsRoute.HUB, SettingsRoute.APPEARANCE -> FrostedIcons.Palette
-    SettingsRoute.NAVIGATION -> FrostedIcons.NavBar
     SettingsRoute.HOME -> FrostedIcons.Home
     SettingsRoute.SEARCH -> Icons.Filled.Search
     SettingsRoute.TABS_GENERAL -> FrostedIcons.Grid
@@ -578,7 +576,8 @@ private fun iconForRoute(route: SettingsRoute): ImageVector = when (route) {
 @Composable
 private fun AppearanceSettingsPage(
     topContentOffset: Dp,
-    settings: BrowserSettingsStore
+    settings: BrowserSettingsStore,
+    onSettingsApplied: () -> Unit
 ) {
     val context = LocalContext.current
     val previewHaze = rememberHazeState()
@@ -681,12 +680,12 @@ private fun AppearanceSettingsPage(
                     }
                     if (settings.colorSourceMode == ColorSourceMode.CUSTOM) {
                         Spacer(modifier = Modifier.height(12.dp))
-                        PantoneHsvColorPicker(
+                        CustomHsvColorPicker(
                             selectedColorArgb = settings.customColorArgb,
-                            snapToPantone = settings.snapToPantone,
-                            snapTitle = kiriStr("color_pantone_snap", R.string.color_pantone_snap),
+                            snapToCurated = settings.snapToCuratedTone,
+                            snapTitle = kiriStr("color_curated_snap", R.string.color_curated_snap),
                             hueLabel = kiriStr("color_hue_label", R.string.color_hue_label),
-                            onSnapToPantoneChange = { settings.updateSnapToPantone(it) },
+                            onSnapToCuratedChange = { settings.updateSnapToCuratedTone(it) },
                             onColorSelected = { settings.updateCustomColorArgb(it) }
                         )
                     }
@@ -746,6 +745,49 @@ private fun AppearanceSettingsPage(
                         valueRange = 0.10f..1.0f
                     )
                 }
+            }
+        }
+
+        item {
+            SettingsSection(title = kiriStr("pill_controls_section", R.string.pill_controls_section)) {
+                SegmentedSwitchCard(
+                    shape = topSegmentShape(),
+                    title = kiriStr("pill_show_reload", R.string.pill_show_reload),
+                    subtitle = kiriStr("pill_show_reload_sub", R.string.pill_show_reload_sub),
+                    checked = settings.showPillReloadButton,
+                    onCheckedChange = { settings.updateShowPillReloadButton(it) }
+                )
+                SegmentedSwitchCard(
+                    shape = middleSegmentShape(),
+                    title = kiriStr("pill_show_tabs", R.string.pill_show_tabs),
+                    subtitle = kiriStr("pill_show_tabs_sub", R.string.pill_show_tabs_sub),
+                    checked = settings.showPillTabsButton,
+                    onCheckedChange = { settings.updateShowPillTabsButton(it) }
+                )
+                SegmentedSwitchCard(
+                    shape = middleSegmentShape(),
+                    title = kiriStr("navbar_chameleon", R.string.navbar_chameleon),
+                    subtitle = kiriStr("navbar_chameleon_sub", R.string.navbar_chameleon_sub),
+                    checked = settings.chameleonTopBarEnabled,
+                    onCheckedChange = { settings.updateChameleonTopBarEnabled(it) }
+                )
+                SegmentedSwitchCard(
+                    shape = middleSegmentShape(),
+                    title = kiriStr("navbar_pull_refresh", R.string.navbar_pull_refresh),
+                    subtitle = kiriStr("navbar_pull_refresh_sub", R.string.navbar_pull_refresh_sub),
+                    checked = settings.pullToRefreshEnabled,
+                    onCheckedChange = {
+                        settings.updatePullToRefreshEnabled(it)
+                        onSettingsApplied()
+                    }
+                )
+                SegmentedSwitchCard(
+                    shape = bottomSegmentShape(),
+                    title = kiriStr("navbar_swipe_tabs", R.string.navbar_swipe_tabs),
+                    subtitle = kiriStr("navbar_swipe_tabs_sub", R.string.navbar_swipe_tabs_sub),
+                    checked = settings.swipeBarToSwitchTabs,
+                    onCheckedChange = { settings.updateSwipeBarToSwitchTabs(it) }
+                )
             }
         }
 
@@ -813,100 +855,6 @@ private fun AppearanceSettingsPage(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun NavigationSettingsPage(
-    topContentOffset: Dp,
-    settings: BrowserSettingsStore,
-    onSettingsApplied: () -> Unit
-) {
-    LazyColumn(
-        modifier = Modifier.fillMaxSize().navigationBarsPadding(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = (topContentOffset + 6.dp).coerceAtLeast(0.dp), bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
-        item {
-            SettingsSection(title = kiriStr("navbar_dual_section", R.string.navbar_dual_section)) {
-                SegmentedChoiceCard(
-                    topSegmentShape(),
-                    kiriStr("navbar_style", R.string.navbar_style),
-                    kiriStr(settings.navBarStyle.labelKey, settings.navBarStyle.labelRes)
-                ) {
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        NavBarStyle.entries.forEach { style ->
-                            FilterChip(
-                                selected = settings.navBarStyle == style,
-                                onClick = { settings.updateNavBarStyle(style) },
-                                label = { Text(kiriStr(style.labelKey, style.labelRes)) }
-                            )
-                        }
-                    }
-                }
-                SegmentedChoiceCard(
-                    middleSegmentShape(),
-                    kiriStr("navbar_position", R.string.navbar_position),
-                    kiriStr(settings.navBarPosition.labelKey, settings.navBarPosition.labelRes)
-                ) {
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        NavBarPosition.entries.forEach { pos ->
-                            FilterChip(
-                                selected = settings.navBarPosition == pos,
-                                onClick = { settings.updateNavBarPosition(pos) },
-                                label = { Text(kiriStr(pos.labelKey, pos.labelRes)) }
-                            )
-                        }
-                    }
-                }
-                SegmentedChoiceCard(
-                    bottomSegmentShape(),
-                    kiriStr("navbar_behavior", R.string.navbar_behavior),
-                    kiriStr(settings.toolbarBehavior.labelKey, settings.toolbarBehavior.labelRes)
-                ) {
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        ToolbarBehavior.entries.forEach { behavior ->
-                            FilterChip(
-                                selected = settings.toolbarBehavior == behavior,
-                                onClick = { settings.updateToolbarBehavior(behavior) },
-                                label = { Text(kiriStr(behavior.labelKey, behavior.labelRes)) }
-                            )
-                        }
-                    }
-                }
-            }
-        }
-
-        item {
-            SettingsSection(title = kiriStr("navbar_gestures_section", R.string.navbar_gestures_section)) {
-                SegmentedSwitchCard(
-                    shape = topSegmentShape(),
-                    title = kiriStr("navbar_chameleon", R.string.navbar_chameleon),
-                    subtitle = kiriStr("navbar_chameleon_sub", R.string.navbar_chameleon_sub),
-                    checked = settings.chameleonTopBarEnabled,
-                    onCheckedChange = { settings.updateChameleonTopBarEnabled(it) }
-                )
-                SegmentedSwitchCard(
-                    shape = middleSegmentShape(),
-                    title = kiriStr("navbar_pull_refresh", R.string.navbar_pull_refresh),
-                    subtitle = kiriStr("navbar_pull_refresh_sub", R.string.navbar_pull_refresh_sub),
-                    checked = settings.pullToRefreshEnabled,
-                    onCheckedChange = {
-                        settings.updatePullToRefreshEnabled(it)
-                        onSettingsApplied()
-                    }
-                )
-                SegmentedSwitchCard(
-                    shape = bottomSegmentShape(),
-                    title = kiriStr("navbar_swipe_tabs", R.string.navbar_swipe_tabs),
-                    subtitle = kiriStr("navbar_swipe_tabs_sub", R.string.navbar_swipe_tabs_sub),
-                    checked = settings.swipeBarToSwitchTabs,
-                    onCheckedChange = { settings.updateSwipeBarToSwitchTabs(it) }
-                )
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun HomePlaygroundSettingsPage(
     topContentOffset: Dp,
@@ -1004,6 +952,49 @@ private fun HomePlaygroundSettingsPage(
                         Slider(value = settings.homeWallpaperBlurDp, onValueChange = { settings.updateHomeWallpaperBlurDp(it) }, valueRange = 0f..32f)
                     }
                 }
+            }
+        }
+
+        item {
+            SettingsSection(title = kiriStr("pill_controls_section", R.string.pill_controls_section)) {
+                SegmentedSwitchCard(
+                    shape = topSegmentShape(),
+                    title = kiriStr("pill_show_reload", R.string.pill_show_reload),
+                    subtitle = kiriStr("pill_show_reload_sub", R.string.pill_show_reload_sub),
+                    checked = settings.showPillReloadButton,
+                    onCheckedChange = { settings.updateShowPillReloadButton(it) }
+                )
+                SegmentedSwitchCard(
+                    shape = middleSegmentShape(),
+                    title = kiriStr("pill_show_tabs", R.string.pill_show_tabs),
+                    subtitle = kiriStr("pill_show_tabs_sub", R.string.pill_show_tabs_sub),
+                    checked = settings.showPillTabsButton,
+                    onCheckedChange = { settings.updateShowPillTabsButton(it) }
+                )
+                SegmentedSwitchCard(
+                    shape = middleSegmentShape(),
+                    title = kiriStr("navbar_chameleon", R.string.navbar_chameleon),
+                    subtitle = kiriStr("navbar_chameleon_sub", R.string.navbar_chameleon_sub),
+                    checked = settings.chameleonTopBarEnabled,
+                    onCheckedChange = { settings.updateChameleonTopBarEnabled(it) }
+                )
+                SegmentedSwitchCard(
+                    shape = middleSegmentShape(),
+                    title = kiriStr("navbar_pull_refresh", R.string.navbar_pull_refresh),
+                    subtitle = kiriStr("navbar_pull_refresh_sub", R.string.navbar_pull_refresh_sub),
+                    checked = settings.pullToRefreshEnabled,
+                    onCheckedChange = {
+                        settings.updatePullToRefreshEnabled(it)
+                        onSettingsApplied()
+                    }
+                )
+                SegmentedSwitchCard(
+                    shape = bottomSegmentShape(),
+                    title = kiriStr("navbar_swipe_tabs", R.string.navbar_swipe_tabs),
+                    subtitle = kiriStr("navbar_swipe_tabs_sub", R.string.navbar_swipe_tabs_sub),
+                    checked = settings.swipeBarToSwitchTabs,
+                    onCheckedChange = { settings.updateSwipeBarToSwitchTabs(it) }
+                )
             }
         }
 
@@ -1836,11 +1827,13 @@ private fun ContributeSettingsPage(
 
 @Composable
 private fun CreditRow(shape: Shape, title: String, subtitle: String) {
+    val isAmoled = LocalIsAmoledMode.current
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.72f))
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .then(if (isAmoled) Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape) else Modifier)
             .padding(horizontal = 16.dp, vertical = 14.dp)
     ) {
         Text(text = title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
@@ -1870,11 +1863,13 @@ private fun SettingsCategoryRow(
     subtitle: String,
     onClick: () -> Unit
 ) {
+    val isAmoled = LocalIsAmoledMode.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.72f))
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .then(if (isAmoled) Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape) else Modifier)
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -1915,11 +1910,13 @@ private fun SegmentedSwitchCard(
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit
 ) {
+    val isAmoled = LocalIsAmoledMode.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.72f))
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .then(if (isAmoled) Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape) else Modifier)
             .clickable { onCheckedChange(!checked) }
             .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -1940,11 +1937,13 @@ private fun SegmentedChoiceCard(
     subtitle: String,
     content: @Composable ColumnScope.() -> Unit
 ) {
+    val isAmoled = LocalIsAmoledMode.current
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.72f))
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .then(if (isAmoled) Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape) else Modifier)
             .padding(horizontal = 16.dp, vertical = 14.dp)
     ) {
         Text(text = title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Medium)

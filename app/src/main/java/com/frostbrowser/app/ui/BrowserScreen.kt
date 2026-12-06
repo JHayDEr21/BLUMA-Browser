@@ -76,6 +76,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -101,12 +102,14 @@ import androidx.core.view.WindowInsetsControllerCompat
 import com.frostbrowser.app.MainActivity
 import com.frostbrowser.app.R
 import com.frostbrowser.app.browser.GeolocationPrompt
+import com.frostbrowser.app.browser.InPageTranslator
 import com.frostbrowser.app.browser.LongPressContextTarget
 import com.frostbrowser.app.browser.PendingDownloadPrompt
 import com.frostbrowser.app.browser.SearchSuggestion
 import com.frostbrowser.app.browser.TabManager
 import com.frostbrowser.app.browser.TextSelectionInfo
 import com.frostbrowser.app.browser.WebPermissionPrompt
+import com.frostbrowser.app.diagnostics.KiriLogger
 import com.frostbrowser.app.i18n.kiriFmt
 import com.frostbrowser.app.i18n.kiriStr
 import com.frostbrowser.app.settings.AdBlockLevel
@@ -137,6 +140,7 @@ import dev.chrisbanes.haze.hazeEffect
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -168,6 +172,7 @@ fun BrowserScreen(
     val dataStore = tabManager.dataStore
     val localeManager = tabManager.localeManager
     val hazeState = rememberHazeState()
+    val translationScope = rememberCoroutineScope()
 
     LaunchedEffect(tabManager.activeTabId) {
         onDismissSelection()
@@ -680,19 +685,18 @@ fun BrowserScreen(
         if (activeTab != null && !anyOverlayOpen && !isFullscreen && !(isHomePage && isPlaygroundEditing && settings.previewFeaturesEnabled)) {
             val showBar = isHomePage || !isCompactNow
             FrostedFloatingToolbar(
-                previewFeaturesEnabled = settings.previewFeaturesEnabled,
-                navBarStyle = settings.navBarStyle,
-                navBarPosition = settings.navBarPosition,
                 visible = showBar,
-                isCompactOnScroll = !isHomePage && isCompactNow,
                 hazeState = hazeState,
                 blurRadius = settings.blurRadiusDp.dp,
                 glassOpacity = settings.glassOpacity,
                 swipeToSwitchTabsEnabled = settings.swipeBarToSwitchTabs,
+                showReloadButton = settings.showPillReloadButton,
+                showTabsButton = settings.showPillTabsButton,
                 url = activeTab.url,
                 isPrivate = activeTab.isPrivate,
                 isLoading = activeTab.isLoading,
                 progress = activeTab.progress,
+                tabCount = tabManager.tabs.size,
                 blockedAdsCount = activeTab.blockedAdsCount,
                 adBlockerEnabled = settings.adBlockerEnabled,
                 isEditingUrl = isEditingUrl,
@@ -701,10 +705,27 @@ fun BrowserScreen(
                 findQuery = findQuery,
                 findActiveMatch = activeTab.findActiveMatch,
                 findTotalMatches = activeTab.findTotalMatches,
+                isTranslating = activeTab.isTranslating,
+                isPageTranslated = activeTab.isPageTranslated,
+                showingOriginalTranslation = activeTab.showingOriginalTranslation,
+                onToggleTranslationOriginal = {
+                    if (!activeTab.isTranslating && activeTab.isPageTranslated) {
+                        val showOriginal = !activeTab.showingOriginalTranslation
+                        InPageTranslator.showOriginal(activeTab.webView, showOriginal)
+                        activeTab.showingOriginalTranslation = showOriginal
+                    }
+                },
                 onEditingUrlChange = { isEditingUrl = it },
                 onUrlDraftChange = { urlDraft = it },
-                onExpandFromCompact = onExpandCompactBar,
                 onOpenSiteInfo = { showSiteInfo = true },
+                onReloadOrStop = {
+                    if (activeTab.isLoading) {
+                        activeTab.webView.stopLoading()
+                        activeTab.isLoading = false
+                    } else {
+                        activeTab.webView.reload()
+                    }
+                },
                 onSubmitUrl = { query ->
                     onExpandCompactBar()
                     tabManager.loadUrlInActiveTab(query)
@@ -731,7 +752,6 @@ fun BrowserScreen(
                     findQuery = ""
                     tabManager.clearFindInActivePage()
                 },
-                onExpandedBarHeightDp = { measuredTopBarDp = it },
                 showBlumaGestureHint = !settings.blumaGestureHintDismissed,
                 onDismissBlumaGestureHint = { settings.dismissBlumaGestureHint() },
                 modifier = Modifier.align(
@@ -932,9 +952,38 @@ fun BrowserScreen(
                 onToggleDesktopMode = { tabManager.toggleDesktopModeForActiveTab() },
                 onToggleFullscreen = { isFullscreen = !isFullscreen },
                 onTranslatePage = {
-                    val targetLang = localeManager.activeLocale.let { if (it == "custom") "en" else it }
-                    val translateUrl = "https://translate.google.com/translate?sl=auto&tl=$targetLang&u=${Uri.encode(activeTab.url)}"
-                    tabManager.loadUrlInActiveTab(translateUrl)
+                    if (activeTab.isPageTranslated) {
+                        InPageTranslator.showOriginal(activeTab.webView, false)
+                        activeTab.showingOriginalTranslation = false
+                    } else if (!activeTab.isTranslating) {
+                        translationScope.launch {
+                            activeTab.isTranslating = true
+                            try {
+                                val result = InPageTranslator.translate(
+                                    webView = activeTab.webView,
+                                    targetLanguage = localeManager.activeLocale
+                                )
+                                activeTab.isPageTranslated = result.translatedCount > 0
+                                activeTab.translatedTargetLang = localeManager.activeLocale
+                                if (result.translatedCount == 0) {
+                                    Toast.makeText(
+                                        context,
+                                        localeManager.resolve("translate_error", R.string.translate_error),
+                                        Toast.LENGTH_SHORT
+                                    ).show()
+                                }
+                            } catch (error: org.json.JSONException) {
+                                KiriLogger.log("InPageTranslator", "Could not read page text for translation", error)
+                                Toast.makeText(
+                                    context,
+                                    localeManager.resolve("translate_error", R.string.translate_error),
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                            } finally {
+                                activeTab.isTranslating = false
+                            }
+                        }
+                    }
                 },
                 onAddToBlumaHome = {
                     settings.addShortcut(activeTab.title.ifBlank { activeTab.url }, activeTab.url)

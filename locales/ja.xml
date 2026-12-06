@@ -397,7 +397,7 @@
     <string name="contribute_open_locales">locales/ フォルダ</string>
 
     <string name="about_title">Blumaについて</string>
-    <string name="about_version">BLUMA v2.1.0</string>
+    <string name="about_version">BLUMA v3.0.0</string>
     <string name="about_slogan">軽やかなブラウジング。</string>
     <string name="about_creator">作者: Jhayder · @JHayDEr21</string>
     <string name="about_github_profile">GitHubプロフィール</string>
@@ -485,8 +485,12 @@
     <string name="color_source_title">カラーソース</string>
     <string name="color_source_classic">クラシック</string>
     <string name="color_source_wallpaper">壁紙 (Material You)</string>
-    <string name="color_source_custom">カスタム (Pantone)</string>
-    <string name="color_pantone_snap">Pantoneトーンに合わせる</string>
+    <string name="color_source_custom">カスタム</string>
+    <string name="color_curated_snap">パレットの色調に合わせる</string>
+    <string name="translate_translating">翻訳中…</string>
+    <string name="translate_chip_original">原文 · 翻訳を表示</string>
+    <string name="translate_chip_translated">翻訳済み · 原文を表示</string>
+    <string name="translate_error">このページを翻訳できませんでした。</string>
     <string name="color_hue_label">色相</string>
     <string name="nav_paste_go">貼り付けて開く</string>
     <string name="ubo_quick_high_msg">uBO Lite: 厳格ブロック (高)</string>

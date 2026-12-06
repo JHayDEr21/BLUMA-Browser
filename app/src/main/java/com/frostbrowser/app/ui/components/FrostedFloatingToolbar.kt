@@ -21,14 +21,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
@@ -40,7 +38,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -63,14 +63,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -90,12 +88,10 @@ import com.frostbrowser.app.browser.SearchSuggestion
 import com.frostbrowser.app.browser.SuggestionKind
 import com.frostbrowser.app.browser.TabManager
 import com.frostbrowser.app.i18n.kiriStr
-import com.frostbrowser.app.settings.NavBarPosition
-import com.frostbrowser.app.settings.NavBarStyle
 import com.frostbrowser.app.ui.theme.KiriSpring
 import com.frostbrowser.app.ui.theme.LocalBlumaFonts
+import com.frostbrowser.app.ui.theme.LocalIsAmoledMode
 import com.frostbrowser.app.ui.theme.blumaLiquidGlass
-import dev.chrisbanes.haze.HazeProgressive
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.HazeStyle
 import dev.chrisbanes.haze.HazeTint
@@ -106,19 +102,18 @@ import kotlin.math.hypot
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun FrostedFloatingToolbar(
-    previewFeaturesEnabled: Boolean,
-    navBarStyle: NavBarStyle,
-    navBarPosition: NavBarPosition,
     visible: Boolean,
-    isCompactOnScroll: Boolean,
     hazeState: HazeState,
     blurRadius: Dp,
     glassOpacity: Float,
     swipeToSwitchTabsEnabled: Boolean,
+    showReloadButton: Boolean,
+    showTabsButton: Boolean,
     url: String,
     isPrivate: Boolean,
     isLoading: Boolean,
     progress: Float,
+    tabCount: Int,
     blockedAdsCount: Int,
     adBlockerEnabled: Boolean,
     isEditingUrl: Boolean,
@@ -127,10 +122,14 @@ fun FrostedFloatingToolbar(
     findQuery: String,
     findActiveMatch: Int,
     findTotalMatches: Int,
+    isTranslating: Boolean = false,
+    isPageTranslated: Boolean = false,
+    showingOriginalTranslation: Boolean = false,
+    onToggleTranslationOriginal: () -> Unit = {},
     onEditingUrlChange: (Boolean) -> Unit,
     onUrlDraftChange: (String) -> Unit,
-    onExpandFromCompact: () -> Unit,
     onOpenSiteInfo: () -> Unit,
+    onReloadOrStop: () -> Unit,
     onSubmitUrl: (String) -> Unit,
     onOpenTabSwitcher: () -> Unit,
     onOpenPopupMenu: () -> Unit,
@@ -138,19 +137,20 @@ fun FrostedFloatingToolbar(
     onFindQueryChange: (String) -> Unit,
     onFindNext: (Boolean) -> Unit,
     onCloseFindInPage: () -> Unit,
-    onExpandedBarHeightDp: (Dp) -> Unit = {},
     showBlumaGestureHint: Boolean = false,
     onDismissBlumaGestureHint: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val blumaFonts = LocalBlumaFonts.current
-    val effectiveStyle = if (previewFeaturesEnabled) navBarStyle else NavBarStyle.PILL
-    val isTop = previewFeaturesEnabled && navBarPosition == NavBarPosition.TOP
+    val isAmoled = LocalIsAmoledMode.current
     val isDarkSurface = MaterialTheme.colorScheme.surface.luminance() < 0.5f
 
     val surfaceHigh = MaterialTheme.colorScheme.surfaceContainerHigh
-    val effectiveAlpha = glassOpacity.coerceIn(0.74f, 0.92f)
-    val glassColor = surfaceHigh.copy(alpha = effectiveAlpha)
+    val glassColor = when {
+        isDarkSurface && isAmoled -> Color(0xFF0E0C0B).copy(alpha = glassOpacity.coerceAtLeast(0.90f))
+        isDarkSurface -> Color(0xFF14110F).copy(alpha = glassOpacity.coerceAtLeast(0.86f))
+        else -> surfaceHigh.copy(alpha = glassOpacity.coerceIn(0.78f, 0.92f))
+    }
     val glassStyle = remember(glassColor, blurRadius) {
         HazeStyle(
             backgroundColor = glassColor,
@@ -212,9 +212,6 @@ fun FrostedFloatingToolbar(
         label = "pageProgress"
     )
 
-    val isClassicTopCompact = isTop && effectiveStyle == NavBarStyle.CLASSIC &&
-        isCompactOnScroll && !isEditingUrl && !findInPageVisible
-
     val isHome = url == TabManager.FROST_HOME_URL
     val homeLabel = kiriStr("home_title", R.string.home_title)
     val privateLabel = kiriStr("home_private_title", R.string.home_private_title)
@@ -240,16 +237,12 @@ fun FrostedFloatingToolbar(
         label = "blumaSwipeOffset"
     )
 
-    val canSwipeTabs = swipeToSwitchTabsEnabled
-    val canVerticalSheetGestures = !isTop && effectiveStyle == NavBarStyle.PILL
     val touchSlopPx = viewConfig.touchSlop
     val swipeGestureModifier = Modifier.pointerInput(
-        canSwipeTabs,
-        canVerticalSheetGestures,
+        swipeToSwitchTabsEnabled,
         swipeThresholdPx,
         touchSlopPx
     ) {
-        if (!canSwipeTabs && !canVerticalSheetGestures) return@pointerInput
         var totalDx = 0f
         var totalDy = 0f
         var axisLock = 0 // 0 = undecided, 1 = horizontal, 2 = vertical
@@ -267,8 +260,8 @@ fun FrostedFloatingToolbar(
                 totalDy += dragAmount.y
                 if (axisLock == 0 && hypot(totalDx, totalDy) > touchSlopPx) {
                     axisLock = when {
-                        canSwipeTabs && abs(totalDx) > abs(totalDy) * 1.5f -> 1
-                        canVerticalSheetGestures && abs(totalDy) > abs(totalDx) * 1.5f -> 2
+                        swipeToSwitchTabsEnabled && abs(totalDx) > abs(totalDy) * 1.5f -> 1
+                        abs(totalDy) > abs(totalDx) * 1.5f -> 2
                         else -> 0
                     }
                 }
@@ -302,48 +295,88 @@ fun FrostedFloatingToolbar(
         )
     }
 
-    val shouldShowContainer = when {
-        isEditingUrl || findInPageVisible -> true
-        isTop && effectiveStyle == NavBarStyle.CLASSIC -> true
-        else -> visible
-    }
+    val shouldShowContainer = isEditingUrl || findInPageVisible || visible
 
     AnimatedVisibility(
         visible = shouldShowContainer,
         enter = slideInVertically(
-            initialOffsetY = { if (isTop) -it else it },
+            initialOffsetY = { it },
             animationSpec = KiriSpring.standard()
         ) + fadeIn(KiriSpring.Standard),
         exit = slideOutVertically(
-            targetOffsetY = { if (isTop) -it else it },
+            targetOffsetY = { it },
             animationSpec = KiriSpring.gentle()
         ) + fadeOut(KiriSpring.Gentle),
         modifier = modifier
     ) {
         CompositionLocalProvider(LocalContentColor provides onSurface) {
-            val outerModifier = when {
-                effectiveStyle == NavBarStyle.CLASSIC && isTop -> Modifier.fillMaxWidth()
-                effectiveStyle == NavBarStyle.CLASSIC && !isTop -> Modifier.fillMaxWidth().imePadding()
-                isTop -> Modifier
-                    .fillMaxWidth()
-                    .statusBarsPadding()
-                    .displayCutoutPadding()
-                    .padding(horizontal = 12.dp, vertical = 6.dp)
-                else -> Modifier
-                    .fillMaxWidth()
-                    .navigationBarsPadding()
-                    .imePadding()
-                    .padding(horizontal = 14.dp, vertical = 10.dp)
-            }
-
             val constrainedWidthModifier = Modifier.widthIn(max = 540.dp).fillMaxWidth()
 
             Column(
-                modifier = outerModifier,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .imePadding()
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 AnimatedVisibility(
-                    visible = !isTop && showBlumaGestureHint && !isEditingUrl && !findInPageVisible,
+                    visible = !isHome && (isTranslating || isPageTranslated) && !isEditingUrl && !findInPageVisible,
+                    enter = fadeIn(KiriSpring.Standard) + slideInVertically(initialOffsetY = { it / 2 }),
+                    exit = fadeOut(KiriSpring.Tight) + slideOutVertically(targetOffsetY = { it / 2 })
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .padding(bottom = 8.dp)
+                            .clip(CircleShape)
+                            .hazeEffect(state = hazeState, style = glassStyle)
+                            .border(
+                                width = 1.dp,
+                                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.45f),
+                                shape = CircleShape
+                            )
+                            .clickable(enabled = !isTranslating, onClick = onToggleTranslationOriginal)
+                            .padding(horizontal = 14.dp, vertical = 7.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        if (isTranslating) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(13.dp),
+                                strokeWidth = 1.8.dp,
+                                color = primaryColor
+                            )
+                            Text(
+                                text = kiriStr("translate_translating", R.string.translate_translating),
+                                style = MaterialTheme.typography.labelSmall,
+                                fontFamily = blumaFonts.control,
+                                fontWeight = FontWeight.SemiBold,
+                                color = onSurface
+                            )
+                        } else {
+                            Icon(
+                                imageVector = FrostedIcons.Translate,
+                                contentDescription = null,
+                                tint = primaryColor,
+                                modifier = Modifier.size(14.dp)
+                            )
+                            Text(
+                                text = if (showingOriginalTranslation) {
+                                    kiriStr("translate_chip_original", R.string.translate_chip_original)
+                                } else {
+                                    kiriStr("translate_chip_translated", R.string.translate_chip_translated)
+                                },
+                                style = MaterialTheme.typography.labelSmall,
+                                fontFamily = blumaFonts.control,
+                                fontWeight = FontWeight.SemiBold,
+                                color = onSurface
+                            )
+                        }
+                    }
+                }
+
+                AnimatedVisibility(
+                    visible = showBlumaGestureHint && !isEditingUrl && !findInPageVisible && !isTranslating && !isPageTranslated,
                     enter = fadeIn(KiriSpring.Standard) + slideInVertically(initialOffsetY = { it / 2 }),
                     exit = fadeOut(KiriSpring.Tight) + slideOutVertically(targetOffsetY = { it / 2 })
                 ) {
@@ -381,7 +414,7 @@ fun FrostedFloatingToolbar(
                     }
                 }
 
-                if (!isTop && isEditingUrl && suggestions.isNotEmpty()) {
+                if (isEditingUrl && suggestions.isNotEmpty()) {
                     SuggestionsDropdownCard(
                         hazeState = hazeState,
                         glassStyle = glassStyle,
@@ -397,7 +430,7 @@ fun FrostedFloatingToolbar(
                     Spacer(modifier = Modifier.height(8.dp))
                 }
 
-                if (!isTop && findInPageVisible) {
+                if (findInPageVisible) {
                     FindInPageBar(
                         hazeState = hazeState,
                         glassStyle = glassStyle,
@@ -415,197 +448,179 @@ fun FrostedFloatingToolbar(
                     Spacer(modifier = Modifier.height(8.dp))
                 }
 
-                val containerShape = when {
-                    effectiveStyle == NavBarStyle.CLASSIC && isTop -> RoundedCornerShape(bottomStart = 20.dp, bottomEnd = 20.dp)
-                    effectiveStyle == NavBarStyle.CLASSIC && !isTop -> RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
-                    else -> RoundedCornerShape(24.dp)
-                }
-                val innerInsetModifier = when {
-                    effectiveStyle == NavBarStyle.CLASSIC && isTop -> Modifier.statusBarsPadding()
-                    effectiveStyle == NavBarStyle.CLASSIC && !isTop -> Modifier.navigationBarsPadding()
-                    else -> Modifier
-                }
+                val containerShape = RoundedCornerShape(24.dp)
 
                 Box(
                     modifier = Modifier
                         .then(constrainedWidthModifier)
                         .graphicsLayer { translationX = animatedCapsuleOffsetX }
-                        .onSizeChanged { size ->
-                            if (isTop && !isClassicTopCompact && !isEditingUrl && !findInPageVisible) {
-                                with(density) { onExpandedBarHeightDp(size.height.toDp()) }
-                            }
-                        }
                         .animateContentSize(animationSpec = KiriSpring.standard())
                         .blumaLiquidGlass(
                             shape = containerShape,
                             hazeState = hazeState,
                             glassStyle = glassStyle,
                             isDarkSurface = isDarkSurface,
-                            isPrivate = isPrivate
+                            isPrivate = isPrivate,
+                            shadowElevation = 10.dp
                         )
                         .then(swipeGestureModifier)
                 ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .then(innerInsetModifier)
-                    ) {
-                        when {
-                            isEditingUrl -> {
-                                UrlEditingRow(
-                                    textFieldValue = textFieldValue,
-                                    clipboardText = clipboardText,
-                                    urlFocusRequester = urlFocusRequester,
-                                    primaryColor = primaryColor,
-                                    onSurface = onSurface,
-                                    urlFont = blumaFonts.ui,
-                                    controlFont = blumaFonts.control,
-                                    iconButtonColors = iconButtonColors,
-                                    onValueChange = {
-                                        textFieldValue = it
-                                        onUrlDraftChange(it.text)
-                                    },
-                                    onClear = {
-                                        if (textFieldValue.text.isNotEmpty()) {
-                                            textFieldValue = TextFieldValue("")
-                                            onUrlDraftChange("")
-                                        } else {
-                                            onEditingUrlChange(false)
-                                        }
-                                    },
-                                    onPasteAndGo = { pasted ->
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        if (isEditingUrl) {
+                            UrlEditingRow(
+                                textFieldValue = textFieldValue,
+                                clipboardText = clipboardText,
+                                urlFocusRequester = urlFocusRequester,
+                                primaryColor = primaryColor,
+                                onSurface = onSurface,
+                                urlFont = blumaFonts.ui,
+                                controlFont = blumaFonts.control,
+                                iconButtonColors = iconButtonColors,
+                                onValueChange = {
+                                    textFieldValue = it
+                                    onUrlDraftChange(it.text)
+                                },
+                                onClear = {
+                                    if (textFieldValue.text.isNotEmpty()) {
+                                        textFieldValue = TextFieldValue("")
+                                        onUrlDraftChange("")
+                                    } else {
                                         onEditingUrlChange(false)
-                                        onSubmitUrl(pasted)
-                                    },
-                                    onSubmit = {
-                                        onEditingUrlChange(false)
-                                        onSubmitUrl(textFieldValue.text)
                                     }
-                                )
-                            }
-
-                            isClassicTopCompact -> {
-                                Row(
+                                },
+                                onPasteAndGo = { pasted ->
+                                    onEditingUrlChange(false)
+                                    onSubmitUrl(pasted)
+                                },
+                                onSubmit = {
+                                    onEditingUrlChange(false)
+                                    onSubmitUrl(textFieldValue.text)
+                                }
+                            )
+                        } else {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .combinedClickable(
+                                        onClick = { onEditingUrlChange(true) },
+                                        onLongClick = onOpenPopupMenu
+                                    )
+                                    .padding(start = 10.dp, end = 6.dp, top = 7.dp, bottom = 7.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Box(
                                     modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clickable(onClick = onExpandFromCompact)
-                                        .padding(horizontal = 16.dp, vertical = 9.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.Center
+                                        .size(32.dp)
+                                        .clip(CircleShape)
+                                        .background(
+                                            if (isPrivate) {
+                                                MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.65f)
+                                            } else {
+                                                primaryColor.copy(alpha = 0.14f)
+                                            }
+                                        )
+                                        .clickable(enabled = !isHome, onClick = onOpenSiteInfo),
+                                    contentAlignment = Alignment.Center
                                 ) {
                                     Icon(
-                                        imageVector = if (isSecure) Icons.Filled.Lock else Icons.Filled.Search,
+                                        imageVector = when {
+                                            isPrivate -> FrostedIcons.Incognito
+                                            isHome -> FrostedIcons.Home
+                                            isSecure -> Icons.Filled.Lock
+                                            else -> FrostedIcons.Info
+                                        },
                                         contentDescription = null,
-                                        tint = primaryColor,
-                                        modifier = Modifier.size(14.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text(
-                                        text = displayLabel,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        fontFamily = blumaFonts.editorial,
-                                        color = onSurface,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
+                                        tint = when {
+                                            isPrivate -> MaterialTheme.colorScheme.tertiary
+                                            isSecure || isHome -> primaryColor
+                                            else -> MaterialTheme.colorScheme.error
+                                        },
+                                        modifier = Modifier.size(15.dp)
                                     )
                                 }
-                            }
-
-                            else -> {
-                                // Bluma Design: Clean single floating pill with Newsreader idle omnibox
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .combinedClickable(
-                                            onClick = { onEditingUrlChange(true) },
-                                            onLongClick = onOpenPopupMenu
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text(
+                                    text = displayLabel,
+                                    fontSize = 15.sp,
+                                    fontFamily = blumaFonts.editorial,
+                                    fontWeight = FontWeight.Medium,
+                                    color = onSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                if (!isHome && adBlockerEnabled && blockedAdsCount > 0) {
+                                    Text(
+                                        text = "$blockedAdsCount",
+                                        fontSize = 11.sp,
+                                        fontFamily = blumaFonts.ui,
+                                        style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = primaryColor,
+                                        modifier = Modifier
+                                            .clip(CircleShape)
+                                            .background(primaryColor.copy(alpha = 0.14f))
+                                            .padding(horizontal = 7.dp, vertical = 2.dp)
+                                    )
+                                }
+                                if (showReloadButton && !isHome) {
+                                    IconButton(
+                                        onClick = onReloadOrStop,
+                                        colors = iconButtonColors,
+                                        modifier = Modifier.size(34.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = if (isLoading) Icons.Filled.Close else Icons.Filled.Refresh,
+                                            contentDescription = if (isLoading) {
+                                                kiriStr("menu_stop", R.string.menu_stop)
+                                            } else {
+                                                kiriStr("menu_reload", R.string.menu_reload)
+                                            },
+                                            modifier = Modifier.size(17.dp)
                                         )
-                                        .padding(start = 10.dp, end = 6.dp, top = 7.dp, bottom = 7.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
+                                    }
+                                }
+                                if (showTabsButton) {
                                     Box(
                                         modifier = Modifier
-                                            .size(32.dp)
-                                            .clip(CircleShape)
-                                            .background(
-                                                if (isPrivate) {
-                                                    MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.65f)
-                                                } else {
-                                                    primaryColor.copy(alpha = 0.14f)
-                                                }
+                                            .size(28.dp)
+                                            .clip(RoundedCornerShape(8.dp))
+                                            .border(
+                                                width = 1.5.dp,
+                                                color = onSurface.copy(alpha = 0.78f),
+                                                shape = RoundedCornerShape(8.dp)
                                             )
-                                            .clickable(enabled = !isHome, onClick = onOpenSiteInfo),
+                                            .clickable(onClick = onOpenTabSwitcher),
                                         contentAlignment = Alignment.Center
                                     ) {
-                                        Icon(
-                                            imageVector = when {
-                                                isPrivate -> FrostedIcons.Incognito
-                                                isHome -> FrostedIcons.Home
-                                                isSecure -> Icons.Filled.Lock
-                                                else -> FrostedIcons.Info
-                                            },
-                                            contentDescription = null,
-                                            tint = when {
-                                                isPrivate -> MaterialTheme.colorScheme.tertiary
-                                                isSecure || isHome -> primaryColor
-                                                else -> MaterialTheme.colorScheme.error
-                                            },
-                                            modifier = Modifier.size(15.dp)
-                                        )
-                                    }
-                                    Text(
-                                        text = displayLabel,
-                                        fontSize = 15.sp,
-                                        fontFamily = blumaFonts.editorial,
-                                        fontWeight = FontWeight.Medium,
-                                        color = onSurface,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                    if (!isHome && adBlockerEnabled && blockedAdsCount > 0) {
                                         Text(
-                                            text = "$blockedAdsCount",
+                                            text = if (tabCount > 99) "99+" else tabCount.toString(),
                                             fontSize = 11.sp,
                                             fontFamily = blumaFonts.ui,
-                                            fontWeight = FontWeight.SemiBold,
-                                            color = primaryColor,
-                                            modifier = Modifier
-                                                .clip(CircleShape)
-                                                .background(primaryColor.copy(alpha = 0.14f))
-                                                .padding(horizontal = 7.dp, vertical = 2.dp)
-                                        )
-                                    }
-                                    IconButton(
-                                        onClick = onOpenPopupMenu,
-                                        colors = iconButtonColors,
-                                        modifier = Modifier.size(36.dp)
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Filled.MoreVert,
-                                            contentDescription = kiriStr("nav_menu", R.string.nav_menu),
-                                            modifier = Modifier.size(18.dp)
+                                            style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                                            fontWeight = FontWeight.Bold,
+                                            color = onSurface
                                         )
                                     }
                                 }
-                            }
-                        }
-
-                        if (isTop) {
-                            AnimatedVisibility(visible = isLoading, enter = fadeIn(), exit = fadeOut()) {
-                                LinearProgressIndicator(
-                                    progress = { animatedProgress },
-                                    modifier = Modifier.fillMaxWidth().height(2.5.dp),
-                                    color = primaryColor,
-                                    trackColor = primaryColor.copy(alpha = 0.14f)
-                                )
+                                IconButton(
+                                    onClick = onOpenPopupMenu,
+                                    colors = iconButtonColors,
+                                    modifier = Modifier.size(34.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.MoreVert,
+                                        contentDescription = kiriStr("nav_menu", R.string.nav_menu),
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
                             }
                         }
                     }
 
-                    // Bluma 2dp integrated Terracota progress bar clipped cleanly along bottom edge of pill
-                    if (!isTop && isLoading) {
+                    // Integrated 2dp Terracota progress bar along bottom edge of pill
+                    if (isLoading) {
                         LinearProgressIndicator(
                             progress = { animatedProgress },
                             modifier = Modifier
@@ -616,63 +631,6 @@ fun FrostedFloatingToolbar(
                             trackColor = primaryColor.copy(alpha = 0.14f)
                         )
                     }
-                }
-
-                if (isTop && effectiveStyle == NavBarStyle.PILL && !isHome) {
-                    val surfaceColor = MaterialTheme.colorScheme.surface
-                    val microBlurRadius = blurRadius.coerceAtLeast(8.dp)
-                    Spacer(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(10.dp)
-                            .hazeEffect(state = hazeState) {
-                                backgroundColor = Color.Transparent
-                                this.blurRadius = microBlurRadius
-                                progressive = HazeProgressive.verticalGradient(
-                                    startIntensity = 1f,
-                                    endIntensity = 0f
-                                )
-                            }
-                            .background(
-                                Brush.verticalGradient(
-                                    listOf(surfaceColor.copy(alpha = 0.25f), Color.Transparent)
-                                )
-                            )
-                    )
-                }
-
-                if (isTop && isEditingUrl && suggestions.isNotEmpty()) {
-                    Spacer(modifier = Modifier.height(6.dp))
-                    SuggestionsDropdownCard(
-                        hazeState = hazeState,
-                        glassStyle = glassStyle,
-                        isDarkSurface = isDarkSurface,
-                        suggestions = suggestions,
-                        urlFont = blumaFonts.ui,
-                        onSelectSuggestion = { suggestion ->
-                            onEditingUrlChange(false)
-                            onSubmitUrl(suggestion.url ?: suggestion.text)
-                        },
-                        modifier = constrainedWidthModifier
-                    )
-                }
-
-                if (isTop && findInPageVisible) {
-                    Spacer(modifier = Modifier.height(6.dp))
-                    FindInPageBar(
-                        hazeState = hazeState,
-                        glassStyle = glassStyle,
-                        isDarkSurface = isDarkSurface,
-                        query = findQuery,
-                        activeMatch = findActiveMatch,
-                        totalMatches = findTotalMatches,
-                        focusRequester = findFocusRequester,
-                        iconButtonColors = iconButtonColors,
-                        onQueryChange = onFindQueryChange,
-                        onFindNext = onFindNext,
-                        onClose = onCloseFindInPage,
-                        modifier = constrainedWidthModifier
-                    )
                 }
             }
         }
@@ -793,7 +751,8 @@ private fun SuggestionsDropdownCard(
                 shape = cardShape,
                 hazeState = hazeState,
                 glassStyle = glassStyle,
-                isDarkSurface = isDarkSurface
+                isDarkSurface = isDarkSurface,
+                shadowElevation = 8.dp
             )
             .padding(vertical = 4.dp)
     ) {
@@ -873,7 +832,8 @@ private fun FindInPageBar(
                 shape = CircleShape,
                 hazeState = hazeState,
                 glassStyle = glassStyle,
-                isDarkSurface = isDarkSurface
+                isDarkSurface = isDarkSurface,
+                shadowElevation = 8.dp
             )
             .padding(horizontal = 12.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically

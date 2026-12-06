@@ -221,7 +221,13 @@ class BrowserSettingsStore(context: Context) {
         private set
     var customColorArgb by mutableStateOf(prefs.getLong(KEY_CUSTOM_COLOR_ARGB, 0xFFD97757L))
         private set
-    var snapToPantone by mutableStateOf(prefs.getBoolean(KEY_SNAP_PANTONE, true))
+    var snapToCuratedTone by mutableStateOf(prefs.getBoolean(KEY_SNAP_TONE, true))
+        private set
+    var hasCompletedOnboarding by mutableStateOf(prefs.getBoolean(KEY_ONBOARDING_DONE, false))
+        private set
+    var showPillReloadButton by mutableStateOf(prefs.getBoolean(KEY_PILL_RELOAD, true))
+        private set
+    var showPillTabsButton by mutableStateOf(prefs.getBoolean(KEY_PILL_TABS, true))
         private set
     var downloadsViewMode by mutableStateOf(readEnum(KEY_DOWNLOADS_VIEW, DownloadsViewMode.GRID))
         private set
@@ -231,7 +237,7 @@ class BrowserSettingsStore(context: Context) {
         private set
     var blurRadiusDp by mutableFloatStateOf(prefs.getFloat(KEY_BLUR_RADIUS, 22f).coerceIn(0f, 40f))
         private set
-    var glassOpacity by mutableFloatStateOf(prefs.getFloat(KEY_GLASS_OPACITY, 0.78f).coerceIn(0.10f, 0.95f))
+    var glassOpacity by mutableFloatStateOf(prefs.getFloat(KEY_GLASS_OPACITY, 0.86f).coerceIn(0.10f, 0.95f))
         private set
     var topFadeIntensity by mutableFloatStateOf(prefs.getFloat(KEY_TOP_FADE, 0.65f).coerceIn(0.10f, 1.0f))
         private set
@@ -400,9 +406,29 @@ class BrowserSettingsStore(context: Context) {
         prefs.edit().putLong(KEY_CUSTOM_COLOR_ARGB, value).apply()
     }
 
-    fun updateSnapToPantone(value: Boolean) {
-        snapToPantone = value
-        prefs.edit().putBoolean(KEY_SNAP_PANTONE, value).apply()
+    fun updateSnapToCuratedTone(value: Boolean) {
+        snapToCuratedTone = value
+        prefs.edit().putBoolean(KEY_SNAP_TONE, value).apply()
+    }
+
+    fun completeOnboarding() {
+        hasCompletedOnboarding = true
+        prefs.edit().putBoolean(KEY_ONBOARDING_DONE, true).apply()
+    }
+
+    fun reopenOnboarding() {
+        hasCompletedOnboarding = false
+        prefs.edit().putBoolean(KEY_ONBOARDING_DONE, false).apply()
+    }
+
+    fun updateShowPillReloadButton(value: Boolean) {
+        showPillReloadButton = value
+        prefs.edit().putBoolean(KEY_PILL_RELOAD, value).apply()
+    }
+
+    fun updateShowPillTabsButton(value: Boolean) {
+        showPillTabsButton = value
+        prefs.edit().putBoolean(KEY_PILL_TABS, value).apply()
     }
 
     fun updateDownloadsViewMode(value: DownloadsViewMode) {
@@ -1320,7 +1346,10 @@ class BrowserSettingsStore(context: Context) {
         private const val KEY_BLUMA_ACCENT = "bluma_accent_style"
         private const val KEY_COLOR_SOURCE = "color_source_mode"
         private const val KEY_CUSTOM_COLOR_ARGB = "custom_color_argb"
-        private const val KEY_SNAP_PANTONE = "snap_to_pantone"
+        private const val KEY_SNAP_TONE = "snap_to_pantone"
+        private const val KEY_ONBOARDING_DONE = "onboarding_v3_completed"
+        private const val KEY_PILL_RELOAD = "pill_show_reload"
+        private const val KEY_PILL_TABS = "pill_show_tabs"
         private const val KEY_DOWNLOADS_VIEW = "downloads_view_mode"
         private const val KEY_PREVIEW_FEATURES = "preview_features_enabled"
         private const val KEY_UPDATE_CHANNEL = "update_channel"

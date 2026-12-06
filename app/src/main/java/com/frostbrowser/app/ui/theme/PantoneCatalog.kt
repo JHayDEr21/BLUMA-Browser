@@ -4,8 +4,10 @@ import android.graphics.Color as AndroidColor
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,6 +18,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -42,56 +45,56 @@ import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 
 @Immutable
-data class PantoneSwatch(
-    val code: String,
+data class CalibratedSwatch(
     val name: String,
     val argb: Long
 ) {
     val color: Color get() = Color(argb)
+    val hexLabel: String get() = String.format("#%06X", argb and 0xFFFFFF)
 }
 
-object PantoneCatalog {
+object CalibratedColorCatalog {
 
-    val swatches: List<PantoneSwatch> = listOf(
-        PantoneSwatch("PANTONE 16-1448 TCX", "Terracotta", 0xFFD97757),
-        PantoneSwatch("PANTONE 13-1023 TCX", "Peach Fuzz", 0xFFFFBE98),
-        PantoneSwatch("PANTONE 15-1231 TCX", "Honey Amber", 0xFFE8A87C),
-        PantoneSwatch("PANTONE 16-1546 TCX", "Living Coral", 0xFFFF6F61),
-        PantoneSwatch("PANTONE 18-1750 TCX", "Viva Magenta", 0xFFBB2649),
-        PantoneSwatch("PANTONE 19-1664 TCX", "True Red", 0xFFBF1932),
-        PantoneSwatch("PANTONE 17-1463 TCX", "Tangerine Tango", 0xFFDD4124),
-        PantoneSwatch("PANTONE 14-0756 TCX", "Primrose Yellow", 0xFFF6D155),
-        PantoneSwatch("PANTONE 13-0647 TCX", "Illuminating", 0xFFF5DF4D),
-        PantoneSwatch("PANTONE 15-0343 TCX", "Greenery", 0xFF88B04B),
-        PantoneSwatch("PANTONE 17-5641 TCX", "Emerald", 0xFF009B77),
-        PantoneSwatch("PANTONE 15-5519 TCX", "Turquoise", 0xFF45B5AA),
-        PantoneSwatch("PANTONE 16-4529 TCX", "Blue Curacao", 0xFF32BECC),
-        PantoneSwatch("PANTONE 14-4811 TCX", "Aqua Sky", 0xFF7BC4C4),
-        PantoneSwatch("PANTONE 15-3919 TCX", "Serenity", 0xFF92A8D1),
-        PantoneSwatch("PANTONE 19-4052 TCX", "Classic Blue", 0xFF0F4C81),
-        PantoneSwatch("PANTONE 19-3952 TCX", "Cobalt", 0xFF0047AB),
-        PantoneSwatch("PANTONE 17-3938 TCX", "Very Peri", 0xFF6667AB),
-        PantoneSwatch("PANTONE 18-3838 TCX", "Ultra Violet", 0xFF5F4B8B),
-        PantoneSwatch("PANTONE 18-3224 TCX", "Radiant Orchid", 0xFFB163A3),
-        PantoneSwatch("PANTONE 13-1520 TCX", "Rose Quartz", 0xFFF7CAC9),
-        PantoneSwatch("PANTONE 17-1937 TCX", "Hot Pink", 0xFFE55982),
-        PantoneSwatch("PANTONE 19-1860 TCX", "Crimson", 0xFFAE0E36),
-        PantoneSwatch("PANTONE 18-1438 TCX", "Marsala", 0xFF955251),
-        PantoneSwatch("PANTONE 17-1230 TCX", "Mocha Mousse", 0xFFA47864),
-        PantoneSwatch("PANTONE 18-1027 TCX", "Roasted Coffee", 0xFF6B4C3B),
-        PantoneSwatch("PANTONE 14-1118 TCX", "Warm Sand", 0xFFC5AE91),
-        PantoneSwatch("PANTONE 16-1105 TCX", "Warm Taupe", 0xFFAF9483),
-        PantoneSwatch("PANTONE 17-5104 TCX", "Ultimate Gray", 0xFF939597),
-        PantoneSwatch("PANTONE 19-4104 TCX", "Anthracite", 0xFF3E4246),
-        PantoneSwatch("PANTONE 18-4528 TCX", "Aegean Blue", 0xFF347B98),
-        PantoneSwatch("PANTONE 19-4914 TCX", "Deep Teal", 0xFF1F5F61),
-        PantoneSwatch("PANTONE 16-5932 TCX", "Mint Leaf", 0xFF4FB08B),
-        PantoneSwatch("PANTONE 19-5420 TCX", "Forest Moss", 0xFF2E5A44),
-        PantoneSwatch("PANTONE 15-1626 TCX", "Desert Rose", 0xFFCF6977),
-        PantoneSwatch("PANTONE 16-3823 TCX", "Lavender Mist", 0xFF9A8EC4)
+    val swatches: List<CalibratedSwatch> = listOf(
+        CalibratedSwatch("Terracotta", 0xFFD97757),
+        CalibratedSwatch("Warm Peach", 0xFFFFBE98),
+        CalibratedSwatch("Honey Amber", 0xFFE8A87C),
+        CalibratedSwatch("Living Coral", 0xFFFF6F61),
+        CalibratedSwatch("Crimson Rose", 0xFFBB2649),
+        CalibratedSwatch("Ruby Red", 0xFFBF1932),
+        CalibratedSwatch("Tangerine", 0xFFDD4124),
+        CalibratedSwatch("Saffron Gold", 0xFFF6D155),
+        CalibratedSwatch("Sunlit Ochre", 0xFFF5DF4D),
+        CalibratedSwatch("Sage Olive", 0xFF88B04B),
+        CalibratedSwatch("Emerald", 0xFF009B77),
+        CalibratedSwatch("Turquoise", 0xFF45B5AA),
+        CalibratedSwatch("Lagoon Cyan", 0xFF32BECC),
+        CalibratedSwatch("Aqua Mist", 0xFF7BC4C4),
+        CalibratedSwatch("Sky Serenity", 0xFF92A8D1),
+        CalibratedSwatch("Classic Blue", 0xFF0F4C81),
+        CalibratedSwatch("Cobalt", 0xFF0047AB),
+        CalibratedSwatch("Periwinkle", 0xFF6667AB),
+        CalibratedSwatch("Violet Dusk", 0xFF5F4B8B),
+        CalibratedSwatch("Orchid Plum", 0xFFB163A3),
+        CalibratedSwatch("Blush Quartz", 0xFFF7CAC9),
+        CalibratedSwatch("Flamingo Pink", 0xFFE55982),
+        CalibratedSwatch("Garnet", 0xFFAE0E36),
+        CalibratedSwatch("Marsala Wine", 0xFF955251),
+        CalibratedSwatch("Mocha Clay", 0xFFA47864),
+        CalibratedSwatch("Espresso", 0xFF6B4C3B),
+        CalibratedSwatch("Warm Sand", 0xFFC5AE91),
+        CalibratedSwatch("Taupe Stone", 0xFFAF9483),
+        CalibratedSwatch("Slate Mist", 0xFF939597),
+        CalibratedSwatch("Graphite", 0xFF3E4246),
+        CalibratedSwatch("Aegean Blue", 0xFF347B98),
+        CalibratedSwatch("Deep Teal", 0xFF1F5F61),
+        CalibratedSwatch("Mint Leaf", 0xFF4FB08B),
+        CalibratedSwatch("Forest Moss", 0xFF2E5A44),
+        CalibratedSwatch("Desert Rose", 0xFFCF6977),
+        CalibratedSwatch("Lavender Mist", 0xFF9A8EC4)
     )
 
-    fun nearestPantone(color: Color): PantoneSwatch {
+    fun nearestSwatch(color: Color): CalibratedSwatch {
         val r = (color.red * 255f).roundToInt()
         val g = (color.green * 255f).roundToInt()
         val b = (color.blue * 255f).roundToInt()
@@ -102,7 +105,6 @@ object PantoneCatalog {
             val dr = r - sr
             val dg = g - sg
             val db = b - sb
-            // Perceptually weighted RGB distance
             2 * dr * dr + 4 * dg * dg + 3 * db * db
         }
     }
@@ -120,29 +122,29 @@ object PantoneCatalog {
 }
 
 @Composable
-fun PantoneHsvColorPicker(
+fun CustomHsvColorPicker(
     selectedColorArgb: Long,
-    snapToPantone: Boolean,
+    snapToCurated: Boolean,
     snapTitle: String,
     hueLabel: String,
-    onSnapToPantoneChange: (Boolean) -> Unit,
+    onSnapToCuratedChange: (Boolean) -> Unit,
     onColorSelected: (Long) -> Unit
 ) {
-    val initialHsv = remember(selectedColorArgb) { PantoneCatalog.colorToHsv(selectedColorArgb) }
+    val initialHsv = remember(selectedColorArgb) { CalibratedColorCatalog.colorToHsv(selectedColorArgb) }
     var hue by remember(selectedColorArgb) { mutableFloatStateOf(initialHsv.first) }
     var sat by remember(selectedColorArgb) { mutableFloatStateOf(initialHsv.second.coerceAtLeast(0.15f)) }
     var brightness by remember(selectedColorArgb) { mutableFloatStateOf(initialHsv.third.coerceAtLeast(0.25f)) }
 
     val activeColor = Color(selectedColorArgb)
-    val pantoneMatch = remember(selectedColorArgb) { PantoneCatalog.nearestPantone(activeColor) }
+    val matchedSwatch = remember(selectedColorArgb) { CalibratedColorCatalog.nearestSwatch(activeColor) }
 
     val applyHsv = { h: Float, s: Float, v: Float ->
         hue = h
         sat = s
         brightness = v
-        val raw = PantoneCatalog.hsvToColor(h, s, v)
-        val outArgb = if (snapToPantone) {
-            PantoneCatalog.nearestPantone(raw).argb
+        val raw = CalibratedColorCatalog.hsvToColor(h, s, v)
+        val outArgb = if (snapToCurated) {
+            CalibratedColorCatalog.nearestSwatch(raw).argb
         } else {
             raw.toArgb().toLong() and 0xFFFFFFFFL
         }
@@ -161,14 +163,14 @@ fun PantoneHsvColorPicker(
             Canvas(
                 modifier = Modifier
                     .matchParentSize()
-                    .pointerInput(snapToPantone, hue) {
+                    .pointerInput(snapToCurated, hue) {
                         detectTapGestures { offset ->
                             val s = (offset.x / size.width.toFloat()).coerceIn(0f, 1f)
                             val v = (1f - offset.y / size.height.toFloat()).coerceIn(0f, 1f)
                             applyHsv(hue, s, v)
                         }
                     }
-                    .pointerInput(snapToPantone, hue) {
+                    .pointerInput(snapToCurated, hue) {
                         detectDragGestures { change, _ ->
                             change.consume()
                             val s = (change.position.x / size.width.toFloat()).coerceIn(0f, 1f)
@@ -177,7 +179,7 @@ fun PantoneHsvColorPicker(
                         }
                     }
             ) {
-                val huePure = PantoneCatalog.hsvToColor(hue, 1f, 1f)
+                val huePure = CalibratedColorCatalog.hsvToColor(hue, 1f, 1f)
                 drawRect(Brush.horizontalGradient(listOf(Color.White, huePure)))
                 drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color.Black)))
                 val cx = sat.coerceIn(0f, 1f) * size.width
@@ -203,7 +205,31 @@ fun PantoneHsvColorPicker(
             valueRange = 0f..360f
         )
 
-        // Snap to Pantone Toggle + Matched Swatch Badge
+        // Curated High-Harmony Swatches Row
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            CalibratedColorCatalog.swatches.forEach { swatch ->
+                val isSelected = (selectedColorArgb and 0xFFFFFFL) == (swatch.argb and 0xFFFFFFL)
+                Box(
+                    modifier = Modifier
+                        .size(30.dp)
+                        .clip(CircleShape)
+                        .background(swatch.color)
+                        .border(
+                            width = if (isSelected) 2.4.dp else 0.8.dp,
+                            color = if (isSelected) MaterialTheme.colorScheme.onSurface else Color.White.copy(alpha = 0.32f),
+                            shape = CircleShape
+                        )
+                        .clickable { onColorSelected(swatch.argb) }
+                )
+            }
+        }
+
+        // Snap to curated tone toggle
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
@@ -216,16 +242,17 @@ fun PantoneHsvColorPicker(
                 modifier = Modifier.weight(1f)
             )
             Switch(
-                checked = snapToPantone,
+                checked = snapToCurated,
                 onCheckedChange = { checked ->
-                    onSnapToPantoneChange(checked)
+                    onSnapToCuratedChange(checked)
                     if (checked) {
-                        onColorSelected(PantoneCatalog.nearestPantone(activeColor).argb)
+                        onColorSelected(CalibratedColorCatalog.nearestSwatch(activeColor).argb)
                     }
                 }
             )
         }
 
+        // Active color summary badge (name or HEX only)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -245,12 +272,12 @@ fun PantoneHsvColorPicker(
             Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = if (snapToPantone) pantoneMatch.name else String.format("#%06X", selectedColorArgb and 0xFFFFFF),
+                    text = if (snapToCurated) matchedSwatch.name else String.format("#%06X", selectedColorArgb and 0xFFFFFF),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold
                 )
                 Text(
-                    text = if (snapToPantone) pantoneMatch.code else "Custom HSV",
+                    text = if (snapToCurated) matchedSwatch.hexLabel else "HSV",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.primary
                 )

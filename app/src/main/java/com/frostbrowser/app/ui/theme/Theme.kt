@@ -86,44 +86,39 @@ fun buildTypographyWithFontFamily(fontFamily: FontFamily): Typography {
     )
 }
 
-private fun buildBlumaColorScheme(
+private fun buildClassicBlumaColorScheme(
     palette: ThemePaletteTokens,
     darkTheme: Boolean,
-    accentStyle: BlumaAccentStyle,
-    customSeedColor: Color?
+    isAmoled: Boolean,
+    accentStyle: BlumaAccentStyle
 ): ColorScheme {
-    val primary = customSeedColor
-        ?: Color(if (darkTheme) accentStyle.darkPrimaryArgb else accentStyle.lightPrimaryArgb)
-    val secondary = if (customSeedColor != null) {
-        Color(
-            red = (customSeedColor.red * 0.85f + 0.12f).coerceIn(0f, 1f),
-            green = (customSeedColor.green * 0.85f + 0.12f).coerceIn(0f, 1f),
-            blue = (customSeedColor.blue * 0.85f + 0.12f).coerceIn(0f, 1f)
-        )
-    } else {
-        Color(if (darkTheme) accentStyle.darkSecondaryArgb else accentStyle.lightSecondaryArgb)
-    }
+    val primary = Color(if (darkTheme) accentStyle.darkPrimaryArgb else accentStyle.lightPrimaryArgb)
+    val secondary = Color(if (darkTheme) accentStyle.darkSecondaryArgb else accentStyle.lightSecondaryArgb)
     val onPrimary = if (primary.luminance() > 0.52f) Color(0xFF141210) else Color.White
 
     return if (darkTheme) {
+        val bg = if (isAmoled) Color.Black else Color(0xFF12100E)
+        val card = if (isAmoled) Color(0xFF0A0807) else Color(0xFF1D1916)
+        val elevated = if (isAmoled) Color(0xFF100D0B) else Color(0xFF241F1B)
         darkColorScheme(
             primary = primary,
             onPrimary = onPrimary,
             primaryContainer = primary.copy(alpha = 0.24f),
             onPrimaryContainer = palette.textPrimary,
             secondary = secondary,
-            secondaryContainer = palette.surfaceElevated.copy(alpha = 1f),
+            secondaryContainer = elevated,
             onSecondaryContainer = palette.textPrimary,
-            background = palette.bgBase,
-            surface = palette.bgBase,
-            surfaceContainerLowest = palette.bgBase,
-            surfaceContainerLow = Color(palette.surfaceGlass.red, palette.surfaceGlass.green, palette.surfaceGlass.blue, 1f),
-            surfaceContainer = Color(palette.surfaceGlass.red, palette.surfaceGlass.green, palette.surfaceGlass.blue, 1f),
-            surfaceContainerHigh = Color(palette.surfaceElevated.red, palette.surfaceElevated.green, palette.surfaceElevated.blue, 1f),
-            surfaceContainerHighest = Color(palette.surfaceElevated.red, palette.surfaceElevated.green, palette.surfaceElevated.blue, 1f),
+            background = bg,
+            surface = bg,
+            surfaceDim = bg,
+            surfaceContainerLowest = bg,
+            surfaceContainerLow = card,
+            surfaceContainer = card,
+            surfaceContainerHigh = card,
+            surfaceContainerHighest = elevated,
             onSurface = palette.textPrimary,
             onSurfaceVariant = palette.textSecondary,
-            outlineVariant = palette.borderGlass
+            outlineVariant = if (isAmoled) Color(0x28E8A87C) else palette.borderGlass
         )
     } else {
         lightColorScheme(
@@ -132,7 +127,7 @@ private fun buildBlumaColorScheme(
             primaryContainer = primary.copy(alpha = 0.16f),
             onPrimaryContainer = palette.textPrimary,
             secondary = secondary,
-            secondaryContainer = palette.surfaceElevated.copy(alpha = 1f),
+            secondaryContainer = Color(palette.surfaceElevated.red, palette.surfaceElevated.green, palette.surfaceElevated.blue, 1f),
             onSecondaryContainer = palette.textPrimary,
             background = palette.bgBase,
             surface = palette.bgBase,
@@ -162,27 +157,46 @@ fun FrostBrowserTheme(
 ) {
     val context = LocalContext.current
     val darkTheme = resolveDarkTheme(themeMode)
+    val isAmoled = themeMode == AppThemeMode.AMOLED && darkTheme
     val palette = if (darkTheme) packTokens.dark else packTokens.light
 
     val useMaterialYou = colorSourceMode == ColorSourceMode.WALLPAPER &&
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 
-    val baseScheme = if (useMaterialYou) {
-        if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-    } else {
-        val seedColor = if (colorSourceMode == ColorSourceMode.CUSTOM) Color(customColorArgb) else null
-        buildBlumaColorScheme(palette, darkTheme, accentStyle, seedColor)
-    }
-
-    val colorScheme = if (themeMode == AppThemeMode.AMOLED && useMaterialYou) {
-        baseScheme.copy(
-            background = Color.Black,
-            surface = Color.Black,
-            surfaceDim = Color.Black,
-            surfaceContainerLowest = Color.Black
-        )
-    } else {
-        baseScheme
+    val colorScheme = when {
+        useMaterialYou -> {
+            val base = if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+            if (isAmoled) {
+                base.copy(
+                    background = Color.Black,
+                    surface = Color.Black,
+                    surfaceDim = Color.Black,
+                    surfaceContainerLowest = Color.Black,
+                    surfaceContainerLow = Color(0xFF0A0807),
+                    surfaceContainer = Color(0xFF0A0807),
+                    surfaceContainerHigh = Color(0xFF0A0807),
+                    surfaceContainerHighest = Color(0xFF100D0B),
+                    outlineVariant = base.primary.copy(alpha = 0.22f)
+                )
+            } else {
+                base
+            }
+        }
+        colorSourceMode == ColorSourceMode.CUSTOM -> {
+            TonalColorEngine.buildCustomColorScheme(
+                seedColor = Color(customColorArgb),
+                darkTheme = darkTheme,
+                isAmoled = isAmoled
+            )
+        }
+        else -> {
+            buildClassicBlumaColorScheme(
+                palette = palette,
+                darkTheme = darkTheme,
+                isAmoled = isAmoled,
+                accentStyle = accentStyle
+            )
+        }
     }
 
     val customFontFamily = remember(customFontPath) {
@@ -213,9 +227,12 @@ fun FrostBrowserTheme(
             LocalContentColor provides MaterialTheme.colorScheme.onSurface,
             LocalCustomFontFamily provides effectiveFonts.editorial,
             LocalBlumaFonts provides effectiveFonts,
-            LocalThemePackTokens provides packTokens
+            LocalThemePackTokens provides packTokens,
+            LocalIsAmoledMode provides isAmoled
         ) {
             content()
         }
     }
 }
+
+val LocalIsAmoledMode = androidx.compose.runtime.compositionLocalOf { false }

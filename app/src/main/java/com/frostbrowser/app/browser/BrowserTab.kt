@@ -187,9 +187,19 @@ class BrowserTab(
     var suspendedUrl: String? = null
     var suspendedScrollY by mutableIntStateOf(0)
     var pendingRestoreScrollY: Int = 0
+    var isTranslating by mutableStateOf(false)
+    var isPageTranslated by mutableStateOf(false)
+    var showingOriginalTranslation by mutableStateOf(false)
+    var translatedTargetLang by mutableStateOf("")
 
     fun captureLightweightPreview() {
-        if (url == TabManager.FROST_HOME_URL || webView.width <= 0 || webView.height <= 0) {
+        if (url == TabManager.FROST_HOME_URL ||
+            pageErrorMessage != null ||
+            isSuspended ||
+            isLoading ||
+            webView.width <= 0 ||
+            webView.height <= 0
+        ) {
             return
         }
         runCatching {

@@ -4,7 +4,6 @@ import android.app.DownloadManager
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.net.Uri
 import android.text.format.DateUtils
 import android.widget.Toast
@@ -74,10 +73,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.FileProvider
 import com.frostbrowser.app.R
 import com.frostbrowser.app.browser.BookmarkEntry
 import com.frostbrowser.app.browser.BrowserDataStore
 import com.frostbrowser.app.browser.DownloadEntry
+import com.frostbrowser.app.browser.DownloadPreview
+import com.frostbrowser.app.browser.DownloadPreviewLoader
 import com.frostbrowser.app.browser.FaviconLoader
 import com.frostbrowser.app.browser.HistoryEntry
 import com.frostbrowser.app.i18n.LocaleManager
@@ -91,8 +93,7 @@ import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.HazeStyle
 import dev.chrisbanes.haze.HazeTint
 import dev.chrisbanes.haze.hazeEffect
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import java.io.File
 import java.text.DateFormat
 import java.util.Date
 
@@ -261,10 +262,13 @@ fun DownloadsSheet(
 
     val openEntry: (DownloadEntry) -> Unit = { entry ->
         val opened = runCatching {
-            val dm = context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
-            val fileUri = if (entry.downloadManagerId > 0L) {
-                dm.getUriForDownloadedFile(entry.downloadManagerId)
-            } else null
+            val storedUri = DownloadPreviewLoader.resolveEntryUri(context, entry)
+            val fileUri = if (storedUri?.scheme == "file") {
+                val file = File(storedUri.path ?: return@runCatching false)
+                FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+            } else {
+                storedUri
+            }
             if (fileUri != null) {
                 val viewIntent = Intent(Intent.ACTION_VIEW).apply {
                     setDataAndType(fileUri, entry.mimeType.ifBlank { "*/*" })
@@ -582,7 +586,7 @@ private data class DownloadFileKind(
     val badge: String,
     val labelKey: String,
     val labelRes: Int,
-    val isImage: Boolean
+    val previewKind: DownloadPreviewLoader.PreviewKind
 )
 
 private fun classifyDownloadType(fileName: String, mimeType: String): DownloadFileKind {
@@ -590,53 +594,42 @@ private fun classifyDownloadType(fileName: String, mimeType: String): DownloadFi
     val mime = mimeType.lowercase()
     return when {
         mime.startsWith("image/") || ext in setOf("png", "jpg", "jpeg", "webp", "gif", "bmp", "heic", "svg") ->
-            DownloadFileKind(FrostedIcons.Wallpaper, ext.uppercase().ifBlank { "IMG" }, "dl_type_image", R.string.dl_type_image, true)
+            DownloadFileKind(FrostedIcons.Wallpaper, ext.uppercase().ifBlank { "IMG" }, "dl_type_image", R.string.dl_type_image, DownloadPreviewLoader.PreviewKind.IMAGE)
         mime.startsWith("video/") || ext in setOf("mp4", "mkv", "webm", "mov", "avi") ->
-            DownloadFileKind(FrostedIcons.VideoFile, ext.uppercase().ifBlank { "VID" }, "dl_type_video", R.string.dl_type_video, false)
+            DownloadFileKind(FrostedIcons.VideoFile, ext.uppercase().ifBlank { "VID" }, "dl_type_video", R.string.dl_type_video, DownloadPreviewLoader.PreviewKind.VIDEO)
         mime.startsWith("audio/") || ext in setOf("mp3", "wav", "flac", "ogg", "m4a", "aac") ->
-            DownloadFileKind(FrostedIcons.AudioFile, ext.uppercase().ifBlank { "AUD" }, "dl_type_audio", R.string.dl_type_audio, false)
+            DownloadFileKind(FrostedIcons.AudioFile, ext.uppercase().ifBlank { "AUD" }, "dl_type_audio", R.string.dl_type_audio, DownloadPreviewLoader.PreviewKind.OTHER)
         ext == "apk" || mime.contains("android.package-archive") ->
-            DownloadFileKind(FrostedIcons.Download, "APK", "dl_type_apk", R.string.dl_type_apk, false)
+            DownloadFileKind(FrostedIcons.Download, "APK", "dl_type_apk", R.string.dl_type_apk, DownloadPreviewLoader.PreviewKind.APK)
         ext in setOf("zip", "rar", "7z", "tar", "gz", "bz2", "xz") || mime.contains("zip") || mime.contains("compressed") ->
-            DownloadFileKind(FrostedIcons.ArchiveFile, ext.uppercase().ifBlank { "ZIP" }, "dl_type_archive", R.string.dl_type_archive, false)
+            DownloadFileKind(FrostedIcons.ArchiveFile, ext.uppercase().ifBlank { "ZIP" }, "dl_type_archive", R.string.dl_type_archive, DownloadPreviewLoader.PreviewKind.OTHER)
         mime == "application/pdf" || mime.startsWith("text/") || ext in setOf("pdf", "doc", "docx", "txt", "csv", "xls", "xlsx", "ppt", "pptx", "epub", "md") ->
-            DownloadFileKind(FrostedIcons.FileDoc, ext.uppercase().ifBlank { "DOC" }, "dl_type_document", R.string.dl_type_document, false)
+            DownloadFileKind(
+                FrostedIcons.FileDoc,
+                ext.uppercase().ifBlank { "DOC" },
+                "dl_type_document",
+                R.string.dl_type_document,
+                if (mime == "application/pdf" || ext == "pdf") DownloadPreviewLoader.PreviewKind.PDF
+                else DownloadPreviewLoader.PreviewKind.OTHER
+            )
         else ->
-            DownloadFileKind(FrostedIcons.FileDoc, ext.uppercase().take(4).ifBlank { "FILE" }, "dl_type_file", R.string.dl_type_file, false)
+            DownloadFileKind(FrostedIcons.FileDoc, ext.uppercase().take(4).ifBlank { "FILE" }, "dl_type_file", R.string.dl_type_file, DownloadPreviewLoader.PreviewKind.OTHER)
     }
 }
 
 @Composable
-private fun rememberDownloadThumbnail(entry: DownloadEntry, isImage: Boolean): Bitmap? {
+private fun rememberDownloadPreview(
+    entry: DownloadEntry,
+    kind: DownloadPreviewLoader.PreviewKind
+): DownloadPreview? {
     val context = LocalContext.current
-    val bmp by produceState<Bitmap?>(initialValue = null, key1 = entry.id, key2 = isImage) {
-        if (!isImage || entry.downloadManagerId <= 0L) {
-            value = null
-            return@produceState
-        }
-        value = withContext(Dispatchers.IO) {
-            runCatching {
-                val dm = context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
-                val fileUri = dm.getUriForDownloadedFile(entry.downloadManagerId) ?: return@runCatching null
-                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-                context.contentResolver.openInputStream(fileUri)?.use { stream ->
-                    BitmapFactory.decodeStream(stream, null, bounds)
-                }
-                val maxDim = maxOf(bounds.outWidth, bounds.outHeight)
-                if (maxDim <= 0) return@runCatching null
-                var sample = 1
-                while (maxDim / sample > 360) sample *= 2
-                val opts = BitmapFactory.Options().apply {
-                    inSampleSize = sample
-                    inPreferredConfig = Bitmap.Config.RGB_565
-                }
-                context.contentResolver.openInputStream(fileUri)?.use { stream ->
-                    BitmapFactory.decodeStream(stream, null, opts)
-                }
-            }.getOrNull()
-        }
+    val preview by produceState<DownloadPreview?>(
+        initialValue = null,
+        key1 = "${entry.id}_${entry.downloadManagerId}_${entry.localPath}_${kind.name}"
+    ) {
+        value = DownloadPreviewLoader.loadPreview(context, entry, kind)
     }
-    return bmp
+    return preview
 }
 
 @Composable
@@ -650,7 +643,7 @@ private fun DownloadGridCard(
     val fileKind = remember(entry.fileName, entry.mimeType) {
         classifyDownloadType(entry.fileName, entry.mimeType)
     }
-    val thumb = rememberDownloadThumbnail(entry, fileKind.isImage)
+    val preview = rememberDownloadPreview(entry, fileKind.previewKind)
     val blumaFonts = LocalBlumaFonts.current
     val cardShape = RoundedCornerShape(20.dp)
     val cardBg = MaterialTheme.colorScheme.surface.copy(alpha = 0.68f)
@@ -673,9 +666,9 @@ private fun DownloadGridCard(
                 .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)),
             contentAlignment = Alignment.Center
         ) {
-            if (thumb != null && !thumb.isRecycled) {
+            if (preview != null && !preview.bitmap.isRecycled) {
                 Image(
-                    bitmap = thumb.asImageBitmap(),
+                    bitmap = preview.bitmap.asImageBitmap(),
                     contentDescription = entry.fileName,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize()
@@ -700,6 +693,20 @@ private fun DownloadGridCard(
                     .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.86f))
                     .padding(horizontal = 7.dp, vertical = 2.dp)
             )
+            preview?.durationLabel?.let { duration ->
+                Text(
+                    text = duration,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(6.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.88f))
+                        .padding(horizontal = 7.dp, vertical = 2.dp)
+                )
+            }
         }
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
@@ -733,7 +740,7 @@ private fun DownloadRow(
     val fileKind = remember(entry.fileName, entry.mimeType) {
         classifyDownloadType(entry.fileName, entry.mimeType)
     }
-    val thumb = rememberDownloadThumbnail(entry, fileKind.isImage)
+    val preview = rememberDownloadPreview(entry, fileKind.previewKind)
     val cardShape = RoundedCornerShape(18.dp)
     val cardBg = MaterialTheme.colorScheme.surface.copy(alpha = 0.58f)
 
@@ -753,9 +760,9 @@ private fun DownloadRow(
                 .background(MaterialTheme.colorScheme.primaryContainer),
             contentAlignment = Alignment.Center
         ) {
-            if (thumb != null && !thumb.isRecycled) {
+            if (preview != null && !preview.bitmap.isRecycled) {
                 Image(
-                    bitmap = thumb.asImageBitmap(),
+                    bitmap = preview.bitmap.asImageBitmap(),
                     contentDescription = entry.fileName,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize()
@@ -766,6 +773,20 @@ private fun DownloadRow(
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onPrimaryContainer,
                     modifier = Modifier.size(20.dp)
+                )
+            }
+            preview?.durationLabel?.let { duration ->
+                Text(
+                    text = duration,
+                    fontSize = 8.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(2.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.88f))
+                        .padding(horizontal = 4.dp, vertical = 1.dp)
                 )
             }
         }

@@ -19,6 +19,7 @@ import android.webkit.WebStorage
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.webkit.WebViewDatabase
+import android.widget.Toast
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -48,7 +49,8 @@ data class PendingDownload(
 @Immutable
 data class PendingDownloadPrompt(
     val download: PendingDownload,
-    val suggestedFileName: String
+    val suggestedFileName: String,
+    val resolvedInfo: ResolvedDownloadInfo? = null
 )
 
 data class WebPermissionPrompt(
@@ -706,6 +708,10 @@ class TabManager(
 
             override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
                 if (url == "about:blank" || tab.isSuspended) return
+                tab.isTranslating = false
+                tab.isPageTranslated = false
+                tab.showingOriginalTranslation = false
+                tab.translatedTargetLang = ""
                 if (!url.isNullOrBlank()) {
                     tab.url = url
                 }
@@ -828,7 +834,32 @@ class TabManager(
 
         tab.webView.setDownloadListener(
             DownloadListener { url, userAgent, contentDisposition, mimeType, _ ->
-                if (!url.isNullOrBlank()) {
+                if (url.isNullOrBlank()) return@DownloadListener
+                if (url.startsWith("blob:", ignoreCase = true)) {
+                    DownloadHelper.captureBlobAsDataUrl(tab.webView, url) { dataUrl ->
+                        if (dataUrl.isNullOrBlank()) {
+                            KiriLogger.log("DownloadHelper", "Could not capture blob download")
+                            Toast.makeText(
+                                context,
+                                localeManager.resolve("error_generic", R.string.error_generic),
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        } else {
+                            val capturedMime = dataUrl.substringAfter("data:", "")
+                                .substringBefore(';')
+                                .substringBefore(',')
+                                .ifBlank { mimeType.orEmpty() }
+                            onDownloadRequested(
+                                PendingDownload(
+                                    url = dataUrl,
+                                    userAgent = userAgent.orEmpty(),
+                                    contentDisposition = contentDisposition.orEmpty(),
+                                    mimeType = capturedMime
+                                )
+                            )
+                        }
+                    }
+                } else {
                     onDownloadRequested(
                         PendingDownload(
                             url = url,

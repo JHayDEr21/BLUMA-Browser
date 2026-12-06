@@ -1,5 +1,6 @@
 package com.frostbrowser.app.ui.components
 
+import android.graphics.Bitmap
 import android.net.Uri
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -56,6 +57,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -64,17 +66,19 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.frostbrowser.app.R
 import com.frostbrowser.app.browser.BrowserTab
 import com.frostbrowser.app.browser.ClosedTabSnapshot
+import com.frostbrowser.app.browser.FaviconLoader
 import com.frostbrowser.app.browser.TabManager
 import com.frostbrowser.app.i18n.kiriFmt
 import com.frostbrowser.app.i18n.kiriStr
 import com.frostbrowser.app.settings.TabSwitcherLayout
-import com.frostbrowser.app.ui.theme.KiriSpring
+import com.frostbrowser.app.ui.theme.LocalBlumaFonts
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.HazeStyle
 import dev.chrisbanes.haze.HazeTint
@@ -82,8 +86,8 @@ import dev.chrisbanes.haze.hazeEffect
 import kotlinx.coroutines.delay
 
 /**
- * Frosted Glass tab switcher with status-bar integration, swipe-to-close,
- * and a 4-second Undo pill.
+ * Full-screen Frosted Glass tab switcher over the active theme base canvas
+ * (preventing white blocks on blank/error tabs), with swipe-to-close and Undo.
  */
 @Composable
 fun TabSwitcherSheet(
@@ -103,13 +107,14 @@ fun TabSwitcherSheet(
     onNewPrivateTab: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    val surfaceHigh = MaterialTheme.colorScheme.surfaceContainerHigh
-    val glassColor = surfaceHigh.copy(alpha = 0.84f)
-    val backdropStyle = remember(glassColor) {
+    val blumaFonts = LocalBlumaFonts.current
+    val baseCanvas = MaterialTheme.colorScheme.background
+    val tintColor = baseCanvas.copy(alpha = 0.84f)
+    val backdropStyle = remember(tintColor) {
         HazeStyle(
-            backgroundColor = glassColor,
-            tint = HazeTint(glassColor),
-            blurRadius = 24.dp
+            backgroundColor = tintColor,
+            tint = HazeTint(tintColor),
+            blurRadius = 26.dp
         )
     }
 
@@ -145,6 +150,7 @@ fun TabSwitcherSheet(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
+                    .background(baseCanvas.copy(alpha = 0.72f))
                     .hazeEffect(state = hazeState, style = backdropStyle)
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
@@ -170,12 +176,14 @@ fun TabSwitcherSheet(
                             Text(
                                 text = kiriFmt("tab_switcher_title", R.string.tab_switcher_title, tabs.size),
                                 style = MaterialTheme.typography.headlineSmall,
-                                fontWeight = FontWeight.Bold,
+                                fontFamily = blumaFonts.editorial,
+                                fontWeight = FontWeight.SemiBold,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
                                 text = kiriStr("tab_swipe_hint", R.string.tab_swipe_hint),
                                 style = MaterialTheme.typography.labelSmall,
+                                fontFamily = blumaFonts.ui,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
@@ -268,10 +276,10 @@ fun TabSwitcherSheet(
                     Row(
                         modifier = Modifier
                             .clip(CircleShape)
-                            .hazeEffect(state = hazeState, style = backdropStyle)
+                            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                             .border(
-                                width = 0.5.dp,
-                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f),
+                                width = 1.dp,
+                                color = MaterialTheme.colorScheme.outlineVariant,
                                 shape = CircleShape
                             )
                             .padding(start = 16.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
@@ -387,11 +395,27 @@ private fun TabGridCard(
     onSelect: () -> Unit,
     onClose: () -> Unit
 ) {
+    val context = LocalContext.current
     val borderColor = when {
         isActive && tab.isPrivate -> MaterialTheme.colorScheme.tertiary
         isActive -> MaterialTheme.colorScheme.primary
         tab.isPrivate -> MaterialTheme.colorScheme.tertiary.copy(alpha = 0.55f)
-        else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
+        else -> MaterialTheme.colorScheme.outlineVariant
+    }
+    val host = remember(tab.url) {
+        if (tab.url == TabManager.FROST_HOME_URL) {
+            "bluma://home"
+        } else {
+            runCatching { Uri.parse(tab.url).host?.removePrefix("www.") ?: tab.url }.getOrDefault(tab.url)
+        }
+    }
+    val faviconBitmap by produceState<Bitmap?>(
+        initialValue = if (tab.url != TabManager.FROST_HOME_URL) FaviconLoader.getCachedFromMemory(tab.url) else null,
+        key1 = tab.url
+    ) {
+        if (tab.url != TabManager.FROST_HOME_URL) {
+            value = FaviconLoader.loadFavicon(context, tab.url)
+        }
     }
 
     Column(
@@ -399,9 +423,9 @@ private fun TabGridCard(
             .fillMaxWidth()
             .height(210.dp)
             .clip(RoundedCornerShape(22.dp))
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.85f))
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
             .border(
-                width = if (isActive) 1.8.dp else 0.6.dp,
+                width = if (isActive) 1.8.dp else 1.dp,
                 color = borderColor,
                 shape = RoundedCornerShape(22.dp)
             )
@@ -450,12 +474,19 @@ private fun TabGridCard(
                 .fillMaxWidth()
                 .padding(horizontal = 8.dp)
                 .clip(RoundedCornerShape(14.dp))
-                .background(MaterialTheme.colorScheme.surface)
+                .background(MaterialTheme.colorScheme.background)
         ) {
             val preview = tab.previewBitmap
-            if (preview != null && !preview.isRecycled && tab.url != TabManager.FROST_HOME_URL) {
+            val showWebPreview = preview != null &&
+                !preview.isRecycled &&
+                tab.url != TabManager.FROST_HOME_URL &&
+                tab.pageErrorMessage == null &&
+                !tab.isSuspended &&
+                !isBlankWhiteBitmap(preview)
+
+            if (showWebPreview) {
                 Image(
-                    bitmap = preview.asImageBitmap(),
+                    bitmap = preview!!.asImageBitmap(),
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize()
@@ -468,37 +499,55 @@ private fun TabGridCard(
                             Brush.verticalGradient(
                                 colors = listOf(
                                     if (tab.isPrivate) {
-                                        MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.5f)
+                                        MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.50f)
                                     } else {
-                                        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
+                                        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.42f)
                                     },
-                                    MaterialTheme.colorScheme.surface
+                                    MaterialTheme.colorScheme.surfaceContainerLow
                                 )
                             )
-                        ),
+                        )
+                        .padding(10.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(
-                        imageVector = if (tab.isPrivate) FrostedIcons.Incognito else FrostedIcons.Home,
-                        contentDescription = null,
-                        tint = if (tab.isPrivate) {
-                            MaterialTheme.colorScheme.tertiary
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        val fav = faviconBitmap
+                        if (fav != null && !fav.isRecycled) {
+                            Image(
+                                bitmap = fav.asImageBitmap(),
+                                contentDescription = host,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .size(34.dp)
+                                    .clip(RoundedCornerShape(10.dp))
+                            )
                         } else {
-                            MaterialTheme.colorScheme.primary
-                        },
-                        modifier = Modifier.size(30.dp)
-                    )
+                            Icon(
+                                imageVector = if (tab.isPrivate) FrostedIcons.Incognito else FrostedIcons.Home,
+                                contentDescription = null,
+                                tint = if (tab.isPrivate) {
+                                    MaterialTheme.colorScheme.tertiary
+                                } else {
+                                    MaterialTheme.colorScheme.primary
+                                },
+                                modifier = Modifier.size(30.dp)
+                            )
+                        }
+                        Text(
+                            text = host,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                 }
             }
         }
 
-        val host = remember(tab.url) {
-            if (tab.url == TabManager.FROST_HOME_URL) {
-                "bluma://home"
-            } else {
-                runCatching { Uri.parse(tab.url).host ?: tab.url }.getOrDefault(tab.url)
-            }
-        }
         Text(
             text = host,
             style = MaterialTheme.typography.labelSmall,
@@ -510,6 +559,27 @@ private fun TabGridCard(
     }
 }
 
+private fun isBlankWhiteBitmap(bmp: Bitmap): Boolean {
+    return runCatching {
+        val w = bmp.width
+        val h = bmp.height
+        if (w < 8 || h < 8) return true
+        val samples = intArrayOf(
+            bmp.getPixel(w / 4, h / 4),
+            bmp.getPixel(w / 2, h / 2),
+            bmp.getPixel(w * 3 / 4, h / 4),
+            bmp.getPixel(w / 4, h * 3 / 4),
+            bmp.getPixel(w * 3 / 4, h * 3 / 4)
+        )
+        samples.all { px ->
+            val r = (px shr 16) and 0xFF
+            val g = (px shr 8) and 0xFF
+            val b = px and 0xFF
+            r >= 246 && g >= 246 && b >= 246
+        }
+    }.getOrDefault(false)
+}
+
 @Composable
 private fun TabListCard(
     tab: BrowserTab,
@@ -517,10 +587,11 @@ private fun TabListCard(
     onSelect: () -> Unit,
     onClose: () -> Unit
 ) {
+    val context = LocalContext.current
     val borderColor = when {
         isActive && tab.isPrivate -> MaterialTheme.colorScheme.tertiary
         isActive -> MaterialTheme.colorScheme.primary
-        else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+        else -> MaterialTheme.colorScheme.outlineVariant
     }
     val homeTitle = kiriStr("home_title", R.string.home_title)
     val host = remember(tab.url, homeTitle) {
@@ -528,6 +599,14 @@ private fun TabListCard(
             homeTitle
         } else {
             runCatching { Uri.parse(tab.url).host ?: tab.url }.getOrDefault(tab.url)
+        }
+    }
+    val faviconBitmap by produceState<Bitmap?>(
+        initialValue = if (tab.url != TabManager.FROST_HOME_URL) FaviconLoader.getCachedFromMemory(tab.url) else null,
+        key1 = tab.url
+    ) {
+        if (tab.url != TabManager.FROST_HOME_URL) {
+            value = FaviconLoader.loadFavicon(context, tab.url)
         }
     }
 
@@ -539,11 +618,11 @@ private fun TabListCard(
                 if (isActive) {
                     MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.48f)
                 } else {
-                    MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.82f)
+                    MaterialTheme.colorScheme.surfaceContainerHigh
                 }
             )
             .border(
-                width = if (isActive) 1.5.dp else 0.5.dp,
+                width = if (isActive) 1.5.dp else 1.dp,
                 color = borderColor,
                 shape = RoundedCornerShape(20.dp)
             )
@@ -559,21 +638,33 @@ private fun TabListCard(
                     if (tab.isPrivate) {
                         MaterialTheme.colorScheme.tertiaryContainer
                     } else {
-                        MaterialTheme.colorScheme.surface
+                        MaterialTheme.colorScheme.surfaceContainerHighest
                     }
                 ),
             contentAlignment = Alignment.Center
         ) {
-            Icon(
-                imageVector = if (tab.isPrivate) FrostedIcons.Incognito else FrostedIcons.Home,
-                contentDescription = null,
-                tint = if (tab.isPrivate) {
-                    MaterialTheme.colorScheme.onTertiaryContainer
-                } else {
-                    MaterialTheme.colorScheme.primary
-                },
-                modifier = Modifier.size(20.dp)
-            )
+            val fav = faviconBitmap
+            if (fav != null && !fav.isRecycled && !tab.isPrivate) {
+                Image(
+                    bitmap = fav.asImageBitmap(),
+                    contentDescription = host,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .size(24.dp)
+                        .clip(RoundedCornerShape(6.dp))
+                )
+            } else {
+                Icon(
+                    imageVector = if (tab.isPrivate) FrostedIcons.Incognito else FrostedIcons.Home,
+                    contentDescription = null,
+                    tint = if (tab.isPrivate) {
+                        MaterialTheme.colorScheme.onTertiaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.primary
+                    },
+                    modifier = Modifier.size(20.dp)
+                )
+            }
         }
         Spacer(modifier = Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {

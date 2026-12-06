@@ -397,7 +397,7 @@
     <string name="contribute_open_locales">Папка locales/</string>
 
     <string name="about_title">О Bluma</string>
-    <string name="about_version">BLUMA v2.1.0</string>
+    <string name="about_version">BLUMA v3.0.0</string>
     <string name="about_slogan">Лёгкий серфинг.</string>
     <string name="about_creator">Автор: Jhayder · @JHayDEr21</string>
     <string name="about_github_profile">Профиль GitHub</string>
@@ -485,8 +485,12 @@
     <string name="color_source_title">Источник цвета</string>
     <string name="color_source_classic">Классический</string>
     <string name="color_source_wallpaper">Обои (Material You)</string>
-    <string name="color_source_custom">Свой (Pantone)</string>
-    <string name="color_pantone_snap">Привязка к тону Pantone</string>
+    <string name="color_source_custom">Свой</string>
+    <string name="color_curated_snap">Привязать к цвету палитры</string>
+    <string name="translate_translating">Перевод…</string>
+    <string name="translate_chip_original">Оригинал · Показать перевод</string>
+    <string name="translate_chip_translated">Переведено · Показать оригинал</string>
+    <string name="translate_error">Не удалось перевести эту страницу.</string>
     <string name="color_hue_label">Оттенок</string>
     <string name="nav_paste_go">Вставить и перейти</string>
     <string name="ubo_quick_high_msg">uBO Lite: Строгая блокировка (Макс.)</string>

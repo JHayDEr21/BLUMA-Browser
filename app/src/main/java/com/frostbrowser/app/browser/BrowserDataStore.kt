@@ -37,7 +37,8 @@ data class DownloadEntry(
     val fileName: String,
     val mimeType: String,
     val downloadManagerId: Long,
-    val timestamp: Long = System.currentTimeMillis()
+    val timestamp: Long = System.currentTimeMillis(),
+    val localPath: String = ""
 )
 
 enum class SuggestionKind { QUERY, BOOKMARK, HISTORY }
@@ -111,14 +112,21 @@ class BrowserDataStore(context: Context) {
         if (bookmarks.removeAll { it.id == id }) saveBookmarks()
     }
 
-    fun recordDownload(url: String, fileName: String, mimeType: String, downloadManagerId: Long) {
+    fun recordDownload(
+        url: String,
+        fileName: String,
+        mimeType: String,
+        downloadManagerId: Long,
+        localPath: String = ""
+    ) {
         downloads.add(
             0,
             DownloadEntry(
                 url = url,
                 fileName = fileName,
                 mimeType = mimeType,
-                downloadManagerId = downloadManagerId
+                downloadManagerId = downloadManagerId,
+                localPath = localPath
             )
         )
         if (downloads.size > MAX_DOWNLOADS) {
@@ -261,7 +269,8 @@ class BrowserDataStore(context: Context) {
                         fileName = o.optString("fileName"),
                         mimeType = o.optString("mimeType"),
                         downloadManagerId = o.optLong("downloadManagerId", -1L),
-                        timestamp = o.optLong("timestamp", System.currentTimeMillis())
+                        timestamp = o.optLong("timestamp", System.currentTimeMillis()),
+                        localPath = o.optString("localPath", "")
                     )
                 )
             }
@@ -279,6 +288,9 @@ class BrowserDataStore(context: Context) {
                     put("mimeType", item.mimeType)
                     put("downloadManagerId", item.downloadManagerId)
                     put("timestamp", item.timestamp)
+                    if (item.localPath.isNotBlank()) {
+                        put("localPath", item.localPath)
+                    }
                 })
             }
             downloadsFile.writeText(arr.toString())

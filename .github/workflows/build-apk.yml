@@ -66,6 +66,17 @@ jobs:
           cp app/build/outputs/apk/release/app-x86-release.apk "dist/Bluma-${TAG_VER}-x86.apk"
           ls -lh dist/
 
+      - name: Verificar limite de tamaño menor a 5 MB
+        shell: bash
+        run: |
+          for apk in dist/Bluma-*.apk; do
+            size="$(stat -c '%s' "$apk")"
+            if (( size >= 5000000 )); then
+              echo "::error::$apk exceeds the 5 MB limit ($size bytes)"
+              exit 1
+            fi
+          done
+
       - name: Subir APKs como artifact
         uses: actions/upload-artifact@v4
         with:

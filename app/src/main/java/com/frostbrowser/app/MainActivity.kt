@@ -32,12 +32,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.lifecycleScope
 import com.frostbrowser.app.browser.BrowserDataStore
 import com.frostbrowser.app.browser.BrowserTab
+import com.frostbrowser.app.browser.DownloadHelper
 import com.frostbrowser.app.browser.GeolocationPrompt
 import com.frostbrowser.app.browser.LongPressContextTarget
 import com.frostbrowser.app.browser.PendingDownload
 import com.frostbrowser.app.browser.PendingDownloadPrompt
+import com.frostbrowser.app.browser.ResolvedDownloadInfo
 import com.frostbrowser.app.browser.TabManager
 import com.frostbrowser.app.browser.TextSelectionInfo
 import com.frostbrowser.app.browser.WebPermissionPrompt
@@ -53,6 +56,8 @@ import com.frostbrowser.app.ui.theme.LocalThemePackManager
 import com.frostbrowser.app.ui.theme.ThemePackManager
 import com.frostbrowser.app.ui.theme.resolveDarkTheme
 import com.frostbrowser.app.update.AppUpdater
+import kotlinx.coroutines.launch
+import java.io.IOException
 
 @OptIn(ExperimentalMaterial3Api::class)
 class MainActivity : ComponentActivity() {
@@ -189,7 +194,9 @@ class MainActivity : ComponentActivity() {
             }
 
             val activeLoading = tabManager.activeTab?.isLoading == true
-            var showWelcomeOnboarding by remember { mutableStateOf(false) }
+            var showWelcomeOnboarding by remember {
+                mutableStateOf(!settingsStore.hasCompletedOnboarding)
+            }
             LaunchedEffect(Unit) {
                 localeManager.refreshActiveLocaleIfNeeded()
                 themePackManager.activateTheme(this)
@@ -227,8 +234,12 @@ class MainActivity : ComponentActivity() {
                         OnboardingScreen(
                             settings = settingsStore,
                             localeManager = localeManager,
-                            onFinished = { showWelcomeOnboarding = false },
+                            onFinished = {
+                                settingsStore.completeOnboarding()
+                                showWelcomeOnboarding = false
+                            },
                             onOpenUrl = { url ->
+                                settingsStore.completeOnboarding()
                                 showWelcomeOnboarding = false
                                 tabManager.openNewTab(url, select = true)
                             }
@@ -250,7 +261,11 @@ class MainActivity : ComponentActivity() {
                                 val prompt = activePendingDownloadPrompt
                                 activePendingDownloadPrompt = null
                                 if (prompt != null) {
-                                    enqueueDownload(prompt.download, customFileName)
+                                    enqueueDownload(
+                                        prompt.download,
+                                        customFileName,
+                                        prompt.resolvedInfo
+                                    )
                                 }
                             },
                             onDismissDownloadPrompt = { activePendingDownloadPrompt = null },
@@ -272,7 +287,10 @@ class MainActivity : ComponentActivity() {
                                 accumulatedScrollDy = 0
                                 isScrolledCompact = false
                             },
-                            onOpenOnboarding = { showWelcomeOnboarding = true },
+                            onOpenOnboarding = {
+                                settingsStore.reopenOnboarding()
+                                showWelcomeOnboarding = true
+                            },
                             onExitApp = { moveTaskToBack(true) }
                         )
                     }
@@ -402,22 +420,77 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun promptOrEnqueueDownload(download: PendingDownload) {
-        if (settingsStore.openDownloadsExternally) {
-            enqueueDownload(download)
-            return
+        lifecycleScope.launch {
+            val resolved = DownloadHelper.resolveSmartDownloadInfo(download)
+            if (settingsStore.openDownloadsExternally) {
+                enqueueDownload(download, resolvedInfo = resolved)
+            } else {
+                activePendingDownloadPrompt = PendingDownloadPrompt(
+                    download = download,
+                    suggestedFileName = resolved.fileName,
+                    resolvedInfo = resolved
+                )
+            }
         }
-        val suggested = URLUtil.guessFileName(
-            download.url,
-            download.contentDisposition.ifBlank { null },
-            download.mimeType.ifBlank { null }
-        ).ifBlank { "download.bin" }
-        activePendingDownloadPrompt = PendingDownloadPrompt(
-            download = download,
-            suggestedFileName = suggested
-        )
     }
 
-    private fun enqueueDownload(download: PendingDownload, overrideFileName: String? = null) {
+    private fun enqueueDownload(
+        download: PendingDownload,
+        overrideFileName: String? = null,
+        resolvedInfo: ResolvedDownloadInfo? = null
+    ) {
+        val info = resolvedInfo ?: ResolvedDownloadInfo(
+            fileName = URLUtil.guessFileName(
+                download.url,
+                download.contentDisposition.ifBlank { null },
+                download.mimeType.ifBlank { null }
+            ),
+            mimeType = download.mimeType
+        )
+        if (download.url.startsWith("data:", ignoreCase = true)) {
+            lifecycleScope.launch {
+                val sanitizedName = overrideFileName
+                    ?.trim()
+                    ?.replace(Regex("[\\\\/:*?\"<>|]"), "_")
+                    ?.takeIf { it.isNotBlank() }
+                    ?: info.fileName
+                val saved = try {
+                    DownloadHelper.saveDataUrlToDownloads(
+                        context = this@MainActivity,
+                        dataUrl = download.url,
+                        requestedFileName = sanitizedName,
+                        fallbackMime = info.mimeType
+                    )
+                } catch (error: IOException) {
+                    KiriLogger.log("DownloadHelper", "Could not save data URL download", error)
+                    null
+                } catch (error: SecurityException) {
+                    KiriLogger.log("DownloadHelper", "Permission denied saving data URL download", error)
+                    null
+                }
+                if (saved == null) {
+                    Toast.makeText(
+                        this@MainActivity,
+                        localeManager.resolve("error_generic", R.string.error_generic),
+                        Toast.LENGTH_SHORT
+                    ).show()
+                } else {
+                    dataStore.recordDownload(
+                        url = download.url.substringBefore(','),
+                        fileName = saved.fileName,
+                        mimeType = saved.mimeType,
+                        downloadManagerId = -1L,
+                        localPath = saved.location
+                    )
+                    Toast.makeText(
+                        this@MainActivity,
+                        localeManager.resolve("download_started", R.string.download_started, saved.fileName),
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            }
+            return
+        }
         if (settingsStore.openDownloadsExternally) {
             val handledExternally = runCatching {
                 val extIntent = Intent(Intent.ACTION_VIEW, Uri.parse(download.url)).apply {
@@ -429,21 +502,17 @@ class MainActivity : ComponentActivity() {
             if (handledExternally) return
         }
         runCatching {
-            val guessed = URLUtil.guessFileName(
-                download.url,
-                download.contentDisposition.ifBlank { null },
-                download.mimeType.ifBlank { null }
-            )
             val sanitizedOverride = overrideFileName
                 ?.trim()
                 ?.replace(Regex("[\\\\/:*?\"<>|]"), "_")
                 ?.takeIf { it.isNotBlank() }
-            val fileName = sanitizedOverride ?: guessed
+            val fileName = sanitizedOverride ?: info.fileName
             val request = DownloadManager.Request(Uri.parse(download.url)).apply {
                 setTitle(fileName)
                 setDescription(localeManager.resolve("download_started", R.string.download_started, fileName))
-                if (download.mimeType.isNotBlank()) {
-                    setMimeType(download.mimeType)
+                val finalMime = info.mimeType.ifBlank { download.mimeType }
+                if (finalMime.isNotBlank()) {
+                    setMimeType(finalMime)
                 }
                 if (download.userAgent.isNotBlank()) {
                     addRequestHeader("User-Agent", download.userAgent)

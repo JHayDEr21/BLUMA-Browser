@@ -12,9 +12,9 @@
 | **Official Slogans** | *"Weightless browsing"* · *"Navega sin peso"* |
 | **Creator & Maintainer** | **Jhayder** ([`@JHayDEr21`](https://github.com/JHayDEr21)) |
 | **Repository** | `https://github.com/JHayDEr21/KIRI-Browser` |
-| **Current Version** | `v2.1.0` (`versionCode = 210`, `versionName = "2.1.0"`) |
+| **Current Version** | `v3.0.0` (`versionCode = 300`, `versionName = "3.0.0"`) |
 | **Application ID** | `com.frostbrowser.app` *(locked for seamless OTA/APK updates)* |
-| **Distribution** | Split Release APKs (`arm64-v8a`, `armeabi-v7a`, `x86_64` & `x86`, ~1.8–4 MB each) with persistent release signing (`kiri-release.jks` via `KEYSTORE_BASE64`, fallback to `debug`) |
+| **Distribution** | Split Release APKs (`arm64-v8a`, `armeabi-v7a`, `x86_64` & `x86`, under 5 MB each) with persistent release signing (`kiri-release.jks` via `KEYSTORE_BASE64`, fallback to `debug`) |
 
 ---
 
@@ -28,7 +28,7 @@
 | **Terracota Primary** | `#D97757` *(Light: `#C15F3C`)* | Primary accent, integrated `2dp` pill progress, CTAs |
 | **Ámbar Miel** | `#E8A87C` | Secondary warm highlight and borders |
 | **Text Ivory / Ink** | `#F4F1EA` *(Dark)* / `#1C1B19` *(Light)* | Primary typography (`Newsreader`, `Inter`, `Plus Jakarta Sans`) |
-| **Dynamic Color Engine** | `Classic` (Terracota Etérea), `Wallpaper` (Material You), `Custom` (HSV + Pantone snap) | Calibrated for Bluma's editorial palette |
+| **Dynamic Color Engine** | `Classic` (Terracota Etérea), `Wallpaper` (Material You), `Custom` (2D HSV + curated tone snap) | Calibrated for Bluma's editorial palette |
 
 ### Frosted Glass & Expressive Motion Rules
 - **Edge-to-Edge Canvas:** Always render content edge-to-edge (`enableEdgeToEdge()`) behind translucent navigation surfaces.
@@ -74,7 +74,8 @@
 4. **Localization, Onboarding & Diagnostics:**
    - **100% Built-in English Base:** Compiled solely with `app/src/main/res/values/strings.xml` (no `values-es` or hardcoded UI text).
    - **OTA GitHub Language Packs:** Live downloadable XML packs from `locales/manifest.json` (`en`, `es`, `ru`, `ja`, `pt`) with exact 1:1 key parity.
-   - **MD3E Onboarding:** Morphing organic Canvas shapes + Frosted Glass setup cards, default-browser prompt, and direct GitHub contribution links.
+   - **Three-step MD3E Onboarding:** Morphing organic Canvas shapes + Frosted Glass setup cards, persisted completion state, privacy and translation guidance, and direct contribution links.
+   - **In-page Translation:** Visible DOM text nodes are translated asynchronously and can switch between translated and original text without navigating away.
    - **Developer Mode (`KiriLogger`) & Contribute Hub:** Circular in-memory/disk diagnostic logger (crash stacktraces, WebView & network errors) with Copy/Clear/pre-filled GitHub Issue reporting, plus dedicated **Contribute** settings page.
 
 ---
@@ -86,5 +87,6 @@
 - **Floating Capsule:** `RoundedCornerShape(24.dp)`, centered bottom `widthIn(max = 540.dp)`, `Haze` + AGSL Liquid Glass refraction, and integrated `2.dp` Terracotta progress bar along the bottom edge.
 - **Editorial Typography (`themes/fonts/`):** `Newsreader` (Display, titles, idle omnibox, and Reader Mode), `Inter` (URL editing and tabular counters), and `Plus Jakarta Sans` (controls and tabs).
 - **Gestures & Ergonomics:** Horizontal swipe on the pill to switch tabs, swipe up = Tab Switcher, swipe down = Omnibox/Search with `KiriSpring`, strict `scrollY == 0` pull-to-refresh, edge-swipe back/forward, and long-press uBO Lite `HIGH ↔ LOW` quick toggle.
-- **Settings & Productivity:** Static clean blur Settings headers (`clipToBounds()`), Color Source (`Classic` / `Wallpaper` / `Custom` + Pantone), Glass controls & Home modules, clipboard paste chip, pre-download rename dialog, Grid (default) / List Downloads with image thumbnails, and 6-minute idle RAM tab suspension when `tabs.size >= 3`.
+- **Settings & Productivity:** Static clean blur Settings headers (`clipToBounds()`), Color Source (`Classic` / `Wallpaper` / `Custom` with an HSV picker and curated tone snap), Glass controls & Home modules, clipboard paste chip, pre-download rename dialog, Grid (default) / List Downloads with native image, video, APK, and PDF previews, and 6-minute idle RAM tab suspension when `tabs.size >= 3`.
+- **Download Handling:** Data and blob image URLs are saved as real files; extensionless or generic downloads use file signatures to select their final type and filename.
 - **90/120 Hz Composition Hygiene:** Defer scroll/progress state reads inside modifier lambdas (`Modifier.offset { ... }`, `graphicsLayer { ... }`) so WebView scrolling never triggers full-tree recomposition, and reuse `FrostedIcons` vector paths and `material-icons-core`.

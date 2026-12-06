@@ -397,7 +397,7 @@
     <string name="contribute_open_locales">Pasta locales/</string>
 
     <string name="about_title">Sobre o Bluma</string>
-    <string name="about_version">BLUMA v2.1.0</string>
+    <string name="about_version">BLUMA v3.0.0</string>
     <string name="about_slogan">Navegação sem peso.</string>
     <string name="about_creator">Criado por Jhayder · @JHayDEr21</string>
     <string name="about_github_profile">Perfil GitHub</string>
@@ -485,8 +485,12 @@
     <string name="color_source_title">Origem das cores</string>
     <string name="color_source_classic">Clássico</string>
     <string name="color_source_wallpaper">Papel de parede (Material You)</string>
-    <string name="color_source_custom">Personalizado (Pantone)</string>
-    <string name="color_pantone_snap">Ajustar ao tom Pantone</string>
+    <string name="color_source_custom">Personalizado</string>
+    <string name="color_curated_snap">Ajustar a um tom da paleta</string>
+    <string name="translate_translating">Traduzindo…</string>
+    <string name="translate_chip_original">Original · Ver tradução</string>
+    <string name="translate_chip_translated">Traduzido · Ver original</string>
+    <string name="translate_error">Não foi possível traduzir esta página.</string>
     <string name="color_hue_label">Matiz</string>
     <string name="nav_paste_go">Colar e ir</string>
     <string name="ubo_quick_high_msg">uBO Lite: Bloqueio estrito (Alto)</string>
