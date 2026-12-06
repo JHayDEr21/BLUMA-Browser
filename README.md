@@ -1,6 +1,10 @@
 <div align="center">
 
-<img src="./assets/bluma-icon-512.png" width="112" alt="Bluma app icon" />
+<img src="./assets/store/banner_github_1280x640.png" width="100%" alt="Bluma Browser v3.0.0 — Weightless browsing" />
+
+<br /><br />
+
+<img src="./assets/bluma-icon-512.png" width="96" alt="Bluma app icon" />
 
 <h1>Bluma Browser</h1>
 <p><em>Lightweight browsing with editorial warmth and frosted glass</em></p>
@@ -22,6 +26,35 @@
 Bluma is an original Android browser shaped around calm, focused browsing—not a generic interface clone or a bundle of background services. Its floating bottom pill brings navigation and controls together in a frosted-glass surface.<br />
 The canvas moves between true AMOLED black (`#000000`) and warm parchment (`#F5F3EE`), framed by warm charcoal (`#161210`), terracotta (`#D97757`), and honey amber (`#E8A87C`).<br />
 Lightweight by design, Bluma favors efficient navigation, restrained background activity, and user-controlled protection. No accounts, analytics SDKs, or first-party telemetry.
+
+## Screenshots
+
+<div align="center">
+<table>
+  <tr>
+    <td align="center" width="20%">
+      <img src="./assets/store/01_home_terracota.png" alt="Terracota Home" /><br />
+      <sub><b>Terracota Home</b></sub>
+    </td>
+    <td align="center" width="20%">
+      <img src="./assets/store/02_browsing_pill.png" alt="Frosted Floating Pill" /><br />
+      <sub><b>Frosted Pill</b></sub>
+    </td>
+    <td align="center" width="20%">
+      <img src="./assets/store/03_appearance_tonal.png" alt="Custom Tonal Engine" /><br />
+      <sub><b>Tonal Engine</b></sub>
+    </td>
+    <td align="center" width="20%">
+      <img src="./assets/store/04_live_translation.png" alt="Live In-Page Translation" /><br />
+      <sub><b>Live Translation</b></sub>
+    </td>
+    <td align="center" width="20%">
+      <img src="./assets/store/05_smart_downloads.png" alt="Smart Downloads Grid" /><br />
+      <sub><b>Smart Downloads</b></sub>
+    </td>
+  </tr>
+</table>
+</div>
 
 ## Features
 
@@ -90,6 +123,35 @@ Bluma is distributed under the [GNU General Public License v3.0](LICENSE).
 Bluma es un navegador Android original, pensado para una navegación serena y enfocada, no para imitar una interfaz genérica ni acumular servicios en segundo plano. Su píldora inferior flotante reúne navegación y controles en una superficie de cristal esmerilado.<br />
 El lienzo alterna entre el negro AMOLED real (`#000000`) y el pergamino cálido (`#F5F3EE`), con carbón (`#161210`), terracota (`#D97757`) y ámbar miel (`#E8A87C`).<br />
 Su diseño ligero prioriza una navegación eficiente, menos actividad innecesaria y protección ajustable. Sin cuentas, SDK de analítica ni telemetría propia.
+
+## Capturas
+
+<div align="center">
+<table>
+  <tr>
+    <td align="center" width="20%">
+      <img src="./assets/store/01_home_terracota.png" alt="Inicio Terracota" /><br />
+      <sub><b>Inicio Terracota</b></sub>
+    </td>
+    <td align="center" width="20%">
+      <img src="./assets/store/02_browsing_pill.png" alt="Píldora Esmerilada" /><br />
+      <sub><b>Píldora Esmerilada</b></sub>
+    </td>
+    <td align="center" width="20%">
+      <img src="./assets/store/03_appearance_tonal.png" alt="Motor Tonal" /><br />
+      <sub><b>Motor Tonal</b></sub>
+    </td>
+    <td align="center" width="20%">
+      <img src="./assets/store/04_live_translation.png" alt="Traducción en Vivo" /><br />
+      <sub><b>Traducción en Vivo</b></sub>
+    </td>
+    <td align="center" width="20%">
+      <img src="./assets/store/05_smart_downloads.png" alt="Descargas Inteligentes" /><br />
+      <sub><b>Descargas Inteligentes</b></sub>
+    </td>
+  </tr>
+</table>
+</div>
 
 ## Características
 
