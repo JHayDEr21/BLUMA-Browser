@@ -506,4 +506,19 @@
     <string name="dl_type_archive">Архив</string>
     <string name="dl_type_document">Документ</string>
     <string name="dl_type_file">Файл</string>
+    <string name="pill_controls_section">Кнопки плавающей панели</string>
+    <string name="pill_show_reload">Показывать кнопку обновления</string>
+    <string name="pill_show_reload_sub">Показывать или скрывать кнопку обновления на плавающей панели.</string>
+    <string name="pill_show_tabs">Показывать кнопку вкладок</string>
+    <string name="pill_show_tabs_sub">Показывать или скрывать кнопку вкладок на плавающей панели.</string>
+    <string name="onboarding_dev_title">Знакомство с автором</string>
+    <string name="onboarding_dev_desc">Bluma — независимый браузер с открытым исходным кодом, созданный с заботой.</string>
+    <string name="onboarding_s2_title">Конфиденциальность и перевод</string>
+    <string name="onboarding_s2_subtitle">Защита и перевод доступны прямо во время просмотра страниц.</string>
+    <string name="onboarding_s2_ubo_title">Встроенная блокировка контента</string>
+    <string name="onboarding_s2_ubo_desc">Блокируйте рекламу и трекеры с помощью встроенной защиты uBlock Lite.</string>
+    <string name="onboarding_s2_translate_title">Перевод страниц без перехода</string>
+    <string name="onboarding_s2_translate_desc">Переводите видимый текст и мгновенно возвращайтесь к оригиналу.</string>
+    <string name="onboarding_s3_title">Настройте под себя</string>
+    <string name="onboarding_s3_subtitle">Выберите подходящую тему и элементы управления.</string>
 </resources>

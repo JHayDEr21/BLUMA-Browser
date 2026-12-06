@@ -506,4 +506,19 @@
     <string name="dl_type_archive">アーカイブ</string>
     <string name="dl_type_document">ドキュメント</string>
     <string name="dl_type_file">ファイル</string>
+    <string name="pill_controls_section">フローティングピルの操作</string>
+    <string name="pill_show_reload">再読み込みボタンを表示</string>
+    <string name="pill_show_reload_sub">フローティングピルの再読み込みボタンを表示または非表示にします。</string>
+    <string name="pill_show_tabs">タブボタンを表示</string>
+    <string name="pill_show_tabs_sub">フローティングピルのタブボタンを表示または非表示にします。</string>
+    <string name="onboarding_dev_title">開発者について</string>
+    <string name="onboarding_dev_desc">Blumaは丁寧に作られた、独立したオープンソースのブラウザーです。</string>
+    <string name="onboarding_s2_title">プライバシーと翻訳</string>
+    <string name="onboarding_s2_subtitle">保護と翻訳を、閲覧の流れの中で利用できます。</string>
+    <string name="onboarding_s2_ubo_title">コンテンツブロック機能</string>
+    <string name="onboarding_s2_ubo_desc">uBlock Liteの保護機能で広告やトラッカーをブロックします。</string>
+    <string name="onboarding_s2_translate_title">ページ内で翻訳</string>
+    <string name="onboarding_s2_translate_desc">表示中のテキストを翻訳し、すぐに原文へ切り替えられます。</string>
+    <string name="onboarding_s3_title">自分好みに設定</string>
+    <string name="onboarding_s3_subtitle">好みに合ったテーマと操作方法を選べます。</string>
 </resources>

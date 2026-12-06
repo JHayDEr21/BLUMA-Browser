@@ -211,7 +211,12 @@ fun SettingsScreen(
                     }
                 )
                 SettingsRoute.APPEARANCE -> AppearanceSettingsPage(topBarContentOffset, settings, onSettingsApplied)
-                SettingsRoute.HOME -> HomePlaygroundSettingsPage(topBarContentOffset, settings, onOpenPlaygroundEdit)
+                SettingsRoute.HOME -> HomePlaygroundSettingsPage(
+                    topContentOffset = topBarContentOffset,
+                    settings = settings,
+                    onOpenPlaygroundEdit = onOpenPlaygroundEdit,
+                    onSettingsApplied = onSettingsApplied
+                )
                 SettingsRoute.SEARCH -> SearchSettingsPage(topBarContentOffset, settings)
                 SettingsRoute.TABS_GENERAL -> TabsGeneralSettingsPage(topBarContentOffset, settings, onSettingsApplied)
                 SettingsRoute.PRIVACY -> PrivacySettingsPage(topBarContentOffset, settings, onSettingsApplied, onClearBrowsingData)
@@ -859,7 +864,8 @@ private fun AppearanceSettingsPage(
 private fun HomePlaygroundSettingsPage(
     topContentOffset: Dp,
     settings: BrowserSettingsStore,
-    onOpenPlaygroundEdit: () -> Unit
+    onOpenPlaygroundEdit: () -> Unit,
+    onSettingsApplied: () -> Unit
 ) {
     val context = LocalContext.current
     var homeUrlDraft by remember(settings.customHomeUrl) { mutableStateOf(settings.customHomeUrl) }

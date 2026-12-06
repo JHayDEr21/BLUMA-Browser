@@ -506,4 +506,19 @@
     <string name="dl_type_archive">Arquivo compactado</string>
     <string name="dl_type_document">Documento</string>
     <string name="dl_type_file">Arquivo</string>
+    <string name="pill_controls_section">Controles da barra flutuante</string>
+    <string name="pill_show_reload">Mostrar botão de recarregar</string>
+    <string name="pill_show_reload_sub">Mostra ou oculta o botão de recarregar na barra flutuante.</string>
+    <string name="pill_show_tabs">Mostrar botão de abas</string>
+    <string name="pill_show_tabs_sub">Mostra ou oculta o botão de abas na barra flutuante.</string>
+    <string name="onboarding_dev_title">Conheça quem criou</string>
+    <string name="onboarding_dev_desc">Bluma é um navegador independente e de código aberto, criado com dedicação.</string>
+    <string name="onboarding_s2_title">Privacidade e tradução</string>
+    <string name="onboarding_s2_subtitle">Proteção e tradução fazem parte da sua navegação.</string>
+    <string name="onboarding_s2_ubo_title">Bloqueio de conteúdo integrado</string>
+    <string name="onboarding_s2_ubo_desc">Bloqueie anúncios e rastreadores com a proteção integrada do uBlock Lite.</string>
+    <string name="onboarding_s2_translate_title">Traduza páginas sem sair</string>
+    <string name="onboarding_s2_translate_desc">Traduza o texto visível e volte ao original instantaneamente.</string>
+    <string name="onboarding_s3_title">Deixe com a sua cara</string>
+    <string name="onboarding_s3_subtitle">Escolha o tema e os controles ideais para você.</string>
 </resources>

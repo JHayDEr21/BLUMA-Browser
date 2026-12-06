@@ -530,4 +530,19 @@
     <string name="dl_type_archive">Archive</string>
     <string name="dl_type_document">Document</string>
     <string name="dl_type_file">File</string>
+    <string name="pill_controls_section">Floating pill controls</string>
+    <string name="pill_show_reload">Show reload button</string>
+    <string name="pill_show_reload_sub">Show or hide the reload button in the floating pill.</string>
+    <string name="pill_show_tabs">Show tabs button</string>
+    <string name="pill_show_tabs_sub">Show or hide the tabs button in the floating pill.</string>
+    <string name="onboarding_dev_title">Meet the creator</string>
+    <string name="onboarding_dev_desc">Bluma is an independent open-source browser, built with care.</string>
+    <string name="onboarding_s2_title">Privacy &amp; translation</string>
+    <string name="onboarding_s2_subtitle">Protection and translation tools stay within your browsing flow.</string>
+    <string name="onboarding_s2_ubo_title">Built-in content blocking</string>
+    <string name="onboarding_s2_ubo_desc">Block ads and trackers with the integrated uBlock Lite protection.</string>
+    <string name="onboarding_s2_translate_title">Translate pages in place</string>
+    <string name="onboarding_s2_translate_desc">Translate visible page text, then switch back to the original instantly.</string>
+    <string name="onboarding_s3_title">Make it yours</string>
+    <string name="onboarding_s3_subtitle">Choose the theme and controls that feel right for you.</string>
 </resources>
