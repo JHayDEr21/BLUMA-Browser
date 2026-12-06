@@ -501,7 +501,7 @@
     <string name="privacy_ubo_medium">Medium</string>
     <string name="privacy_ubo_medium_desc">Standard ad and tracker domain blocking with basic cosmetic element hiding.</string>
     <string name="privacy_ubo_high">High</string>
-    <string name="privacy_ubo_high_desc">Default: full domain blocking, strict cosmetic rules, and mobile YouTube ad shield.</string>
+    <string name="privacy_ubo_high_desc">Default: full domain blocking and strict cosmetic rules.</string>
     <string name="privacy_ubo_apply_reload">Apply &amp; Reload</string>
     <string name="bluma_accent_title">Editorial Accent</string>
     <string name="bluma_accent_terracota">Terracotta (#D97757)</string>

@@ -40,7 +40,7 @@ Combine the globally installed skills (`~/.gemini/antigravity/skills/` and `.git
 
 ## 3. Bluma Design Identity (*Terracota Etérea*)
 
-Bluma uses a single, original visual identity (**Bluma Design — Terracota Etérea**) paired with a lightweight core engine (`WebView`, `UBOLiteEngine`, `YouTubeAdShield`, tab manager, history, bookmarks, downloads, and OTA `locales/`):
+Bluma uses a single, original visual identity (**Bluma Design — Terracota Etérea**) paired with a lightweight core engine (`WebView`, `UBOLiteEngine`, tab manager, history, bookmarks, downloads, and OTA `locales/`):
 
 - **Prohibited:** Never imitate Chrome, Safari, or any other browser's UI, and never reintroduce a multi-browser style switcher or style-selection onboarding.
 - **Visual System:** AMOLED `#000000` / Pergamino `#F5F3EE`, `#161210` glass surface with `1.dp` `#24E8A87C` border, `#D97757` Terracotta, `#E8A87C` Honey Amber, `Newsreader` + `Inter` + `Plus Jakarta Sans` typography, `Haze` + AGSL Liquid Glass refraction, and `Classic` / `Wallpaper` / `Custom (Pantone)` color sources.

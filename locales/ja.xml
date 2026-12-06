@@ -477,7 +477,7 @@
     <string name="privacy_ubo_medium">中</string>
     <string name="privacy_ubo_medium_desc">広告・トラッカードメインの標準ブロックと基本的な要素非表示を行います。</string>
     <string name="privacy_ubo_high">高</string>
-    <string name="privacy_ubo_high_desc">標準設定：完全ドメインブロック、厳格な非表示ルール、モバイルYouTube広告シールドを有効化。</string>
+    <string name="privacy_ubo_high_desc">標準設定：すべてのドメインをブロックし、厳格な非表示ルールを適用します。</string>
     <string name="privacy_ubo_apply_reload">適用して再読み込み</string>
     <string name="bluma_accent_title">アクセントカラー</string>
     <string name="bluma_accent_terracota">テラコッタ (#D97757)</string>

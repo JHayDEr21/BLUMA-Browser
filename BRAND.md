@@ -69,7 +69,7 @@
 2. **Customizable Home Playground ("Patio"):**
    - Gallery wallpaper background with blur and dim sliders, drag-and-drop canvas widgets (clock, custom text, PNG stickers), custom `.ttf`/`.otf` font import, and **Quick Access** horizontal card carousel with edge fade and HD cached favicons (`FaviconLoader`).
 3. **Privacy, Filtering & Browsing Tools:**
-   - **uBlock Origin Lite (`UBOLiteEngine`):** $O(1)$ in-memory `HashSet` domain interception in `shouldInterceptRequest`, updatable static filter lists (`filesDir/filters/`), **Basic / Balanced / Strict** levels with cosmetic CSS element hiding, per-site whitelist, HTTPS-Only mode, third-party cookie blocking, DNT header, and Data Saver (*No Images*).
+   - **uBlock Origin Lite (`UBOLiteEngine`):** $O(1)$ in-memory `HashSet` domain interception in `shouldInterceptRequest`, updatable static filter lists (`filesDir/filters/`), **Low / Medium / High** levels with cosmetic CSS element hiding, per-site whitelist, HTTPS-Only mode, third-party cookie blocking, DNT header, and Data Saver (*No Images*).
    - Interactive SSL/Security Site Info sheet (lock button), **"Mist" / "Niebla" Reader Mode**, native *Listen* (`TextToSpeech`), native *Print / PDF* (`PrintManager`), Floating Frosted text-selection toolbar, Long-press context menu, persistent History (never recording private tabs), Bookmarks, Download Manager, Tab Switcher with swipe-to-close + Undo, and custom User-Agent profiles.
 4. **Localization, Onboarding & Diagnostics:**
    - **100% Built-in English Base:** Compiled solely with `app/src/main/res/values/strings.xml` (no `values-es` or hardcoded UI text).

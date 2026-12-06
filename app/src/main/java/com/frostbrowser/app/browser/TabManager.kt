@@ -31,7 +31,6 @@ import androidx.webkit.WebSettingsCompat
 import androidx.webkit.WebViewFeature
 import com.frostbrowser.app.R
 import com.frostbrowser.app.adblock.UBOLiteEngine
-import com.frostbrowser.app.adblock.YouTubeAdShield
 import com.frostbrowser.app.diagnostics.KiriLogger
 import com.frostbrowser.app.i18n.LocaleManager
 import com.frostbrowser.app.settings.BrowserSettingsStore
@@ -570,8 +569,6 @@ class TabManager(
     }
 
     private fun attachClients(tab: BrowserTab) {
-        YouTubeAdShield.attachToWebView(tab.webView, tab, settings)
-
         tab.webView.onScrollDelta = { dy, scrollY ->
             tab.currentScrollY = scrollY
             onWebScrollDelta(tab, dy, scrollY)
@@ -723,7 +720,6 @@ class TabManager(
                 tab.currentScrollY = view?.scrollY ?: 0
                 onSelectionChanged(tab, false)
                 syncNavFlags(tab)
-                YouTubeAdShield.injectFallbackIfNeeded(view, url, settings)
             }
 
             override fun onPageFinished(view: WebView?, url: String?) {
@@ -759,7 +755,6 @@ class TabManager(
                         UBOLiteEngine.cosmeticCssScript(settings.adBlockLevel)?.let { script ->
                             view?.evaluateJavascript(script, null)
                         }
-                        YouTubeAdShield.injectFallbackIfNeeded(view, tab.url, settings)
                     }
                 }
             }

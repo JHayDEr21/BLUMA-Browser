@@ -1,159 +1,76 @@
 <div align="center">
 
-<img src="./assets/bluma-icon-512.png" width="128" height="128" alt="Bluma" />
+<img src="./assets/bluma-icon-512.png" width="112" alt="Icono de Bluma" />
 
 <h1>Bluma</h1>
-<p><strong>Weightless browsing · Android System WebView</strong></p>
-<p><code>v2.1.0</code></p>
+<p><em>Navegación ligera con calidez editorial y cristal esmerilado</em></p>
 
-<br />
-
-**Bluma** (*"Weightless browsing"*) is an ultra-lightweight (~3 MB) Android browser powered by **Android System WebView**, **Jetpack Compose**, and real-time **Frosted Glass** (`Haze`), featuring a built-in **uBlock Origin Lite** filtering engine, **OTA language packs**, and zero telemetry.
-
-*Navegador Android ultraligero (~3 MB) con interfaz Material 3 Expressive, cristal esmerilado en tiempo real, bloqueador uBlock Origin Lite, idiomas OTA desde GitHub y cero rastreo.*
-
-<br />
-
-<a href="https://github.com/JHayDEr21/KIRI-Browser/releases">
-  <img src="https://img.shields.io/github/downloads/JHayDEr21/KIRI-Browser/total?style=for-the-badge&labelColor=161b22&color=21262d" alt="Total Downloads" />
-</a>
-<a href="https://github.com/JHayDEr21/KIRI-Browser/stargazers">
-  <img src="https://img.shields.io/github/stars/JHayDEr21/KIRI-Browser?style=for-the-badge&labelColor=161b22&color=21262d" alt="GitHub Stars" />
-</a>
-<a href="https://github.com/JHayDEr21/KIRI-Browser/network/members">
-  <img src="https://img.shields.io/github/forks/JHayDEr21/KIRI-Browser?style=for-the-badge&labelColor=161b22&color=21262d" alt="Forks" />
-</a>
-<a href="https://github.com/JHayDEr21/KIRI-Browser/releases/latest">
-  <img src="https://img.shields.io/github/v/release/JHayDEr21/KIRI-Browser?style=for-the-badge&labelColor=161b22&color=21262d" alt="Latest Release" />
-</a>
-<img src="https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=for-the-badge&labelColor=161b22&color=21262d" alt="Android 8.0+" />
-<a href="LICENSE">
-  <img src="https://img.shields.io/badge/License-GPL--3.0-blue?style=for-the-badge&labelColor=161b22&color=21262d" alt="License GPL-3.0" />
-</a>
+<p>
+  <img src="https://img.shields.io/badge/Android-10%2B-D97757?style=for-the-badge&labelColor=161210" alt="Android 10+" />
+  <img src="https://img.shields.io/badge/Kotlin-%26%20Jetpack%20Compose-D97757?style=for-the-badge&labelColor=161210" alt="Kotlin y Jetpack Compose" />
+  <img src="https://img.shields.io/badge/APK-%3C%205%20MB-D97757?style=for-the-badge&labelColor=161210" alt="APK menor a 5 MB" />
+  <img src="https://img.shields.io/badge/Privacidad-0%20Trackers-D97757?style=for-the-badge&labelColor=161210" alt="Cero rastreadores propios" />
+  <a href="https://github.com/JHayDEr21/BLUMA-Browser/releases/latest">
+    <img src="https://img.shields.io/github/v/release/JHayDEr21/BLUMA-Browser?label=Última%20Release&style=for-the-badge&labelColor=161210&color=D97757" alt="Última Release" />
+  </a>
+</p>
 
 </div>
 
 ---
 
-> [!TIP]
-> Download **Bluma** exclusively from the official [GitHub Releases](https://github.com/JHayDEr21/KIRI-Browser/releases) page to receive consistently signed APKs that install cleanly over previous versions without losing your history, bookmarks, or Playground layout.
+Bluma es un navegador Android original, no una copia de una interfaz genérica ni un paquete de servicios en segundo plano. Su píldora inferior flotante reúne navegación y controles en una superficie de cristal esmerilado.<br />
+El lienzo alterna entre el negro AMOLED real (`#000000`) y el pergamino cálido (`#F5F3EE`), con carbón (`#161210`), terracota (`#D97757`) y ámbar (`#E8A87C`).<br />
+Su diseño ligero prioriza una navegación eficiente, menor actividad innecesaria y protección ajustable. Sin cuentas, SDK de analítica ni telemetría propia.
 
-> [!NOTE]
-> **Bluma** runs on **Android 8.0 (Oreo) and above**, with **Material You** wallpaper dynamic theming and adaptive monochrome Prism icon support enabled on modern Android releases.
+## Características principales
 
----
-
-## How to install
-
-1. Open the [Releases](https://github.com/JHayDEr21/KIRI-Browser/releases/latest) page and download the APK that matches your device architecture.
-2. Tap the downloaded `.apk` file and allow installation from your browser/file manager if prompted.
-3. Launch **Bluma** and complete the quick **Onboarding** flow to pick your preferred **OTA language pack**, bar style (*Floating Pill* or *Classic*), theme (*System*, *Light*, *Dark*, or *AMOLED Black*), and search engine.
-4. Optionally set **Bluma** as your default browser on the final onboarding screen or in Android System Settings.
-
-### Choosing the right APK
-
-| Build | Use it when |
+| Experiencia | Qué ofrece |
 |---|---|
-| **`Bluma-v2.1.0-arm64-v8a.apk`** | Recommended for almost all modern 64-bit Android smartphones and tablets. |
-| **`Bluma-v2.1.0-armeabi-v7a.apk`** | Needed only for older 32-bit ARM Android devices. |
+| **Estética Terracota Etérea & Cristal** | Píldora inferior con profundidad especular, cabeceras con desenfoque en vivo y separación real entre los modos *Oscuro* y *Negro AMOLED*. |
+| **Motor Tonal Personalizado** | Tres modos de color: *Clásico*, *Fondo de pantalla* con Material You y *Personalizado* con una paleta tonal completa. |
+| **uBO Lite de 3 Niveles** | Protección ajustable en tiempo real: *Bajo*, *Medio* y *Alto*, con acceso rápido mediante pulsación larga desde el menú. |
+| **Traducción en Vivo en la Página** | Traduce texto directamente sobre el DOM sin salir de la pestaña; usa el chip para volver al texto original al instante. |
+| **Gestor de Descargas Inteligente** | Detecta tipos por firma de bytes, admite `blob:` y `data:image` sin terminar en `.bin`, permite renombrar antes de descargar y muestra vistas previas reales de imágenes, videos, APKs y PDFs. |
+| **Gestos Calibrados & Ahorro de RAM** | *Pull-to-refresh* solo en el tope (`scrollY == 0`), chip rápido del portapapeles y suspensión automática de pestañas inactivas. |
 
----
+## Instalación y actualizaciones
 
-## Preview
+### GitHub Releases
 
-*New **Bluma** showcase cards are coming soon. Maintainers can generate 1280×640 gallery cards offline using [tools/preview-studio.html](tools/preview-studio.html).*
+Descarga la versión estable desde [GitHub Releases](https://github.com/JHayDEr21/BLUMA-Browser/releases/latest) y elige el APK que corresponda a la arquitectura de tu dispositivo (`arm64-v8a` para la mayoría de los teléfonos actuales). Activa la instalación desde esa fuente cuando Android lo solicite.
 
----
+### Obtainium
 
-## FAQ
+En Obtainium, añade el repositorio:
 
-<details>
-<summary><strong>Does Bluma collect any analytics, telemetry, or personal data?</strong></summary>
+```text
+https://github.com/JHayDEr21/BLUMA-Browser
+```
 
-No. Bluma has **zero telemetry**, no user accounts, and no analytics SDKs. History, bookmarks, downloads, and Playground layouts stay locally on your device. Private tabs never write to persistent browsing history.
+Obtainium puede seguir las publicaciones oficiales para avisarte cuando haya una nueva versión.
 
-</details>
+### Actualizador integrado
 
-<details>
-<summary><strong>How does the built-in uBlock Origin Lite engine work?</strong></summary>
+Abre **Ajustes → Acerca de Bluma** y usa el actualizador integrado para consultar e instalar la versión disponible.
 
-`UBOLiteEngine` intercepts requests inside `shouldInterceptRequest` using an $O(1)$ in-memory `HashSet` combined with updatable static host lists cached in `filesDir/filters/`. You can switch between **Basic**, **Balanced**, and **Strict** (including cosmetic CSS ad and cookie-banner hiding) or whitelist individual domains directly from the SSL lock panel or menu.
+## Stack y estructura del proyecto
 
-</details>
+Bluma está construido con Kotlin, Jetpack Compose y Material 3 Expressive. El contenido web usa Android System WebView; Haze y AGSL aportan las superficies de cristal. Las descargas, miniaturas y el filtrado aprovechan APIs nativas de Android, sin motores de navegador empaquetados ni bibliotecas pesadas.
 
-<details>
-<summary><strong>How do OTA Language Packs work without inflating the APK?</strong></summary>
+```text
+app/src/main/java/com/frostbrowser/app/
+├── adblock/      # Motor uBO Lite
+├── browser/      # WebView, pestañas, descargas y traducción en página
+├── i18n/         # Idiomas y actualización OTA
+├── settings/     # Preferencias del navegador
+└── ui/           # Pantallas Compose, componentes y tema Bluma
+locales/          # Paquetes de idioma OTA
+assets/           # Recursos de marca
+```
 
-Only **English** (`app/src/main/res/values/strings.xml`) is compiled into the APK. Other languages (`es`, `ru`, `ja`, `pt`, and community additions) live as standard Android `.xml` files in [`locales/`](locales/) and are downloaded on demand from GitHub and applied live without restarting Bluma. See [`CONTRIBUTING.md`](CONTRIBUTING.md) to add a new language.
+Las cadenas base están en [`app/src/main/res/values/strings.xml`](app/src/main/res/values/strings.xml); los idiomas descargables se encuentran en [`locales/`](locales/).
 
-</details>
+## Licencia
 
-<details>
-<summary><strong>Can I customize the Home Playground ("Patio") and typography?</strong></summary>
-
-Yes. You can set a custom wallpaper with adjustable blur and dimming, rearrange **Quick Access** shortcuts in a horizontal carousel or grid, drag and drop clock/text widgets or PNG stickers on the canvas, and import custom `.ttf` / `.otf` fonts from **Settings > Appearance**.
-
-</details>
-
-<details>
-<summary><strong>How can I improve performance on older or modest GPUs?</strong></summary>
-
-Open **Settings > Appearance** and reduce the **Glass Blur Radius** slider or switch the theme to **AMOLED Black**. You can also enable **Data Saver (No Images)** in **Settings > Privacy** or the popup menu for ultra-fast loading on slow connections.
-
-</details>
-
----
-
-## How to build it yourself
-
-### Option A — Cloud Build via GitHub Actions (No local SDK needed)
-1. **Fork** `JHayDEr21/KIRI-Browser`.
-2. Push changes to `main` (or push a version tag like `v2.1.0`).
-3. GitHub Actions automatically runs [`.github/workflows/build-apk.yml`](.github/workflows/build-apk.yml) on `ubuntu-latest`, compiles minified split APKs (`arm64-v8a` and `armeabi-v7a`), and uploads them as build artifacts (or publishes a GitHub Release on `v*` tags).
-4. *(Optional)* Add a `KEYSTORE_BASE64` repository secret to sign releases with your persistent release keystore.
-
-### Option B — Local Build with Android Studio / Gradle
-1. Clone the repository:
-   ```bash
-   git clone https://github.com/JHayDEr21/KIRI-Browser.git
-   cd KIRI-Browser
-   ```
-2. Open the project in **Android Studio** (or ensure **JDK 21** and Android SDK Platform `35` are installed).
-3. Build release split APKs:
-   ```bash
-   ./gradlew assembleRelease
-   ```
-   Outputs will be placed in `app/build/outputs/apk/release/`.
-
----
-
-## Credits & Open-Source Acknowledgments
-
-### Creator & Maintainer
-- **Jhayder ([`@JHayDEr21`](https://github.com/JHayDEr21))** — Original concept, visual design, architecture, and development of **Bluma**.
-
-### Core Libraries & Engine
-- **Chris Banes ([`@chrisbanes`](https://github.com/chrisbanes))** — [`Haze`](https://github.com/chrisbanes/haze) for the real-time Frosted Glass and progressive blur rendering engine.
-- **Android Jetpack & AndroidX WebKit Team (Google)** — Jetpack Compose, Material 3 Expressive, `androidx.webkit`, and Android System WebView.
-
-### Filtering, Design & Browser Inspirations
-- **Raymond Hill ([`@gorhill`](https://github.com/gorhill))** — [`uBlock Origin Lite`](https://github.com/gorhill/uBlock) for the lightweight static & cosmetic filtering architecture.
-- **Arcbase Project ([`@arcbaseproject`](https://github.com/arcbaseproject))** — [`Eddy`](https://github.com/arcbaseproject/Eddy) for clean modular menu organization and lightweight WebView browser patterns.
-- **Miguel Ángel Rodríguez ([`@marodriguezd`](https://github.com/marodriguezd))** — [`material-3-frosted`](https://github.com/marodriguezd/material-3-frosted) for Frosted Glass Material 3 surface guidelines.
-- **Meticha ([`@meticha`](https://github.com/meticha))** — [`material-3-expressive-catalog`](https://github.com/meticha/material-3-expressive-catalog) for Material 3 Expressive segmented components and motion patterns.
-- **realidkroo ([`@realidkroo`](https://github.com/realidkroo))** — [`Mochy-Music`](https://github.com/realidkroo/Mochy-Music) for inspiration in the hierarchical Settings Hub layout and README presentation.
-
-### Community Translators
-Open to everyone contributing `.xml` language packs in [`locales/`](locales/)! Submit a Pull Request to see your language and credit listed here.
-
----
-
-## Star History
-
-<a href="https://www.star-history.com/#JHayDEr21/KIRI-Browser&Date">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=JHayDEr21/KIRI-Browser&type=Date&theme=dark" />
-    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=JHayDEr21/KIRI-Browser&type=Date" />
-    <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=JHayDEr21/KIRI-Browser&type=Date" width="100%" />
-  </picture>
-</a>
+Bluma se distribuye bajo la [GNU General Public License v3.0](LICENSE).

@@ -477,7 +477,7 @@
     <string name="privacy_ubo_medium">Средний</string>
     <string name="privacy_ubo_medium_desc">Стандартная блокировка рекламных и трекинговых доменов и базовое скрытие элементов.</string>
     <string name="privacy_ubo_high">Высокий</string>
-    <string name="privacy_ubo_high_desc">По умолчанию: полная блокировка, строгие косметические правила и защита мобильного YouTube.</string>
+    <string name="privacy_ubo_high_desc">По умолчанию: полная блокировка доменов и строгие косметические правила.</string>
     <string name="privacy_ubo_apply_reload">Применить и обновить</string>
     <string name="bluma_accent_title">Редакционный акцент</string>
     <string name="bluma_accent_terracota">Терракота (#D97757)</string>

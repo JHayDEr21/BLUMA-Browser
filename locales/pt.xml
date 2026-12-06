@@ -477,7 +477,7 @@
     <string name="privacy_ubo_medium">Médio</string>
     <string name="privacy_ubo_medium_desc">Bloqueio padrão de domínios de anúncios e rastreadores com ocultação cosmética básica.</string>
     <string name="privacy_ubo_high">Alto</string>
-    <string name="privacy_ubo_high_desc">Padrão: bloqueio completo de domínios, regras cosméticas estritas e escudo do YouTube móvel.</string>
+    <string name="privacy_ubo_high_desc">Padrão: bloqueio completo de domínios e regras cosméticas estritas.</string>
     <string name="privacy_ubo_apply_reload">Aplicar e recarregar</string>
     <string name="bluma_accent_title">Destaque editorial</string>
     <string name="bluma_accent_terracota">Terracota (#D97757)</string>
