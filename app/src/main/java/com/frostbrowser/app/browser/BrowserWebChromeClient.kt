@@ -79,6 +79,10 @@ class BrowserWebChromeClient(
         callback: GeolocationPermissions.Callback?
     ) {
         if (callback == null) return
+        if (tab.isPrivate) {
+            callback.invoke(origin, false, false)
+            return
+        }
         val cleanOrigin = origin?.let { runCatching { Uri.parse(it).host ?: it }.getOrDefault(it) } ?: tab.url
         onGeolocationPermissionRequest(GeolocationPrompt(origin = cleanOrigin, callback = callback))
     }

@@ -2,7 +2,9 @@ package com.frostbrowser.app.browser
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.graphics.Typeface
 import android.net.Uri
+import android.provider.OpenableColumns
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -10,6 +12,8 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -48,6 +52,19 @@ data class DownloadEntry(
 
 enum class SuggestionKind { QUERY, BOOKMARK, HISTORY }
 
+enum class PatioFontPreset(val id: String) {
+    EDITORIAL("EDITORIAL"),
+    CLEAN_SANS("CLEAN_SANS"),
+    SF_MONO("SF_MONO"),
+    CLASSIC_SERIF("CLASSIC_SERIF"),
+    CUSTOM("CUSTOM");
+
+    companion object {
+        fun fromId(raw: String?): PatioFontPreset =
+            entries.firstOrNull { it.id == raw } ?: EDITORIAL
+    }
+}
+
 @Immutable
 data class SearchSuggestion(
     val text: String,
@@ -79,6 +96,108 @@ class BrowserDataStore(context: Context) {
         private set
     var lastSeenVersionCode by mutableIntStateOf(prefs.getInt(KEY_LAST_SEEN_VERSION_CODE, 0))
         private set
+    var patioSelectedFontPreset by mutableStateOf(
+        PatioFontPreset.fromId(prefs.getString(KEY_PATIO_FONT_PRESET, PatioFontPreset.EDITORIAL.id))
+    )
+        private set
+    var patioCustomFontPath by mutableStateOf(
+        prefs.getString(KEY_PATIO_CUSTOM_FONT_PATH, null)
+            ?.takeIf { it.isNotBlank() && File(it).exists() }
+    )
+        private set
+
+    private val customFontCache = mutableMapOf<String, FontFamily>()
+
+    fun updatePatioFontSelection(preset: PatioFontPreset, customPath: String? = patioCustomFontPath) {
+        patioSelectedFontPreset = preset
+        val editor = prefs.edit().putString(KEY_PATIO_FONT_PRESET, preset.id)
+        if (!customPath.isNullOrBlank()) {
+            patioCustomFontPath = customPath
+            editor.putString(KEY_PATIO_CUSTOM_FONT_PATH, customPath)
+        }
+        editor.apply()
+    }
+
+    fun importPatioCustomFont(uri: Uri): String? {
+        return runCatching {
+            val fontsDir = File(appContext.filesDir, "custom_fonts").apply { mkdirs() }
+            val displayName = resolveDisplayName(uri)
+            val ext = when {
+                displayName.lowercase().endsWith(".otf") -> "otf"
+                else -> "ttf"
+            }
+            val safeBase = displayName
+                .substringBeforeLast('.')
+                .replace(Regex("[^a-zA-Z0-9._-]"), "_")
+                .take(40)
+                .ifBlank { "patio_font" }
+            val dest = File(fontsDir, "${safeBase}_${System.currentTimeMillis()}.$ext")
+            appContext.contentResolver.openInputStream(uri)?.use { input ->
+                dest.outputStream().use { output -> input.copyTo(output) }
+            } ?: return null
+
+            if (!dest.exists() || dest.length() < 128L) {
+                dest.delete()
+                return null
+            }
+            val validTypeface = runCatching { Typeface.createFromFile(dest) }.getOrNull()
+            if (validTypeface == null) {
+                dest.delete()
+                return null
+            }
+
+            fontsDir.listFiles()?.forEach { old ->
+                if (old.absolutePath != dest.absolutePath) {
+                    runCatching { old.delete() }
+                }
+            }
+            customFontCache.clear()
+            updatePatioFontSelection(PatioFontPreset.CUSTOM, dest.absolutePath)
+            dest.absolutePath
+        }.getOrNull()
+    }
+
+    fun resolvePatioFontFamily(
+        presetId: String,
+        customPath: String?,
+        editorialFont: FontFamily
+    ): FontFamily {
+        val preset = PatioFontPreset.fromId(presetId)
+        return when (preset) {
+            PatioFontPreset.EDITORIAL -> editorialFont
+            PatioFontPreset.CLEAN_SANS -> FontFamily.SansSerif
+            PatioFontPreset.SF_MONO -> FontFamily.Monospace
+            PatioFontPreset.CLASSIC_SERIF -> FontFamily.Serif
+            PatioFontPreset.CUSTOM -> {
+                val targetPath = customPath?.takeIf { it.isNotBlank() && File(it).exists() }
+                    ?: patioCustomFontPath?.takeIf { File(it).exists() }
+                if (targetPath != null) {
+                    customFontCache[targetPath] ?: runCatching {
+                        FontFamily(Font(File(targetPath)))
+                    }.onSuccess { loaded ->
+                        customFontCache[targetPath] = loaded
+                    }.getOrDefault(editorialFont)
+                } else {
+                    editorialFont
+                }
+            }
+        }
+    }
+
+    private fun resolveDisplayName(uri: Uri): String {
+        runCatching {
+            appContext.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+                if (cursor.moveToFirst()) {
+                    val idx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                    if (idx >= 0) {
+                        val value = cursor.getString(idx)
+                        if (!value.isNullOrBlank()) return value
+                    }
+                }
+            }
+        }
+        return uri.lastPathSegment?.substringAfterLast('/') ?: "custom_font.ttf"
+    }
 
     fun updateReaderFontStyle(value: ReaderFontStyle) {
         readerFontStyle = value
@@ -355,5 +474,7 @@ class BrowserDataStore(context: Context) {
         private const val KEY_READER_BG = "reader_background"
         private const val KEY_READER_LINE = "reader_line_spacing"
         private const val KEY_LAST_SEEN_VERSION_CODE = "last_seen_version_code"
+        private const val KEY_PATIO_FONT_PRESET = "patio_font_preset"
+        private const val KEY_PATIO_CUSTOM_FONT_PATH = "patio_custom_font_path"
     }
 }

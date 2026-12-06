@@ -561,4 +561,14 @@
     <string name="whats_new_title">What\'s new in this version</string>
     <string name="whats_new_version_badge">BLUMA v%1$s</string>
     <string name="whats_new_dismiss">Got it</string>
+    <string name="pg_font_title">Typography</string>
+    <string name="pg_font_editorial">Newsreader Editorial</string>
+    <string name="pg_font_clean_sans">Clean Sans-serif</string>
+    <string name="pg_font_sf_mono">SF Mono Tech</string>
+    <string name="pg_font_classic_serif">Classic Serif</string>
+    <string name="pg_import_local_font">+ Import local font (.ttf / .otf)</string>
+    <string name="pg_font_imported">Local font imported</string>
+    <string name="pg_font_import_error">Could not load that font file</string>
+    <string name="pg_inner_blur">Inner glyph blur</string>
+    <string name="incognito_pill_badge">Incognito</string>
 </resources>

@@ -83,6 +83,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontFamily
@@ -91,10 +92,13 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.frostbrowser.app.R
+import com.frostbrowser.app.browser.BrowserDataStore
 import com.frostbrowser.app.browser.FaviconLoader
+import com.frostbrowser.app.browser.PatioFontPreset
 import com.frostbrowser.app.i18n.LocalLocaleManager
 import com.frostbrowser.app.i18n.kiriFmt
 import com.frostbrowser.app.i18n.kiriStr
@@ -121,6 +125,7 @@ import kotlin.math.roundToInt
 @Composable
 fun FrostHomePage(
     settings: BrowserSettingsStore,
+    dataStore: BrowserDataStore,
     isPrivate: Boolean,
     isPlaygroundEditing: Boolean,
     onPlaygroundEditingChange: (Boolean) -> Unit,
@@ -137,7 +142,10 @@ fun FrostHomePage(
     var showAddTextDialog by remember { mutableStateOf(false) }
     var editingTextItem by remember { mutableStateOf<PlaygroundItem?>(null) }
     var showAddClockDialog by remember { mutableStateOf(false) }
+    var rootSizePx by remember { mutableStateOf(IntSize.Zero) }
     val importErrMsg = kiriStr("home_import_image_error", R.string.home_import_image_error)
+    val fontImportedMsg = kiriStr("pg_font_imported", R.string.pg_font_imported)
+    val fontImportErrMsg = kiriStr("pg_font_import_error", R.string.pg_font_import_error)
 
     val stickerPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
@@ -148,6 +156,30 @@ fun FrostHomePage(
                 selectedItemId = created.id
             } else {
                 Toast.makeText(context, importErrMsg, Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    val fontPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            val importedPath = dataStore.importPatioCustomFont(uri)
+            if (importedPath != null) {
+                selectedItemId?.let { id ->
+                    settings.playgroundItems.firstOrNull { it.id == id }?.let { current ->
+                        settings.updatePlaygroundItem(
+                            current.copy(
+                                fontPreset = PatioFontPreset.CUSTOM.id,
+                                customFontPath = importedPath,
+                                useCustomFont = true
+                            )
+                        )
+                    }
+                }
+                Toast.makeText(context, fontImportedMsg, Toast.LENGTH_SHORT).show()
+            } else {
+                Toast.makeText(context, fontImportErrMsg, Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -186,8 +218,41 @@ fun FrostHomePage(
     }
 
     val effectivePlaygroundEditing = isPlaygroundEditing && settings.previewFeaturesEnabled
+    val gradTopColor = if (isPrivate) {
+        MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.52f)
+    } else {
+        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.52f)
+    }
+    val gradMidColor = MaterialTheme.colorScheme.surface
+    val gradBottomColor = MaterialTheme.colorScheme.surfaceContainerLow
+    val backdropState = remember(
+        wallpaperBitmap,
+        settings.homeBackgroundStyle,
+        settings.homeWallpaperBlurDp,
+        settings.homeWallpaperDim,
+        gradTopColor,
+        gradMidColor,
+        gradBottomColor,
+        rootSizePx
+    ) {
+        PatioBackdropState(
+            wallpaperBitmap = wallpaperBitmap,
+            isGradient = settings.homeBackgroundStyle == HomeBackgroundStyle.DYNAMIC_GRADIENT,
+            wallpaperBlurDp = settings.homeWallpaperBlurDp,
+            wallpaperDim = settings.homeWallpaperDim,
+            topColor = gradTopColor,
+            midColor = gradMidColor,
+            bottomColor = gradBottomColor,
+            rootWidthPx = rootSizePx.width.toFloat().coerceAtLeast(1f),
+            rootHeightPx = rootSizePx.height.toFloat().coerceAtLeast(1f)
+        )
+    }
 
-    Box(modifier = modifier.fillMaxSize()) {
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .onSizeChanged { rootSizePx = it }
+    ) {
         // Fondo personalizado / degradado Material You / minimalista
         if (wallpaperBitmap != null) {
             Image(
@@ -495,6 +560,8 @@ fun FrostHomePage(
             isEditing = effectivePlaygroundEditing,
             selectedItemId = selectedItemId,
             nowMillis = nowMillis,
+            dataStore = dataStore,
+            backdrop = backdropState,
             onSelectItem = { selectedItemId = it },
             onUpdateItem = { settings.updatePlaygroundItem(it) },
             onEditTextItem = { editingTextItem = it }
@@ -615,6 +682,23 @@ fun FrostHomePage(
                                 selected = selectedItem.colorArgb,
                                 onSelect = { settings.updatePlaygroundItem(selectedItem.copy(colorArgb = it)) }
                             )
+                            PatioTypographyAndBlurSection(
+                                item = selectedItem,
+                                dataStore = dataStore,
+                                onUpdateItem = { settings.updatePlaygroundItem(it) },
+                                onImportFontClick = {
+                                    fontPicker.launch(
+                                        arrayOf(
+                                            "font/ttf",
+                                            "font/otf",
+                                            "application/x-font-ttf",
+                                            "application/x-font-opentype",
+                                            "application/octet-stream",
+                                            "*/*"
+                                        )
+                                    )
+                                }
+                            )
                         }
 
                         PlaygroundItemType.TEXT -> {
@@ -634,19 +718,28 @@ fun FrostHomePage(
                                         onCheckedChange = { settings.updatePlaygroundItem(selectedItem.copy(hasPillBackground = it)) }
                                     )
                                 }
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text(".ttf", style = MaterialTheme.typography.labelMedium)
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Switch(
-                                        checked = selectedItem.useCustomFont,
-                                        onCheckedChange = { settings.updatePlaygroundItem(selectedItem.copy(useCustomFont = it)) }
-                                    )
-                                }
                             }
                             ColorPaletteRow(
                                 palette = palette,
                                 selected = selectedItem.colorArgb,
                                 onSelect = { settings.updatePlaygroundItem(selectedItem.copy(colorArgb = it)) }
+                            )
+                            PatioTypographyAndBlurSection(
+                                item = selectedItem,
+                                dataStore = dataStore,
+                                onUpdateItem = { settings.updatePlaygroundItem(it) },
+                                onImportFontClick = {
+                                    fontPicker.launch(
+                                        arrayOf(
+                                            "font/ttf",
+                                            "font/otf",
+                                            "application/x-font-ttf",
+                                            "application/x-font-opentype",
+                                            "application/octet-stream",
+                                            "*/*"
+                                        )
+                                    )
+                                }
                             )
                         }
 
@@ -781,7 +874,12 @@ fun FrostHomePage(
                         FilledTonalButton(
                             onClick = {
                                 val created = settings.addPlaygroundClock(style)
-                                selectedItemId = created.id
+                                val synced = created.copy(
+                                    fontPreset = dataStore.patioSelectedFontPreset.id,
+                                    customFontPath = dataStore.patioCustomFontPath
+                                )
+                                settings.updatePlaygroundItem(synced)
+                                selectedItemId = synced.id
                                 showAddClockDialog = false
                             },
                             modifier = Modifier.fillMaxWidth()
@@ -811,7 +909,14 @@ fun FrostHomePage(
                     settings.updatePlaygroundItem(target.copy(text = text, colorArgb = colorArgb))
                 } else {
                     val created = settings.addPlaygroundText(text, colorArgb)
-                    if (created != null) selectedItemId = created.id
+                    if (created != null) {
+                        val synced = created.copy(
+                            fontPreset = dataStore.patioSelectedFontPreset.id,
+                            customFontPath = dataStore.patioCustomFontPath
+                        )
+                        settings.updatePlaygroundItem(synced)
+                        selectedItemId = synced.id
+                    }
                 }
                 showAddTextDialog = false
                 editingTextItem = null
@@ -1059,11 +1164,15 @@ private fun PlaygroundOverlayLayer(
     isEditing: Boolean,
     selectedItemId: String?,
     nowMillis: Long,
+    dataStore: BrowserDataStore,
+    backdrop: PatioBackdropState,
     onSelectItem: (String) -> Unit,
     onUpdateItem: (PlaygroundItem) -> Unit,
     onEditTextItem: (PlaygroundItem) -> Unit
 ) {
-    val customFont = LocalCustomFontFamily.current
+    val blumaFonts = LocalBlumaFonts.current
+    val customThemeFont = LocalCustomFontFamily.current
+    val editorialBaseFont = if (customThemeFont != FontFamily.Default) customThemeFont else blumaFonts.editorial
     val density = LocalDensity.current
     val latestOnUpdate by rememberUpdatedState(onUpdateItem)
     val latestOnSelect by rememberUpdatedState(onSelectItem)
@@ -1075,12 +1184,15 @@ private fun PlaygroundOverlayLayer(
         items.forEach { item ->
             val latestItem by rememberUpdatedState(item)
             val isSelected = isEditing && item.id == selectedItemId
+            val isVectorTypographyItem =
+                item.type == PlaygroundItemType.CLOCK || item.type == PlaygroundItemType.TEXT
             val stickerBitmap = remember(item.imagePath) {
                 item.imagePath?.let { path ->
                     if (File(path).exists()) decodeSampledBitmap(path, maxDimension = 512) else null
                 }
             }
 
+            // Never apply container alpha or scaleX/scaleY on vector text widgets so glyphs stay native-sharp
             val baseModifier = Modifier
                 .offset {
                     IntOffset(
@@ -1088,12 +1200,22 @@ private fun PlaygroundOverlayLayer(
                         y = (item.yFraction * heightPx - 36f).roundToInt()
                     )
                 }
-                .graphicsLayer {
-                    scaleX = if (item.flippedHorizontally) -item.scale else item.scale
-                    scaleY = item.scale
-                    rotationZ = item.rotation
-                    alpha = item.alpha
-                }
+                .then(
+                    if (isVectorTypographyItem) {
+                        if (item.rotation != 0f) {
+                            Modifier.graphicsLayer { rotationZ = item.rotation }
+                        } else {
+                            Modifier
+                        }
+                    } else {
+                        Modifier.graphicsLayer {
+                            scaleX = if (item.flippedHorizontally) -item.scale else item.scale
+                            scaleY = item.scale
+                            rotationZ = item.rotation
+                            alpha = item.alpha
+                        }
+                    }
+                )
                 .then(
                     if (isEditing) {
                         Modifier
@@ -1139,59 +1261,81 @@ private fun PlaygroundOverlayLayer(
                         val timeFormat = if (item.is24Hour) "HH:mm" else "hh:mm a"
                         val timeText = SimpleDateFormat(timeFormat, Locale.getDefault()).format(nowMillis)
                         val dateText = SimpleDateFormat("EEE, d MMM", Locale.getDefault()).format(nowMillis)
-                        val fontFamily = if (item.useCustomFont) customFont else FontFamily.Default
+                        val fontFamily = dataStore.resolvePatioFontFamily(
+                            presetId = item.fontPreset,
+                            customPath = item.customFontPath,
+                            editorialFont = editorialBaseFont
+                        )
                         val textColor = if (item.colorArgb != 0L) Color(item.colorArgb) else MaterialTheme.colorScheme.onSurface
+                        val scaledPadH = (18f * item.scale).dp
+                        val scaledPadV = (10f * item.scale).dp
+                        val scaledRadius = (24f * item.scale).dp
 
                         val clockModifier = if (clockStyle == ClockVisualStyle.FROST_CAPSULE) {
                             Modifier
-                                .clip(RoundedCornerShape(24.dp))
-                                .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.68f))
-                                .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f), RoundedCornerShape(24.dp))
-                                .padding(horizontal = 18.dp, vertical = 10.dp)
+                                .clip(RoundedCornerShape(scaledRadius))
+                                .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.68f * item.alpha))
+                                .border(
+                                    0.6.dp,
+                                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.60f * item.alpha),
+                                    RoundedCornerShape(scaledRadius)
+                                )
+                                .padding(horizontal = scaledPadH, vertical = scaledPadV)
                         } else {
                             Modifier
                         }
 
-                        Column(
-                            modifier = clockModifier,
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
-                            Text(
-                                text = timeText,
-                                fontSize = if (clockStyle == ClockVisualStyle.BOLD) 44.sp else 34.sp,
-                                fontFamily = fontFamily,
-                                fontWeight = if (clockStyle == ClockVisualStyle.BOLD) FontWeight.ExtraBold else FontWeight.SemiBold,
-                                color = textColor
-                            )
-                            if (item.showDate) {
-                                Text(
-                                    text = dateText,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontFamily = fontFamily,
-                                    color = textColor.copy(alpha = 0.8f)
-                                )
-                            }
-                        }
+                        FrostedPatioClockDisplay(
+                            timeText = timeText,
+                            dateText = dateText,
+                            showDate = item.showDate,
+                            isBoldStyle = clockStyle == ClockVisualStyle.BOLD,
+                            scale = item.scale,
+                            fontFamily = fontFamily,
+                            textColor = textColor,
+                            alpha = item.alpha,
+                            innerBlurDp = item.innerBlurDp,
+                            backdrop = backdrop,
+                            dateStyle = MaterialTheme.typography.labelMedium,
+                            modifier = clockModifier
+                        )
                     }
 
                     PlaygroundItemType.TEXT -> {
                         val textColor = if (item.colorArgb != 0L) Color(item.colorArgb) else MaterialTheme.colorScheme.onSurface
-                        val fontFamily = if (item.useCustomFont) customFont else FontFamily.Default
+                        val fontFamily = dataStore.resolvePatioFontFamily(
+                            presetId = item.fontPreset,
+                            customPath = item.customFontPath,
+                            editorialFont = editorialBaseFont
+                        )
+                        val baseSp = MaterialTheme.typography.titleLarge.fontSize
+                            .takeIf { it != androidx.compose.ui.unit.TextUnit.Unspecified }?.value ?: 22f
                         val textMod = if (item.hasPillBackground) {
                             Modifier
                                 .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.72f))
-                                .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f), CircleShape)
-                                .padding(horizontal = 14.dp, vertical = 7.dp)
+                                .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.72f * item.alpha))
+                                .border(
+                                    0.6.dp,
+                                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.50f * item.alpha),
+                                    CircleShape
+                                )
+                                .padding(
+                                    horizontal = (14f * item.scale).dp,
+                                    vertical = (7f * item.scale).dp
+                                )
                         } else {
                             Modifier
                         }
-                        Text(
+                        FrostedPatioGlyphText(
                             text = item.text,
-                            style = MaterialTheme.typography.titleLarge,
+                            fontSize = (baseSp * item.scale).sp,
                             fontFamily = fontFamily,
                             fontWeight = FontWeight.SemiBold,
-                            color = textColor,
+                            textColor = textColor,
+                            alpha = item.alpha,
+                            innerBlurDp = item.innerBlurDp,
+                            backdrop = backdrop,
+                            baseStyle = MaterialTheme.typography.titleLarge,
                             modifier = textMod
                         )
                     }
@@ -1208,6 +1352,80 @@ private fun PlaygroundOverlayLayer(
                     }
                 }
             }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun PatioTypographyAndBlurSection(
+    item: PlaygroundItem,
+    dataStore: BrowserDataStore,
+    onUpdateItem: (PlaygroundItem) -> Unit,
+    onImportFontClick: () -> Unit
+) {
+    val activeCustomPath = item.customFontPath?.takeIf { File(it).exists() }
+        ?: dataStore.patioCustomFontPath?.takeIf { File(it).exists() }
+    val activePreset = PatioFontPreset.fromId(item.fontPreset)
+
+    Text(
+        text = "${kiriStr("pg_inner_blur", R.string.pg_inner_blur)}: ${item.innerBlurDp.roundToInt()} dp",
+        style = MaterialTheme.typography.labelSmall
+    )
+    Slider(
+        value = item.innerBlurDp,
+        onValueChange = { onUpdateItem(item.copy(innerBlurDp = it)) },
+        valueRange = 0f..20f
+    )
+
+    Text(
+        text = kiriStr("pg_font_title", R.string.pg_font_title),
+        style = MaterialTheme.typography.labelSmall
+    )
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        val builtInPresets = listOf(
+            PatioFontPreset.EDITORIAL to kiriStr("pg_font_editorial", R.string.pg_font_editorial),
+            PatioFontPreset.CLEAN_SANS to kiriStr("pg_font_clean_sans", R.string.pg_font_clean_sans),
+            PatioFontPreset.SF_MONO to kiriStr("pg_font_sf_mono", R.string.pg_font_sf_mono),
+            PatioFontPreset.CLASSIC_SERIF to kiriStr("pg_font_classic_serif", R.string.pg_font_classic_serif)
+        )
+        builtInPresets.forEach { (preset, label) ->
+            FilterChip(
+                selected = activePreset == preset,
+                onClick = {
+                    dataStore.updatePatioFontSelection(preset)
+                    onUpdateItem(item.copy(fontPreset = preset.id, useCustomFont = preset == PatioFontPreset.EDITORIAL))
+                },
+                label = { Text(label, style = MaterialTheme.typography.labelSmall) }
+            )
+        }
+        if (activeCustomPath != null) {
+            val fontName = remember(activeCustomPath) {
+                File(activeCustomPath).nameWithoutExtension.substringBeforeLast('_').ifBlank { "Custom" }
+            }
+            FilterChip(
+                selected = activePreset == PatioFontPreset.CUSTOM,
+                onClick = {
+                    dataStore.updatePatioFontSelection(PatioFontPreset.CUSTOM, activeCustomPath)
+                    onUpdateItem(
+                        item.copy(
+                            fontPreset = PatioFontPreset.CUSTOM.id,
+                            customFontPath = activeCustomPath,
+                            useCustomFont = true
+                        )
+                    )
+                },
+                label = { Text(fontName, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelSmall) }
+            )
+        }
+        FilledTonalButton(
+            onClick = onImportFontClick,
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
+        ) {
+            Text(kiriStr("pg_import_local_font", R.string.pg_import_local_font), style = MaterialTheme.typography.labelSmall)
         }
     }
 }

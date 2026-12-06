@@ -131,6 +131,7 @@ import com.frostbrowser.app.ui.components.LanguagePickerModal
 import com.frostbrowser.app.ui.components.ReaderModeSheet
 import com.frostbrowser.app.ui.components.SettingsScreen
 import com.frostbrowser.app.ui.components.SiteInfoSheet
+import com.frostbrowser.app.ui.components.TabPeekInfo
 import com.frostbrowser.app.ui.components.TabSwitcherSheet
 import com.frostbrowser.app.ui.components.UboLiteSheet
 import com.frostbrowser.app.ui.components.WebViewHitTestSheet
@@ -174,6 +175,7 @@ fun BrowserScreen(
     onResolveWebPermission: (Boolean) -> Unit,
     onResolveGeolocation: (Boolean) -> Unit,
     onExpandCompactBar: () -> Unit,
+    onLaunchIncognitoTab: (String?) -> Unit = {},
     onOpenOnboarding: () -> Unit = {},
     onExitApp: () -> Unit
 ) {
@@ -427,6 +429,7 @@ fun BrowserScreen(
                     if (isHomePage) {
                         FrostHomePage(
                             settings = settings,
+                            dataStore = dataStore,
                             isPrivate = activeTab.isPrivate,
                             isPlaygroundEditing = isPlaygroundEditing,
                             onPlaygroundEditingChange = { isPlaygroundEditing = it },
@@ -637,6 +640,12 @@ fun BrowserScreen(
 
         if (activeTab != null && !anyOverlayOpen && !isFullscreen && !(isHomePage && isPlaygroundEditing && settings.previewFeaturesEnabled)) {
             val showBar = isHomePage || !isCompactNow
+            val prevPeek = tabManager.peekRelativeTab(-1)?.let {
+                TabPeekInfo(title = it.title, url = it.url, isPrivate = it.isPrivate)
+            }
+            val nextPeek = tabManager.peekRelativeTab(1)?.let {
+                TabPeekInfo(title = it.title, url = it.url, isPrivate = it.isPrivate)
+            }
             FrostedFloatingToolbar(
                 visible = showBar,
                 hazeState = hazeState,
@@ -650,6 +659,8 @@ fun BrowserScreen(
                 isLoading = activeTab.isLoading,
                 progress = activeTab.progress,
                 tabCount = tabManager.tabs.size,
+                prevTabPeek = prevPeek,
+                nextTabPeek = nextPeek,
                 blockedAdsCount = activeTab.blockedAdsCount,
                 adBlockerEnabled = settings.adBlockerEnabled,
                 isEditingUrl = isEditingUrl,
@@ -927,7 +938,11 @@ fun BrowserScreen(
                 },
                 onNewPrivateTab = {
                     onExpandCompactBar()
-                    tabManager.openNewTab(isPrivate = true)
+                    if (tabManager.isIncognitoProcess) {
+                        tabManager.openNewTab(isPrivate = true)
+                    } else {
+                        onLaunchIncognitoTab(null)
+                    }
                 },
                 onToggleDesktopMode = { tabManager.toggleDesktopModeForActiveTab() },
                 onToggleFullscreen = { isFullscreen = !isFullscreen },
@@ -1034,7 +1049,11 @@ fun BrowserScreen(
             hazeState = hazeState,
             settings = settings,
             onOpenNewTab = { url, isPrivate, select ->
-                tabManager.openNewTab(url, isPrivate = isPrivate, select = select)
+                if (isPrivate && !tabManager.isIncognitoProcess) {
+                    onLaunchIncognitoTab(url)
+                } else {
+                    tabManager.openNewTab(url, isPrivate = isPrivate, select = select)
+                }
             },
             onSaveImage = { img ->
                 tabManager.triggerDirectDownload(img, "image/*")
@@ -1180,7 +1199,11 @@ fun BrowserScreen(
                 showTabSwitcher = false
             },
             onNewPrivateTab = {
-                tabManager.openNewTab(isPrivate = true)
+                if (tabManager.isIncognitoProcess) {
+                    tabManager.openNewTab(isPrivate = true)
+                } else {
+                    onLaunchIncognitoTab(null)
+                }
                 onExpandCompactBar()
                 showTabSwitcher = false
             },

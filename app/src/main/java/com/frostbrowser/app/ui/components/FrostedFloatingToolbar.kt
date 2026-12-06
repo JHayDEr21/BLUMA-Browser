@@ -2,15 +2,25 @@ package com.frostbrowser.app.ui.components
 
 import android.content.ClipboardManager
 import android.content.Context
+import android.graphics.Bitmap
 import android.net.Uri
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -35,6 +45,8 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.MoreVert
@@ -46,29 +58,40 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonColors
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -84,6 +107,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.frostbrowser.app.R
+import com.frostbrowser.app.browser.FaviconLoader
 import com.frostbrowser.app.browser.SearchSuggestion
 import com.frostbrowser.app.browser.SuggestionKind
 import com.frostbrowser.app.browser.TabManager
@@ -98,6 +122,13 @@ import dev.chrisbanes.haze.HazeTint
 import dev.chrisbanes.haze.hazeEffect
 import kotlin.math.abs
 import kotlin.math.hypot
+
+@Immutable
+data class TabPeekInfo(
+    val title: String,
+    val url: String,
+    val isPrivate: Boolean
+)
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -114,6 +145,8 @@ fun FrostedFloatingToolbar(
     isLoading: Boolean,
     progress: Float,
     tabCount: Int,
+    prevTabPeek: TabPeekInfo? = null,
+    nextTabPeek: TabPeekInfo? = null,
     blockedAdsCount: Int,
     adBlockerEnabled: Boolean,
     isEditingUrl: Boolean,
@@ -211,6 +244,25 @@ fun FrostedFloatingToolbar(
         animationSpec = KiriSpring.Gentle,
         label = "pageProgress"
     )
+    val filamentAlpha by animateFloatAsState(
+        targetValue = if (isLoading) 1f else 0f,
+        animationSpec = tween(durationMillis = if (isLoading) 120 else 360),
+        label = "filamentAlpha"
+    )
+    val filamentPulse = if (filamentAlpha > 0.01f) {
+        val transition = rememberInfiniteTransition(label = "filamentPulse")
+        transition.animateFloat(
+            initialValue = 0.72f,
+            targetValue = 1.0f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 900, easing = LinearEasing),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "filamentPulseValue"
+        ).value
+    } else {
+        1f
+    }
 
     val isHome = url == TabManager.FROST_HOME_URL
     val homeLabel = kiriStr("home_title", R.string.home_title)
@@ -229,31 +281,42 @@ fun FrostedFloatingToolbar(
 
     val density = LocalDensity.current
     val haptic = LocalHapticFeedback.current
-    val swipeThresholdPx = with(density) { 36.dp.toPx() }
+    val swipeThresholdPx = with(density) { 48.dp.toPx() }
     var horizontalDragOffsetPx by remember { mutableFloatStateOf(0f) }
+    var peekDirection by remember { mutableIntStateOf(0) } // -1 prev (drag right), +1 next (drag left)
+    var swipeArmed by remember { mutableStateOf(false) }
     val animatedCapsuleOffsetX by animateFloatAsState(
         targetValue = horizontalDragOffsetPx,
         animationSpec = KiriSpring.Tight,
         label = "blumaSwipeOffset"
     )
 
+    val activePeekInfo = when (peekDirection) {
+        -1 -> prevTabPeek
+        1 -> nextTabPeek
+        else -> null
+    }
+
     val touchSlopPx = viewConfig.touchSlop
     val swipeGestureModifier = Modifier.pointerInput(
         swipeToSwitchTabsEnabled,
         swipeThresholdPx,
-        touchSlopPx
+        touchSlopPx,
+        tabCount
     ) {
         var totalDx = 0f
         var totalDy = 0f
         var axisLock = 0 // 0 = undecided, 1 = horizontal, 2 = vertical
-        var triggered = false
+        var verticalTriggered = false
         detectDragGestures(
             onDragStart = {
                 totalDx = 0f
                 totalDy = 0f
                 axisLock = 0
-                triggered = false
+                verticalTriggered = false
                 horizontalDragOffsetPx = 0f
+                peekDirection = 0
+                swipeArmed = false
             },
             onDrag = { change, dragAmount ->
                 totalDx += dragAmount.x
@@ -267,31 +330,48 @@ fun FrostedFloatingToolbar(
                 }
                 if (axisLock == 1) {
                     change.consume()
-                    horizontalDragOffsetPx = totalDx.coerceIn(-swipeThresholdPx * 1.15f, swipeThresholdPx * 1.15f)
-                    if (!triggered && totalDx > swipeThresholdPx) {
-                        triggered = true
-                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        onSwitchTabRelative(-1)
-                    } else if (!triggered && totalDx < -swipeThresholdPx) {
-                        triggered = true
-                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        onSwitchTabRelative(1)
+                    horizontalDragOffsetPx = totalDx.coerceIn(-swipeThresholdPx * 1.1f, swipeThresholdPx * 1.1f)
+                    if (tabCount > 1 && abs(totalDx) > touchSlopPx) {
+                        val candidateDir = if (totalDx > 0f) -1 else 1
+                        if (peekDirection != candidateDir) {
+                            peekDirection = candidateDir
+                        }
+                        val nowArmed = abs(totalDx) >= swipeThresholdPx
+                        if (nowArmed && !swipeArmed) {
+                            swipeArmed = true
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        } else if (!nowArmed && swipeArmed) {
+                            swipeArmed = false
+                        }
                     }
                 } else if (axisLock == 2) {
                     change.consume()
-                    if (!triggered && totalDy < -swipeThresholdPx) {
-                        triggered = true
+                    if (!verticalTriggered && totalDy < -swipeThresholdPx) {
+                        verticalTriggered = true
                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         onOpenTabSwitcher()
-                    } else if (!triggered && totalDy > swipeThresholdPx) {
-                        triggered = true
+                    } else if (!verticalTriggered && totalDy > swipeThresholdPx) {
+                        verticalTriggered = true
                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         onEditingUrlChange(true)
                     }
                 }
             },
-            onDragEnd = { horizontalDragOffsetPx = 0f },
-            onDragCancel = { horizontalDragOffsetPx = 0f }
+            onDragEnd = {
+                val commitDir = if (swipeArmed) peekDirection else 0
+                horizontalDragOffsetPx = 0f
+                peekDirection = 0
+                swipeArmed = false
+                if (commitDir != 0) {
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    onSwitchTabRelative(commitDir)
+                }
+            },
+            onDragCancel = {
+                horizontalDragOffsetPx = 0f
+                peekDirection = 0
+                swipeArmed = false
+            }
         )
     }
 
@@ -461,6 +541,23 @@ fun FrostedFloatingToolbar(
                     }
                 }
 
+                AnimatedVisibility(
+                    visible = activePeekInfo != null && !isEditingUrl,
+                    enter = fadeIn(KiriSpring.Tight) + scaleIn(initialScale = 0.92f, animationSpec = KiriSpring.Tight) + slideInVertically(initialOffsetY = { it / 2 }),
+                    exit = fadeOut(KiriSpring.Tight) + scaleOut(targetScale = 0.92f) + slideOutVertically(targetOffsetY = { it / 2 })
+                ) {
+                    activePeekInfo?.let { peek ->
+                        TabPeekMicroCard(
+                            peek = peek,
+                            direction = peekDirection,
+                            armed = swipeArmed,
+                            hazeState = hazeState,
+                            glassStyle = glassStyle,
+                            isDarkSurface = isDarkSurface
+                        )
+                    }
+                }
+
                 val containerShape = RoundedCornerShape(24.dp)
 
                 Box(
@@ -476,6 +573,59 @@ fun FrostedFloatingToolbar(
                             isPrivate = isPrivate,
                             shadowElevation = 10.dp
                         )
+                        .drawWithContent {
+                            drawContent()
+                            if (filamentAlpha > 0.01f) {
+                                val radiusPx = 24.dp.toPx().coerceAtMost(size.height / 2f)
+                                val topPath = Path().apply {
+                                    moveTo(0f, radiusPx)
+                                    arcTo(
+                                        rect = Rect(0f, 0f, radiusPx * 2f, radiusPx * 2f),
+                                        startAngleDegrees = 180f,
+                                        sweepAngleDegrees = 90f,
+                                        forceMoveTo = false
+                                    )
+                                    lineTo((size.width - radiusPx).coerceAtLeast(radiusPx), 0f)
+                                    arcTo(
+                                        rect = Rect((size.width - radiusPx * 2f).coerceAtLeast(0f), 0f, size.width, radiusPx * 2f),
+                                        startAngleDegrees = 270f,
+                                        sweepAngleDegrees = 90f,
+                                        forceMoveTo = false
+                                    )
+                                }
+                                val revealRight = size.width * animatedProgress.coerceIn(0.06f, 1f)
+                                val glowAlpha = filamentAlpha * filamentPulse
+                                val filamentBrush = Brush.horizontalGradient(
+                                    colors = listOf(
+                                        Color(0xFFD97757).copy(alpha = glowAlpha),
+                                        Color(0xFFE8A87C).copy(alpha = glowAlpha),
+                                        Color.White.copy(alpha = 0.92f * glowAlpha)
+                                    ),
+                                    startX = 0f,
+                                    endX = revealRight.coerceAtLeast(1f)
+                                )
+                                clipRect(left = 0f, top = 0f, right = revealRight, bottom = radiusPx + 8.dp.toPx()) {
+                                    drawPath(
+                                        path = topPath,
+                                        brush = Brush.horizontalGradient(
+                                            colors = listOf(
+                                                Color(0xFFD97757).copy(alpha = 0.36f * glowAlpha),
+                                                Color(0xFFE8A87C).copy(alpha = 0.48f * glowAlpha),
+                                                Color.White.copy(alpha = 0.56f * glowAlpha)
+                                            ),
+                                            startX = 0f,
+                                            endX = revealRight.coerceAtLeast(1f)
+                                        ),
+                                        style = Stroke(width = 4.2.dp.toPx(), cap = StrokeCap.Round)
+                                    )
+                                    drawPath(
+                                        path = topPath,
+                                        brush = filamentBrush,
+                                        style = Stroke(width = 1.9.dp.toPx(), cap = StrokeCap.Round)
+                                    )
+                                }
+                            }
+                        }
                         .then(swipeGestureModifier)
                 ) {
                     Column(modifier = Modifier.fillMaxWidth()) {
@@ -571,6 +721,24 @@ fun FrostedFloatingToolbar(
                                     overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier.weight(1f)
                                 )
+                                if (isPrivate) {
+                                    Text(
+                                        text = kiriStr("incognito_pill_badge", R.string.incognito_pill_badge),
+                                        fontSize = 10.sp,
+                                        fontFamily = blumaFonts.control,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = MaterialTheme.colorScheme.onTertiaryContainer,
+                                        modifier = Modifier
+                                            .clip(CircleShape)
+                                            .background(MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.72f))
+                                            .border(
+                                                width = 0.6.dp,
+                                                color = Color(0x33E8A87C),
+                                                shape = CircleShape
+                                            )
+                                            .padding(horizontal = 7.dp, vertical = 2.dp)
+                                    )
+                                }
                                 if (!isHome && adBlockerEnabled && blockedAdsCount > 0) {
                                     Text(
                                         text = "$blockedAdsCount",
@@ -639,22 +807,123 @@ fun FrostedFloatingToolbar(
                             }
                         }
                     }
-
-                    // Integrated 2dp Terracota progress bar along bottom edge of pill
-                    if (isLoading) {
-                        LinearProgressIndicator(
-                            progress = { animatedProgress },
-                            modifier = Modifier
-                                .align(Alignment.BottomCenter)
-                                .fillMaxWidth()
-                                .height(2.dp),
-                            color = primaryColor,
-                            trackColor = primaryColor.copy(alpha = 0.14f)
-                        )
-                    }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun TabPeekMicroCard(
+    peek: TabPeekInfo,
+    direction: Int,
+    armed: Boolean,
+    hazeState: HazeState,
+    glassStyle: HazeStyle,
+    isDarkSurface: Boolean
+) {
+    val context = LocalContext.current
+    val blumaFonts = LocalBlumaFonts.current
+    val isHome = TabManager.isInternalHomeUrl(peek.url)
+    val faviconBitmap by produceState<Bitmap?>(
+        initialValue = if (isHome) null else FaviconLoader.getCachedFromMemory(peek.url),
+        key1 = peek.url
+    ) {
+        value = if (isHome) null else FaviconLoader.loadFavicon(context, peek.url)
+    }
+
+    val borderColor = if (armed) {
+        Color(0xFFD97757).copy(alpha = 0.85f)
+    } else {
+        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
+    }
+
+    Row(
+        modifier = Modifier
+            .padding(bottom = 8.dp)
+            .widthIn(max = 310.dp)
+            .blumaLiquidGlass(
+                shape = CircleShape,
+                hazeState = hazeState,
+                glassStyle = glassStyle,
+                isDarkSurface = isDarkSurface,
+                isPrivate = peek.isPrivate,
+                shadowElevation = 10.dp
+            )
+            .border(
+                width = if (armed) 1.2.dp else 0.7.dp,
+                color = borderColor,
+                shape = CircleShape
+            )
+            .padding(horizontal = 12.dp, vertical = 7.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Icon(
+            imageVector = if (direction < 0) {
+                Icons.AutoMirrored.Filled.ArrowBack
+            } else {
+                Icons.AutoMirrored.Filled.ArrowForward
+            },
+            contentDescription = null,
+            tint = if (armed) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(14.dp)
+        )
+        Box(
+            modifier = Modifier
+                .size(20.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+            contentAlignment = Alignment.Center
+        ) {
+            val bmp = faviconBitmap
+            when {
+                bmp != null && !bmp.isRecycled -> {
+                    Image(
+                        bitmap = bmp.asImageBitmap(),
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .size(16.dp)
+                            .clip(CircleShape)
+                    )
+                }
+                peek.isPrivate -> {
+                    Icon(
+                        imageVector = FrostedIcons.Incognito,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.tertiary,
+                        modifier = Modifier.size(13.dp)
+                    )
+                }
+                isHome -> {
+                    Icon(
+                        imageVector = FrostedIcons.Home,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(13.dp)
+                    )
+                }
+                else -> {
+                    Text(
+                        text = peek.title.firstOrNull()?.uppercaseChar()?.toString() ?: "B",
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+            }
+        }
+        Text(
+            text = peek.title.ifBlank { peek.url },
+            style = MaterialTheme.typography.labelMedium,
+            fontFamily = blumaFonts.editorial,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false)
+        )
     }
 }
 

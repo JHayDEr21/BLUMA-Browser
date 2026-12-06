@@ -537,4 +537,14 @@
     <string name="whats_new_title">このバージョンの新機能</string>
     <string name="whats_new_version_badge">BLUMA v%1$s</string>
     <string name="whats_new_dismiss">了解</string>
+    <string name="pg_font_title">フォント</string>
+    <string name="pg_font_editorial">Newsreader エディトリアル</string>
+    <string name="pg_font_clean_sans">クリーンサンセリフ</string>
+    <string name="pg_font_sf_mono">SF Mono テック</string>
+    <string name="pg_font_classic_serif">クラシックセリフ</string>
+    <string name="pg_import_local_font">+ ローカルフォント (.ttf / .otf)</string>
+    <string name="pg_font_imported">フォントを読み込みました</string>
+    <string name="pg_font_import_error">フォントを読み込めませんでした</string>
+    <string name="pg_inner_blur">文字内ブラー</string>
+    <string name="incognito_pill_badge">シークレット</string>
 </resources>

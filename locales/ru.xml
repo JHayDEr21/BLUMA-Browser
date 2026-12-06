@@ -537,4 +537,14 @@
     <string name="whats_new_title">Что нового в этой версии</string>
     <string name="whats_new_version_badge">BLUMA v%1$s</string>
     <string name="whats_new_dismiss">Понятно</string>
+    <string name="pg_font_title">Типографика</string>
+    <string name="pg_font_editorial">Newsreader Редакционный</string>
+    <string name="pg_font_clean_sans">Чистый Sans-serif</string>
+    <string name="pg_font_sf_mono">SF Mono Технический</string>
+    <string name="pg_font_classic_serif">Классический Serif</string>
+    <string name="pg_import_local_font">+ Импорт шрифта (.ttf / .otf)</string>
+    <string name="pg_font_imported">Шрифт импортирован</string>
+    <string name="pg_font_import_error">Не удалось загрузить файл шрифта</string>
+    <string name="pg_inner_blur">Размытие внутри текста</string>
+    <string name="incognito_pill_badge">Инкогнито</string>
 </resources>

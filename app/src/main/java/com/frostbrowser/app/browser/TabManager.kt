@@ -108,6 +108,8 @@ class TabManager(
     val settings: BrowserSettingsStore,
     val dataStore: BrowserDataStore,
     val localeManager: LocaleManager,
+    val isIncognitoProcess: Boolean = false,
+    private val onIncognitoSessionEnded: () -> Unit = {},
     private val onDownloadRequested: (PendingDownload) -> Unit,
     private val onWebScrollDelta: (tab: BrowserTab, dy: Int, scrollY: Int) -> Unit,
     private val onPullProgress: (fraction: Float) -> Unit,
@@ -144,6 +146,10 @@ class TabManager(
     }
 
     fun restoreSessionOrOpenDefault(externalTarget: String?) {
+        if (isIncognitoProcess) {
+            openNewTab(initialInput = externalTarget, isPrivate = true, select = true)
+            return
+        }
         if (!externalTarget.isNullOrBlank()) {
             openNewTab(externalTarget, select = true)
             return
@@ -160,6 +166,7 @@ class TabManager(
     }
 
     fun persistSession() {
+        if (isIncognitoProcess) return
         val normalTabs = tabs.filter { !it.isPrivate }
         if (normalTabs.isEmpty()) {
             settings.saveOpenTabsSession(emptyList(), 0)
@@ -175,15 +182,16 @@ class TabManager(
         isPrivate: Boolean = false,
         select: Boolean = true
     ): BrowserTab {
+        val effectivePrivate = isPrivate || isIncognitoProcess
         val raw = initialInput ?: defaultStartUrl()
         val targetUrl = if (isInternalHomeUrl(raw)) FROST_HOME_URL else normalizeUrlOrSearch(raw)
         val shouldAllocateNow = select || activeTabId == null || countActiveWebViews() < MAX_ACTIVE_WEBVIEWS
-        val initialWebView = if (shouldAllocateNow) createConfiguredWebView() else null
+        val initialWebView = if (shouldAllocateNow) createConfiguredWebView(effectivePrivate) else null
 
         val tab = BrowserTab(
             initialWebView = initialWebView,
             initialUrl = targetUrl,
-            isPrivate = isPrivate
+            isPrivate = effectivePrivate
         )
         if (!shouldAllocateNow) {
             tab.isSuspended = true
@@ -202,9 +210,9 @@ class TabManager(
         }
 
         if (targetUrl != FROST_HOME_URL) {
-            tab.webView?.let { loadWithHeaders(it, targetUrl) }
+            tab.webView?.let { loadWithHeaders(it, targetUrl, effectivePrivate) }
         } else {
-            tab.title = if (isPrivate) {
+            tab.title = if (effectivePrivate) {
                 localeManager.resolve("home_private_title", R.string.home_private_title)
             } else {
                 localeManager.resolve("home_title", R.string.home_title)
@@ -305,12 +313,19 @@ class TabManager(
             val restoredFromBundle = bundle != null &&
                 runCatching { restoredWebView.restoreState(bundle) != null }.getOrDefault(false)
             if (!restoredFromBundle) {
-                loadWithHeaders(restoredWebView, restoreUrl)
+                loadWithHeaders(restoredWebView, restoreUrl, tab.isPrivate)
             } else {
                 syncNavFlags(tab)
             }
         }
         return restoredWebView
+    }
+
+    fun peekRelativeTab(offset: Int): BrowserTab? {
+        if (tabs.size <= 1) return null
+        val currentIndex = tabs.indexOfFirst { it.id == activeTabId }.coerceAtLeast(0)
+        val nextIndex = (currentIndex + offset).mod(tabs.size)
+        return if (nextIndex == currentIndex) null else tabs[nextIndex]
     }
 
     fun switchRelativeTab(offset: Int): Boolean {
@@ -349,7 +364,7 @@ class TabManager(
         tab.pageErrorMessage = null
         tab.pageErrorCode = null
         tab.failedUrl = null
-        loadWithHeaders(webView, normalized)
+        loadWithHeaders(webView, normalized, tab.isPrivate)
         persistSession()
     }
 
@@ -366,7 +381,7 @@ class TabManager(
         }
         val currentWvUrl = webView.url
         if (currentWvUrl.isNullOrBlank() || currentWvUrl == "about:blank") {
-            loadWithHeaders(webView, target)
+            loadWithHeaders(webView, target, tab.isPrivate)
         } else {
             webView.reload()
         }
@@ -440,14 +455,19 @@ class TabManager(
         tabs.forEach { applySettingsToTab(it) }
     }
 
+    @Suppress("DEPRECATION")
     @SuppressLint("SetJavaScriptEnabled")
     private fun applySettingsToTab(tab: BrowserTab) {
         val webView = tab.webView ?: return
+        val privateTab = tab.isPrivate || isIncognitoProcess
         webView.pullToRefreshEnabled = settings.pullToRefreshEnabled
         CookieManager.getInstance().setAcceptThirdPartyCookies(
             webView,
-            !settings.blockThirdPartyCookies && !tab.isPrivate
+            !settings.blockThirdPartyCookies && !privateTab
         )
+        if (privateTab) {
+            webView.importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
+        }
         webView.settings.apply {
             javaScriptEnabled = settings.javaScriptEnabled
             textZoom = settings.webTextZoom
@@ -457,7 +477,9 @@ class TabManager(
             userAgentString = settings.effectiveUserAgent(tab.desktopMode)
             useWideViewPort = true
             loadWithOverviewMode = true
-            if (tab.isPrivate) {
+            setGeolocationEnabled(!privateTab)
+            if (privateTab) {
+                saveFormData = false
                 cacheMode = WebSettings.LOAD_NO_CACHE
             }
         }
@@ -613,6 +635,10 @@ class TabManager(
         releaseTabResources(tab)
 
         if (tabs.isEmpty()) {
+            if (isIncognitoProcess) {
+                onIncognitoSessionEnded()
+                return
+            }
             openNewTab(defaultStartUrl(), select = true)
         } else if (activeTabId == tabId) {
             val nextTabId = when (settings.onCloseTabFocus) {
@@ -646,12 +672,18 @@ class TabManager(
         snapshot.forEach { releaseTabResources(it) }
         activeTabId = null
         lastClosedTab = null
+        if (isIncognitoProcess) {
+            onIncognitoSessionEnded()
+            return
+        }
         openNewTab(defaultStartUrl(), select = true)
     }
 
+    fun collectActiveWebViews(): List<WebView> = tabs.mapNotNull { it.webView }
+
     fun destroyAll() {
         persistSession()
-        if (settings.clearDataOnExit) {
+        if (settings.clearDataOnExit && !isIncognitoProcess) {
             clearBrowsingData()
         }
         tabs.forEach { releaseTabResources(it) }
@@ -686,8 +718,10 @@ class TabManager(
         webView.destroy()
     }
 
+    @Suppress("DEPRECATION")
     @SuppressLint("SetJavaScriptEnabled")
-    private fun createConfiguredWebView(): ObservableWebView {
+    private fun createConfiguredWebView(isPrivate: Boolean = false): ObservableWebView {
+        val privateWebView = isPrivate || isIncognitoProcess
         return ObservableWebView(context).apply {
             layoutParams = ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
@@ -696,6 +730,9 @@ class TabManager(
             setLayerType(WebView.LAYER_TYPE_HARDWARE, null)
             CookieManager.getInstance().setAcceptCookie(true)
             CookieManager.getInstance().setAcceptThirdPartyCookies(this, false)
+            if (privateWebView) {
+                importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
+            }
             pullToRefreshEnabled = this@TabManager.settings.pullToRefreshEnabled
             onPullProgress = this@TabManager.onPullProgress
             onPullRelease = this@TabManager.onPullRelease
@@ -710,7 +747,11 @@ class TabManager(
                 setSupportZoom(true)
                 mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
                 mediaPlaybackRequiresUserGesture = true
-                setGeolocationEnabled(true)
+                setGeolocationEnabled(!privateWebView)
+                if (privateWebView) {
+                    saveFormData = false
+                    cacheMode = WebSettings.LOAD_NO_CACHE
+                }
             }
         }
     }
@@ -810,7 +851,7 @@ class TabManager(
 
                 if (scheme == "http" && settings.httpsOnlyMode && !isLocalHost(uri.host)) {
                     val upgraded = uri.buildUpon().scheme("https").build().toString()
-                    loadWithHeaders(webView, upgraded)
+                    loadWithHeaders(webView, upgraded, tab.isPrivate)
                     return true
                 }
                 if (scheme == "http" || scheme == "https" || scheme == "about" ||
@@ -1102,8 +1143,16 @@ class TabManager(
         }
     }
 
-    private fun loadWithHeaders(webView: WebView, url: String) {
-        if (settings.sendDoNotTrack) {
+    private fun loadWithHeaders(webView: WebView, url: String, isPrivate: Boolean = isIncognitoProcess) {
+        if (isPrivate || isIncognitoProcess) {
+            webView.loadUrl(
+                url,
+                mapOf(
+                    "Sec-GPC" to "1",
+                    "DNT" to "1"
+                )
+            )
+        } else if (settings.sendDoNotTrack) {
             webView.loadUrl(url, mapOf("DNT" to "1"))
         } else {
             webView.loadUrl(url)

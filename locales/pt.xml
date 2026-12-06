@@ -537,4 +537,14 @@
     <string name="whats_new_title">Novidades nesta versão</string>
     <string name="whats_new_version_badge">BLUMA v%1$s</string>
     <string name="whats_new_dismiss">Entendi</string>
+    <string name="pg_font_title">Tipografia</string>
+    <string name="pg_font_editorial">Newsreader Editorial</string>
+    <string name="pg_font_clean_sans">Sans-serif Limpa</string>
+    <string name="pg_font_sf_mono">SF Mono Técnica</string>
+    <string name="pg_font_classic_serif">Serif Clássica</string>
+    <string name="pg_import_local_font">+ Importar fonte local (.ttf / .otf)</string>
+    <string name="pg_font_imported">Fonte local importada</string>
+    <string name="pg_font_import_error">Não foi possível carregar essa fonte</string>
+    <string name="pg_inner_blur">Desfoque interno</string>
+    <string name="incognito_pill_badge">Anônimo</string>
 </resources>

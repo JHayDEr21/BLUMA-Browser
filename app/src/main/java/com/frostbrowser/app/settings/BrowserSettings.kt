@@ -227,7 +227,10 @@ data class PlaygroundItem(
     val useCustomFont: Boolean = true,
     val showDate: Boolean = true,
     val is24Hour: Boolean = true,
-    val flippedHorizontally: Boolean = false
+    val flippedHorizontally: Boolean = false,
+    val fontPreset: String = "EDITORIAL",
+    val customFontPath: String? = null,
+    val innerBlurDp: Float = 0f
 )
 
 @Stable
@@ -1240,6 +1243,11 @@ class BrowserSettingsStore(context: Context) {
                     if (type == PlaygroundItemType.STICKER && (imagePath == null || !File(imagePath).exists())) {
                         continue
                     }
+                    val legacyUseCustomFont = obj.optBoolean("useCustomFont", true)
+                    val presetRaw = obj.optString("fontPreset").takeIf { it.isNotBlank() }
+                        ?: if (legacyUseCustomFont) "EDITORIAL" else "CLEAN_SANS"
+                    val customItemFontPath = obj.optString("customFontPath")
+                        .takeIf { it.isNotBlank() && File(it).exists() }
                     add(
                         PlaygroundItem(
                             id = obj.optString("id").ifBlank { UUID.randomUUID().toString() },
@@ -1253,10 +1261,13 @@ class BrowserSettingsStore(context: Context) {
                             colorArgb = obj.optLong("colorArgb", 0L),
                             imagePath = imagePath,
                             hasPillBackground = obj.optBoolean("hasPillBackground", false),
-                            useCustomFont = obj.optBoolean("useCustomFont", true),
+                            useCustomFont = legacyUseCustomFont,
                             showDate = obj.optBoolean("showDate", true),
                             is24Hour = obj.optBoolean("is24Hour", true),
-                            flippedHorizontally = obj.optBoolean("flippedHorizontally", false)
+                            flippedHorizontally = obj.optBoolean("flippedHorizontally", false),
+                            fontPreset = presetRaw,
+                            customFontPath = customItemFontPath,
+                            innerBlurDp = obj.optDouble("innerBlurDp", 0.0).toFloat().coerceIn(0f, 20f)
                         )
                     )
                 }
@@ -1284,6 +1295,9 @@ class BrowserSettingsStore(context: Context) {
                     put("showDate", item.showDate)
                     put("is24Hour", item.is24Hour)
                     put("flippedHorizontally", item.flippedHorizontally)
+                    put("fontPreset", item.fontPreset)
+                    put("customFontPath", item.customFontPath ?: "")
+                    put("innerBlurDp", item.innerBlurDp.toDouble())
                 }
             )
         }

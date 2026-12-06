@@ -23,6 +23,7 @@
         android:required="false" />
 
     <application
+        android:name=".BlumaApplication"
         android:allowBackup="true"
         android:enableOnBackInvokedCallback="true"
         android:icon="@mipmap/ic_launcher"
@@ -64,6 +65,15 @@
                 <data android:mimeType="text/plain" />
             </intent-filter>
         </activity>
+
+        <activity
+            android:name=".IncognitoActivity"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|smallestScreenSize"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:process=":incognito"
+            android:windowSoftInputMode="adjustResize" />
 
         <activity-alias
             android:name=".LauncherTerracotta"
