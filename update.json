@@ -9,12 +9,12 @@
     "notes_en": "# Bluma Browser v3.0.1\n\n> **Navega sin peso — Weightless browsing.**\n> Actualización enfocada en aislamiento real de privacidad, tipografía avanzada en el Patio, píldora flotante viva, motor `WebView` refinado y correcciones críticas bajo el límite estricto de `< 5 MB`.\n\n## ✦ Novedades (Español)\n\n- **Modo Incógnito 100 % aislado:** proceso separado (`:incognito`) con almacenamiento `WebView` independiente (`setDataDirectorySuffix(\"incognito\")`), bloqueo de cookies de terceros, cabeceras `Sec-GPC: 1` / `DNT: 1`, sin historial ni autocompletado y borrado completo en disco y RAM al cerrar.\n- **Patio personalizable:** selector de fuentes incluidas o locales (`.ttf`/`.otf` importadas en `filesDir/custom_fonts/`), opacidad vectorial 100 % nítida sin pixelación y desenfoque (`blur`) interior dentro de las letras con borde especular.\n- **Píldora flotante viva:** filamento luminoso de progreso terracota/ámbar integrado en el borde especular superior y vista previa rápida (**Tab Peek**) al deslizar horizontalmente entre pestañas.\n- **Motor WebView refinado:** Modo Lectura personalizable (*Niebla*), menú contextual al mantener pulsado (`hitTestResult`), *Buscar en la página* con contador tabular, tarjetas editoriales de error, inspector SSL rápido y congelación automática de pestañas inactivas para ahorrar RAM.\n- **Correcciones críticas y Actualizador:** respaldo nativo a PDF cuando `PrintManager` no está disponible, traducción DOM en vivo por lotes sin errores HTTP `429`, captura fiable de descargas `blob:` revocadas, actualizador sin HTTP `403` y modal automático de *Novedades*.\n\n## ✦ What's New (English)\n\n- **100% Isolated Incognito Mode:** dedicated `:incognito` process with an isolated `WebView` data directory (`setDataDirectorySuffix(\"incognito\")`), third-party cookie blocking, `Sec-GPC: 1` / `DNT: 1` headers, disabled autofill/geolocation/history, and complete disk and RAM wipe on close.\n- **Customizable Patio:** built-in typography presets or local `.ttf`/`.otf` font import (`filesDir/custom_fonts/`), crisp native vector text opacity, and inner glyph blur with a specular contour border.\n- **Live Floating Pill:** luminous terracotta/amber progress filament along the upper specular rim and floating **Tab Peek** cards when swiping between tabs.\n- **Refined WebView Engine:** customizable Editorial Reader Mode, frosted long-press context menu, Find in Page with tabular counters, editorial error pages, quick SSL site inspector, and idle tab freezing to reduce RAM usage.\n- **Critical Fixes & Updater:** native PDF export fallback when `PrintManager` is unavailable, batched live DOM translation avoiding HTTP `429`, reliable capture of revoked `blob:` downloads, HTTP `403`-free updater requests, and automatic *What's New* release notes modal."
   },
   "nightly": {
-    "versionName": "nightly-55065da",
-    "versionCode": 64,
+    "versionName": "nightly-b9b8e29",
+    "versionCode": 65,
     "tagName": "nightly",
     "apkUrl": "https://github.com/JHayDEr21/BLUMA-Browser/releases/download/nightly/Bluma-nightly-{abi}.apk",
-    "publishedAt": "2026-12-06T19:19:04Z",
-    "notes_es": "Nightly (55065da): fix(patio): resolve TextStyle.copy overload ambiguity for glyph specular stroke",
-    "notes_en": "Nightly (55065da): fix(patio): resolve TextStyle.copy overload ambiguity for glyph specular stroke"
+    "publishedAt": "2026-12-06T19:25:44Z",
+    "notes_es": "Nightly (b9b8e29): chore(release): prepare v3.0.1",
+    "notes_en": "Nightly (b9b8e29): chore(release): prepare v3.0.1"
   }
 }
