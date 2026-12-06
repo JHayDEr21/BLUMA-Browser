@@ -1,17 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-
-    <!-- Upper-left prism facet -->
-    <path
-        android:fillAlpha="0.65"
-        android:fillColor="#FFFFFF"
-        android:pathData="M43.5,29.5 Q47,26 50.5,29.5 L64,43 L44,63 L28.5,47.5 Q25,44 28.5,40.5 Z" />
-
-    <!-- Lower-right prism facet with diagonal refraction gap -->
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M67,46 L79.5,58.5 Q83,62 79.5,65.5 L64.5,80.5 Q61,84 57.5,80.5 L47,70 Z" />
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:scaleX="0.96"
+        android:scaleY="0.96">
+        <path
+            android:fillColor="#F2FFFFFF"
+            android:pathData="M42.41,80.04 A28.5,28.5 0 1,1 81.65,47.11 Q76.84,52.4 70.79,49.81 A17.3,17.3 0 1,0 46.96,69.8 Q48.46,76.22 42.41,80.04 Z" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M74.2,29.40 A4.4,4.4 0 1,1 74.19,29.40 Z" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M69.24,35.8 Q73,35 72.2,38.76 Q63.12,63.12 39.76,71.2 Q36,72 36.8,68.24 Q44.88,44.88 69.24,35.8 Z" />
+    </group>
 </vector>

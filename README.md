@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="./assets/bluma-icon-512.png" width="128" height="128" alt="Bluma" />
+
 <h1>Bluma</h1>
 <p><strong>Weightless browsing · Android System WebView</strong></p>
 <p><code>v2.1.0</code></p>
