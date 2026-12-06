@@ -106,15 +106,15 @@ class ThemePackManager(context: Context) {
         val slug = themeSlug(mode)
         cleanupUnusedThemes(slug)
         isSyncing = true
-        val ok = withContext(Dispatchers.IO) {
+        val parsed: ThemePackTokens? = withContext(Dispatchers.IO) {
             runCatching {
-                val manifestRaw = downloadText(MANIFEST_URL) ?: return@runCatching false
+                val manifestRaw = downloadText(MANIFEST_URL) ?: return@runCatching null
                 val manifestObj = JSONObject(manifestRaw)
                 val themeEntry = manifestObj.optJSONObject("themes")?.optJSONObject(slug)
-                    ?: return@runCatching false
+                    ?: return@runCatching null
                 val packFileName = themeEntry.optString("packFile").ifBlank { "$slug.json" }
-                val packJsonRaw = downloadText("$THEMES_BASE_URL$packFileName") ?: return@runCatching false
-                val parsedTokens = parsePackJson(packJsonRaw, mode) ?: return@runCatching false
+                val packJsonRaw = downloadText("$THEMES_BASE_URL$packFileName") ?: return@runCatching null
+                val parsedTokens = parsePackJson(packJsonRaw, mode) ?: return@runCatching null
 
                 val destDir = File(themesRoot, slug).apply { mkdirs() }
                 File(destDir, "$slug.json").writeText(packJsonRaw)
@@ -138,8 +138,8 @@ class ThemePackManager(context: Context) {
             }.getOrNull()
         }
 
-        if (ok != null) {
-            activePack = ok
+        if (parsed != null) {
+            activePack = parsed
             fontBundle = loadFontsForSlug(slug)
             isSyncing = false
             return true
