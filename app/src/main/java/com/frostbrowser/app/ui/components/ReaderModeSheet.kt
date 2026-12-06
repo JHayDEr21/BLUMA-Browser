@@ -43,11 +43,9 @@ import androidx.compose.ui.unit.sp
 import com.frostbrowser.app.R
 import com.frostbrowser.app.i18n.kiriStr
 import com.frostbrowser.app.settings.BrowserSettingsStore
-import com.frostbrowser.app.settings.BrowserStyleMode
 import com.frostbrowser.app.settings.ReaderTheme
 import com.frostbrowser.app.ui.theme.KiriSpring
 import com.frostbrowser.app.ui.theme.LocalBlumaFonts
-import com.frostbrowser.app.ui.theme.LocalCustomFontFamily
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.HazeStyle
 import dev.chrisbanes.haze.HazeTint
@@ -65,14 +63,8 @@ fun ReaderModeSheet(
     paragraphs: List<String>,
     onClose: () -> Unit
 ) {
-    val customFont = LocalCustomFontFamily.current
     val blumaFonts = LocalBlumaFonts.current
-    val editorialFont = if (settings.browserStyleMode == BrowserStyleMode.BLUMA_DESIGN) {
-        blumaFonts.editorial
-    } else {
-        customFont
-    }
-    val isClassic = settings.browserStyleMode == BrowserStyleMode.MATERIAL_CLASSIC
+    val editorialFont = blumaFonts.editorial
 
     AnimatedVisibility(
         visible = visible,
@@ -81,7 +73,7 @@ fun ReaderModeSheet(
     ) {
         val (bgColor, textColor, mutedColor) = when (settings.readerTheme) {
             ReaderTheme.GLASS -> Triple(
-                if (isClassic) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.surface.copy(alpha = 0.78f),
+                MaterialTheme.colorScheme.surface.copy(alpha = 0.78f),
                 MaterialTheme.colorScheme.onSurface,
                 MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -105,7 +97,7 @@ fun ReaderModeSheet(
             )
         }
 
-        val baseModifier = if (settings.readerTheme == ReaderTheme.GLASS && !isClassic) {
+        val baseModifier = if (settings.readerTheme == ReaderTheme.GLASS) {
             Modifier
                 .fillMaxSize()
                 .hazeEffect(state = hazeState, style = glassStyle)

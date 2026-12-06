@@ -28,11 +28,11 @@
 | **Terracota Primary** | `#D97757` *(Light: `#C15F3C`)* | Primary accent, integrated `2dp` pill progress, CTAs |
 | **Ámbar Miel** | `#E8A87C` | Secondary warm highlight and borders |
 | **Text Ivory / Ink** | `#F4F1EA` *(Dark)* / `#1C1B19` *(Light)* | Primary typography (`Newsreader`, `Inter`, `Plus Jakarta Sans`) |
-| **Dynamic Color Engine** | `Classic`, `Wallpaper` (Material You), `Custom` (HSV + Pantone snap) in `Bluma` & `Material Classic`; strictly neutral in `Saferi` | No Material You leaks in `Saferi` |
+| **Dynamic Color Engine** | `Classic` (Terracota Etérea), `Wallpaper` (Material You), `Custom` (HSV + Pantone snap) | Calibrated for Bluma's editorial palette |
 
 ### Frosted Glass & Expressive Motion Rules
 - **Edge-to-Edge Canvas:** Always render content edge-to-edge (`enableEdgeToEdge()`) behind translucent navigation surfaces.
-- **Real-Time Blur & AGSL Refraction:** `Haze` + custom AGSL `RuntimeShader` optical Fresnel border refraction (`API 33+`) on `Bluma` and `Saferi` floating chrome, with strictly **`0.dp` blur** opaque Material You surfaces across all `Material Classic` chrome, menus, sheets, and dialogs.
+- **Real-Time Blur & AGSL Refraction:** `Haze` + custom AGSL `RuntimeShader` optical Fresnel border refraction (`API 33+`) across Bluma's floating chrome, sheets, and dialogs (`22.dp` default blur, `#161210` at 78% opacity with `1.dp` `#24E8A87C` border in AMOLED dark).
 - **Spring Physics & Safe Layout Bounds:** Use `KiriSpring` motion tokens for transitions, and **always** use `Spring.DampingRatioNoBouncy` (`KiriSpring.noBouncy()`) + `.coerceAtLeast(0.dp)` for any animated or calculated `padding(...)` / `PaddingValues(...)`.
 
 ### Adaptive Launcher Icon — Optical Prism (5 Color Variants)
@@ -79,17 +79,12 @@
 
 ---
 
-## 5. Hybrid 3-Theme Visual Architecture (`BrowserStyleMode`)
+## 5. Bluma Design Identity (*Terracota Etérea*)
 
-> All 3 visual themes share a single core engine (`WebView`, `UBOLiteEngine`, tab state + 6-min idle tab suspension when `tabs.size >= 3`, history, bookmarks, pre-download rename & theme-aware Downloads grid/list, clipboard paste chip, and OTA `locales/` strings) while swapping only the stateless Compose chrome shell within the strict **< 5 MB APK** budget and **90/120 Hz** smoothness targets.
+> **Original Identity Only (Strict Product Rule):** Bluma is an original, lightweight browser design (*Terracota Etérea*) and **must never imitate Chrome, Safari, or other browsers**. There is no multi-browser style switcher or style-selection onboarding; the app boots directly into Bluma's clean home page.
 
-| `BrowserStyleMode` | Chrome Placement & Geometry | Material & Visual Surface | Navigation, Gestures & Modals |
-|---|---|---|---|
-| **1. `Bluma`** *(Default — Terracota Etérea)* | **Floating Capsule** (`24dp`, bottom `widthIn(max = 540dp)`) | `#000000` AMOLED / `#F5F3EE` Pergamino, Color Engine (`Classic` Terracota, `Wallpaper`, `Custom` + Pantone), `Newsreader` + `Inter` + `Plus Jakarta Sans`, `Haze` + AGSL Liquid Glass | `2dp` primary progress, swipe up = Tabs, swipe down = Omnibox, horizontal = switch tab (`1.5×` axis lock), menu progressive scroll fade + long-press uBO `HIGH ↔ LOW`, Grid/List Downloads |
-| **2. `Material Classic`** *(Chrome Android)* | **Fixed Top Bar** + compact **Omnibox** + `[N]` square counter | Crisp opaque Material 3 surfaces (**0.dp blur** everywhere) + Color Engine (`Classic`, `Wallpaper` Material You, `Custom` + Pantone) | Top 5-icon action row + pure vertical overflow list (`Settings`-only footer), 2×N tab grid + FAB, Classic List Downloads |
-| **3. `Saferi`** *(Apple iOS 26 Liquid Glass)* | **Separated Floating Elements** (detached capsule + circular side buttons) | Pure neutral Apple aesthetics (**NO Material You**), GPU AGSL optical Fresnel `Liquid Glass` (`API 33+`) or soft `Blur` | Horizontal swipe tab switch, swipe up = Tabs, swipe down = Omnibox, dynamic scroll minimization, iOS label-left/icon-right sheets with fading scroll edge, Grid/List Downloads |
-
-### Architectural Decoupling Rules (When Implementing)
-- **Stateless Chrome Shells:** `BrowserThemeStyle` selects the presentation shell only; URL, progress, SSL status, tab count, and callbacks come from a single hoisted state holder (`state hoisting`).
-- **90/120 Hz Composition Hygiene:** Defer scroll/progress state reads inside modifier lambdas (`Modifier.offset { ... }`, `graphicsLayer { ... }`) so WebView scrolling never triggers full-tree recomposition.
-- **Zero Extra Assets:** Reuse `FrostedIcons` vector paths and `material-icons-core` across all 3 themes.
+- **Floating Capsule:** `RoundedCornerShape(24.dp)`, centered bottom `widthIn(max = 540.dp)`, `Haze` + AGSL Liquid Glass refraction, and integrated `2.dp` Terracotta progress bar along the bottom edge.
+- **Editorial Typography (`themes/fonts/`):** `Newsreader` (Display, titles, idle omnibox, and Reader Mode), `Inter` (URL editing and tabular counters), and `Plus Jakarta Sans` (controls and tabs).
+- **Gestures & Ergonomics:** Horizontal swipe on the pill to switch tabs, swipe up = Tab Switcher, swipe down = Omnibox/Search with `KiriSpring`, strict `scrollY == 0` pull-to-refresh, edge-swipe back/forward, and long-press uBO Lite `HIGH ↔ LOW` quick toggle.
+- **Settings & Productivity:** Static clean blur Settings headers (`clipToBounds()`), Color Source (`Classic` / `Wallpaper` / `Custom` + Pantone), Glass controls & Home modules, clipboard paste chip, pre-download rename dialog, Grid (default) / List Downloads with image thumbnails, and 6-minute idle RAM tab suspension when `tabs.size >= 3`.
+- **90/120 Hz Composition Hygiene:** Defer scroll/progress state reads inside modifier lambdas (`Modifier.offset { ... }`, `graphicsLayer { ... }`) so WebView scrolling never triggers full-tree recomposition, and reuse `FrostedIcons` vector paths and `material-icons-core`.

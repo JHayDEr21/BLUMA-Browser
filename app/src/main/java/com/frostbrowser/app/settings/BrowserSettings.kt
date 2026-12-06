@@ -29,41 +29,6 @@ enum class AppThemeMode(val labelKey: String, @StringRes val labelRes: Int) {
     AMOLED("appearance_theme_amoled", R.string.appearance_theme_amoled)
 }
 
-enum class BrowserStyleMode(
-    val labelKey: String,
-    @StringRes val labelRes: Int,
-    val descKey: String,
-    @StringRes val descRes: Int
-) {
-    BLUMA_DESIGN(
-        "style_bluma_title",
-        R.string.style_bluma_title,
-        "style_bluma_sub",
-        R.string.style_bluma_sub
-    ),
-    MATERIAL_CLASSIC(
-        "style_chromium_title",
-        R.string.style_chromium_title,
-        "style_chromium_sub",
-        R.string.style_chromium_sub
-    ),
-    SAFERI_GLASS(
-        "style_safari_title",
-        R.string.style_safari_title,
-        "style_safari_sub",
-        R.string.style_safari_sub
-    );
-
-    companion object {
-        fun fromStored(raw: String?): BrowserStyleMode = when (raw?.uppercase()) {
-            "MATERIAL_CLASSIC", "CHROMIUM_CLASSIC" -> MATERIAL_CLASSIC
-            "SAFERI_GLASS", "SAFARI_GLASS" -> SAFERI_GLASS
-            "BLUMA_DESIGN", null, "" -> BLUMA_DESIGN
-            else -> runCatching { valueOf(raw) }.getOrDefault(BLUMA_DESIGN)
-        }
-    }
-}
-
 enum class BlumaAccentStyle(
     val darkPrimaryArgb: Long,
     val lightPrimaryArgb: Long,
@@ -74,11 +39,6 @@ enum class BlumaAccentStyle(
 ) {
     TERRACOTA(0xFFD97757, 0xFFC15F3C, 0xFFE8A87C, 0xFFD97757, "bluma_accent_terracota", R.string.bluma_accent_terracota),
     AMBAR(0xFFE8A87C, 0xFFB86A35, 0xFFD97757, 0xFFE8A87C, "bluma_accent_amber", R.string.bluma_accent_amber)
-}
-
-enum class SaferiEffectMode(val labelKey: String, @StringRes val labelRes: Int) {
-    LIQUID_GLASS("saferi_effect_liquid", R.string.saferi_effect_liquid),
-    BLUR("saferi_effect_blur", R.string.saferi_effect_blur)
 }
 
 enum class ColorSourceMode(val labelKey: String, @StringRes val labelRes: Int) {
@@ -255,15 +215,7 @@ class BrowserSettingsStore(context: Context) {
         appContext.getSharedPreferences("frost_settings", Context.MODE_PRIVATE)
 
     // Appearance, Glass & Typography
-    var browserStyleMode by mutableStateOf(BrowserStyleMode.fromStored(prefs.getString(KEY_STYLE_MODE, null)))
-        private set
     var blumaAccentStyle by mutableStateOf(readEnum(KEY_BLUMA_ACCENT, BlumaAccentStyle.TERRACOTA))
-        private set
-    var saferiEffectMode by mutableStateOf(readEnum(KEY_SAFERI_EFFECT, SaferiEffectMode.LIQUID_GLASS))
-        private set
-    var saferiShowPrivacyReport by mutableStateOf(prefs.getBoolean(KEY_SAFERI_PRIVACY_REPORT, true))
-        private set
-    var hasCompletedStyleOnboarding by mutableStateOf(prefs.getBoolean(KEY_STYLE_ONBOARDING, false))
         private set
     var colorSourceMode by mutableStateOf(readEnum(KEY_COLOR_SOURCE, ColorSourceMode.CLASSIC))
         private set
@@ -418,34 +370,9 @@ class BrowserSettingsStore(context: Context) {
     var installedNightlyStamp by mutableStateOf(prefs.getString(KEY_NIGHTLY_STAMP, "") ?: "")
         private set
 
-    fun updateBrowserStyleMode(value: BrowserStyleMode) {
-        browserStyleMode = value
-        prefs.edit().putString(KEY_STYLE_MODE, value.name).apply()
-    }
-
     fun updateBlumaAccentStyle(value: BlumaAccentStyle) {
         blumaAccentStyle = value
         prefs.edit().putString(KEY_BLUMA_ACCENT, value.name).apply()
-    }
-
-    fun updateSaferiEffectMode(value: SaferiEffectMode) {
-        saferiEffectMode = value
-        prefs.edit().putString(KEY_SAFERI_EFFECT, value.name).apply()
-    }
-
-    fun updateSaferiShowPrivacyReport(value: Boolean) {
-        saferiShowPrivacyReport = value
-        prefs.edit().putBoolean(KEY_SAFERI_PRIVACY_REPORT, value).apply()
-    }
-
-    fun completeStyleOnboarding() {
-        hasCompletedStyleOnboarding = true
-        prefs.edit().putBoolean(KEY_STYLE_ONBOARDING, true).apply()
-    }
-
-    fun reopenStyleOnboarding() {
-        hasCompletedStyleOnboarding = false
-        prefs.edit().putBoolean(KEY_STYLE_ONBOARDING, false).apply()
     }
 
     fun updateThemeMode(value: AppThemeMode) {
@@ -1023,7 +950,6 @@ class BrowserSettingsStore(context: Context) {
         val root = JSONObject().apply {
             put("app", "Bluma")
             put("version", 2)
-            put(KEY_STYLE_MODE, browserStyleMode.name)
             put(KEY_THEME_MODE, themeMode.name)
             put(KEY_DYNAMIC_COLORS, dynamicColors)
             put(KEY_BLUR_RADIUS, blurRadiusDp.toDouble())
@@ -1085,9 +1011,6 @@ class BrowserSettingsStore(context: Context) {
         val appName = obj.optString("app")
         if (appName != "Bluma" && appName != "Kiri" && !obj.has(KEY_THEME_MODE)) return false
 
-        obj.optString(KEY_STYLE_MODE).takeIf { it.isNotBlank() }?.let {
-            updateBrowserStyleMode(BrowserStyleMode.fromStored(it))
-        }
         obj.optString(KEY_THEME_MODE).takeIf { it.isNotBlank() }?.let {
             runCatching { updateThemeMode(AppThemeMode.valueOf(it)) }
         }
@@ -1394,11 +1317,7 @@ class BrowserSettingsStore(context: Context) {
         private const val KEY_READER_FONT_SIZE = "reader_font_size"
         private const val KEY_TAB_LAYOUT = "tab_layout"
         private const val KEY_DEV_MODE = "developer_mode"
-        private const val KEY_STYLE_MODE = "browser_style_mode"
         private const val KEY_BLUMA_ACCENT = "bluma_accent_style"
-        private const val KEY_SAFERI_EFFECT = "saferi_effect_mode"
-        private const val KEY_SAFERI_PRIVACY_REPORT = "saferi_privacy_report"
-        private const val KEY_STYLE_ONBOARDING = "style_onboarding_completed"
         private const val KEY_COLOR_SOURCE = "color_source_mode"
         private const val KEY_CUSTOM_COLOR_ARGB = "custom_color_argb"
         private const val KEY_SNAP_PANTONE = "snap_to_pantone"

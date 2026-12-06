@@ -14,7 +14,6 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import com.frostbrowser.app.diagnostics.KiriLogger
-import com.frostbrowser.app.settings.BrowserStyleMode
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -56,12 +55,12 @@ data class BlumaFontBundle(
 )
 
 val LocalBlumaFonts = compositionLocalOf { BlumaFontBundle() }
-val LocalThemePackTokens = compositionLocalOf { ThemePackManager.builtInTokens(BrowserStyleMode.BLUMA_DESIGN) }
+val LocalThemePackTokens = compositionLocalOf { ThemePackManager.builtInTokens() }
 val LocalThemePackManager = compositionLocalOf<ThemePackManager?> { null }
 
 /**
- * Downloads active theme JSON & font assets from GitHub on demand into filesDir/themes/<slug>/
- * and deletes unused theme folders immediately to keep disk usage & APK footprint minimal.
+ * Downloads Bluma theme JSON & editorial font assets (`Newsreader`, `Inter`, `PlusJakartaSans`)
+ * from GitHub on demand into filesDir/themes/bluma/ and prunes obsolete theme folders.
  */
 @Stable
 class ThemePackManager(context: Context) {
@@ -72,52 +71,43 @@ class ThemePackManager(context: Context) {
     private val themesRoot: File
         get() = File(appContext.filesDir, "themes").apply { mkdirs() }
 
-    var activePack by mutableStateOf(builtInTokens(BrowserStyleMode.BLUMA_DESIGN))
+    var activePack by mutableStateOf(builtInTokens())
         private set
     var fontBundle by mutableStateOf(BlumaFontBundle())
         private set
     var isSyncing by mutableStateOf(false)
         private set
 
-    fun themeSlug(mode: BrowserStyleMode): String = when (mode) {
-        BrowserStyleMode.BLUMA_DESIGN -> SLUG_BLUMA
-        BrowserStyleMode.MATERIAL_CLASSIC -> SLUG_CLASSIC
-        BrowserStyleMode.SAFERI_GLASS -> SLUG_SAFERI
-    }
-
-    fun activateTheme(mode: BrowserStyleMode, scope: CoroutineScope) {
-        val slug = themeSlug(mode)
-        cleanupUnusedThemes(slug)
-        val cachedFile = File(File(themesRoot, slug), "$slug.json")
-        if (cachedFile.exists() && cachedFile.length() > 0L) {
-            val loaded = runCatching { parsePackJson(cachedFile.readText(), mode) }.getOrNull()
-            activePack = loaded ?: builtInTokens(mode)
+    fun activateTheme(scope: CoroutineScope) {
+        cleanupUnusedThemes(SLUG_BLUMA)
+        val cachedFile = File(File(themesRoot, SLUG_BLUMA), "$SLUG_BLUMA.json")
+        activePack = if (cachedFile.exists() && cachedFile.length() > 0L) {
+            runCatching { parsePackJson(cachedFile.readText()) }.getOrNull() ?: builtInTokens()
         } else {
-            activePack = builtInTokens(mode)
+            builtInTokens()
         }
-        fontBundle = loadFontsForSlug(slug)
+        fontBundle = loadBlumaFonts()
 
         scope.launch {
-            installAndPrune(mode)
+            installAndPrune()
         }
     }
 
-    suspend fun installAndPrune(mode: BrowserStyleMode): Boolean {
-        val slug = themeSlug(mode)
-        cleanupUnusedThemes(slug)
+    suspend fun installAndPrune(): Boolean {
+        cleanupUnusedThemes(SLUG_BLUMA)
         isSyncing = true
         val parsed: ThemePackTokens? = withContext(Dispatchers.IO) {
             runCatching {
                 val manifestRaw = downloadText(MANIFEST_URL) ?: return@runCatching null
                 val manifestObj = JSONObject(manifestRaw)
-                val themeEntry = manifestObj.optJSONObject("themes")?.optJSONObject(slug)
+                val themeEntry = manifestObj.optJSONObject("themes")?.optJSONObject(SLUG_BLUMA)
                     ?: return@runCatching null
-                val packFileName = themeEntry.optString("packFile").ifBlank { "$slug.json" }
+                val packFileName = themeEntry.optString("packFile").ifBlank { "$SLUG_BLUMA.json" }
                 val packJsonRaw = downloadText("$THEMES_BASE_URL$packFileName") ?: return@runCatching null
-                val parsedTokens = parsePackJson(packJsonRaw, mode) ?: return@runCatching null
+                val parsedTokens = parsePackJson(packJsonRaw) ?: return@runCatching null
 
-                val destDir = File(themesRoot, slug).apply { mkdirs() }
-                File(destDir, "$slug.json").writeText(packJsonRaw)
+                val destDir = File(themesRoot, SLUG_BLUMA).apply { mkdirs() }
+                File(destDir, "$SLUG_BLUMA.json").writeText(packJsonRaw)
 
                 val fontArray = themeEntry.optJSONArray("fonts")
                 if (fontArray != null) {
@@ -134,28 +124,27 @@ class ThemePackManager(context: Context) {
                 prefs.edit().remove(KEY_PENDING_SYNC_SLUG).apply()
                 parsedTokens
             }.onFailure { err ->
-                KiriLogger.log("ThemePackManager", "Deferred theme sync for '$slug' (using built-in fallback)", err)
+                KiriLogger.log("ThemePackManager", "Deferred Bluma theme sync (using built-in fallback)", err)
             }.getOrNull()
         }
 
         if (parsed != null) {
             activePack = parsed
-            fontBundle = loadFontsForSlug(slug)
+            fontBundle = loadBlumaFonts()
             isSyncing = false
             return true
         } else {
-            prefs.edit().putString(KEY_PENDING_SYNC_SLUG, slug).apply()
+            prefs.edit().putString(KEY_PENDING_SYNC_SLUG, SLUG_BLUMA).apply()
             isSyncing = false
             return false
         }
     }
 
-    suspend fun syncPendingIfNeeded(currentMode: BrowserStyleMode) {
-        val currentSlug = themeSlug(currentMode)
+    suspend fun syncPendingIfNeeded() {
         val pending = prefs.getString(KEY_PENDING_SYNC_SLUG, null)
-        val missingPack = !File(File(themesRoot, currentSlug), "$currentSlug.json").exists()
-        if (pending == currentSlug || missingPack) {
-            installAndPrune(currentMode)
+        val missingPack = !File(File(themesRoot, SLUG_BLUMA), "$SLUG_BLUMA.json").exists()
+        if (pending == SLUG_BLUMA || missingPack) {
+            installAndPrune()
         }
     }
 
@@ -169,9 +158,8 @@ class ThemePackManager(context: Context) {
         }
     }
 
-    private fun loadFontsForSlug(slug: String): BlumaFontBundle {
-        if (slug != SLUG_BLUMA) return BlumaFontBundle(FontFamily.SansSerif, FontFamily.SansSerif, FontFamily.SansSerif)
-        val dir = File(themesRoot, slug)
+    private fun loadBlumaFonts(): BlumaFontBundle {
+        val dir = File(themesRoot, SLUG_BLUMA)
         val nrFile = File(dir, "Newsreader.ttf").takeIf { it.exists() && it.length() > 0L }
         val nrItalicFile = File(dir, "Newsreader-Italic.ttf").takeIf { it.exists() && it.length() > 0L }
         val interFile = File(dir, "Inter.ttf").takeIf { it.exists() && it.length() > 0L }
@@ -255,10 +243,10 @@ class ThemePackManager(context: Context) {
         return false
     }
 
-    private fun parsePackJson(raw: String, fallbackMode: BrowserStyleMode): ThemePackTokens? {
+    private fun parsePackJson(raw: String): ThemePackTokens? {
         return runCatching {
             val obj = JSONObject(raw)
-            val fallback = builtInTokens(fallbackMode)
+            val fallback = builtInTokens()
             val darkObj = obj.optJSONObject("dark")
             val lightObj = obj.optJSONObject("light")
             ThemePackTokens(
@@ -303,101 +291,39 @@ class ThemePackManager(context: Context) {
 
     companion object {
         private const val SLUG_BLUMA = "bluma"
-        private const val SLUG_CLASSIC = "material_classic"
-        private const val SLUG_SAFERI = "saferi"
         private const val KEY_PENDING_SYNC_SLUG = "pending_sync_slug"
         private const val THEMES_BASE_URL =
             "https://raw.githubusercontent.com/JHayDEr21/KIRI-Browser/main/themes/"
         private const val MANIFEST_URL = "${THEMES_BASE_URL}manifest.json"
 
-        fun builtInTokens(mode: BrowserStyleMode): ThemePackTokens = when (mode) {
-            BrowserStyleMode.BLUMA_DESIGN -> ThemePackTokens(
-                id = SLUG_BLUMA,
-                allowDynamicColors = true,
-                defaultBlurRadiusDp = 22f,
-                defaultGlassOpacity = 0.78f,
-                cornerRadiusDp = 24f,
-                dark = ThemePaletteTokens(
-                    bgBase = Color(0xFF000000),
-                    surfaceGlass = Color(0xC7161210),
-                    surfaceElevated = Color(0xE6221B18),
-                    surfaceTint = Color(0x1FD97757),
-                    accentPrimary = Color(0xFFD97757),
-                    accentSecondary = Color(0xFFE8A87C),
-                    textPrimary = Color(0xFFF4F1EA),
-                    textSecondary = Color(0xFFA69E95),
-                    borderGlass = Color(0x24E8A87C)
-                ),
-                light = ThemePaletteTokens(
-                    bgBase = Color(0xFFF5F3EE),
-                    surfaceGlass = Color(0xD1FAF9F5),
-                    surfaceElevated = Color(0xF2EAE6DD),
-                    surfaceTint = Color(0x1FC15F3C),
-                    accentPrimary = Color(0xFFC15F3C),
-                    accentSecondary = Color(0xFFD97757),
-                    textPrimary = Color(0xFF1C1B19),
-                    textSecondary = Color(0xFF6B665E),
-                    borderGlass = Color(0x141C1B19)
-                )
+        fun builtInTokens(): ThemePackTokens = ThemePackTokens(
+            id = SLUG_BLUMA,
+            allowDynamicColors = true,
+            defaultBlurRadiusDp = 22f,
+            defaultGlassOpacity = 0.78f,
+            cornerRadiusDp = 24f,
+            dark = ThemePaletteTokens(
+                bgBase = Color(0xFF000000),
+                surfaceGlass = Color(0xC7161210),
+                surfaceElevated = Color(0xE6221B18),
+                surfaceTint = Color(0x1FD97757),
+                accentPrimary = Color(0xFFD97757),
+                accentSecondary = Color(0xFFE8A87C),
+                textPrimary = Color(0xFFF4F1EA),
+                textSecondary = Color(0xFFA69E95),
+                borderGlass = Color(0x24E8A87C)
+            ),
+            light = ThemePaletteTokens(
+                bgBase = Color(0xFFF5F3EE),
+                surfaceGlass = Color(0xD1FAF9F5),
+                surfaceElevated = Color(0xF2EAE6DD),
+                surfaceTint = Color(0x1FC15F3C),
+                accentPrimary = Color(0xFFC15F3C),
+                accentSecondary = Color(0xFFD97757),
+                textPrimary = Color(0xFF1C1B19),
+                textSecondary = Color(0xFF6B665E),
+                borderGlass = Color(0x141C1B19)
             )
-            BrowserStyleMode.MATERIAL_CLASSIC -> ThemePackTokens(
-                id = SLUG_CLASSIC,
-                allowDynamicColors = true,
-                defaultBlurRadiusDp = 0f,
-                defaultGlassOpacity = 1f,
-                cornerRadiusDp = 18f,
-                dark = ThemePaletteTokens(
-                    bgBase = Color(0xFF121316),
-                    surfaceGlass = Color(0xFF1E2025),
-                    surfaceElevated = Color(0xFF282A30),
-                    surfaceTint = Color(0x228AB4F8),
-                    accentPrimary = Color(0xFF8AB4F8),
-                    accentSecondary = Color(0xFFAECBFA),
-                    textPrimary = Color(0xFFE8EAED),
-                    textSecondary = Color(0xFF9AA0A6),
-                    borderGlass = Color(0x339AA0A6)
-                ),
-                light = ThemePaletteTokens(
-                    bgBase = Color(0xFFFFFFFF),
-                    surfaceGlass = Color(0xFFF1F3F4),
-                    surfaceElevated = Color(0xFFFFFFFF),
-                    surfaceTint = Color(0x1A1A73E8),
-                    accentPrimary = Color(0xFF1A73E8),
-                    accentSecondary = Color(0xFF4285F4),
-                    textPrimary = Color(0xFF202124),
-                    textSecondary = Color(0xFF5F6368),
-                    borderGlass = Color(0x265F6368)
-                )
-            )
-            BrowserStyleMode.SAFERI_GLASS -> ThemePackTokens(
-                id = SLUG_SAFERI,
-                allowDynamicColors = false,
-                defaultBlurRadiusDp = 26f,
-                defaultGlassOpacity = 0.80f,
-                cornerRadiusDp = 26f,
-                dark = ThemePaletteTokens(
-                    bgBase = Color(0xFF0A0A0C),
-                    surfaceGlass = Color(0xCC1C1C1E),
-                    surfaceElevated = Color(0xE62C2C2E),
-                    surfaceTint = Color(0x240A84FF),
-                    accentPrimary = Color(0xFF0A84FF),
-                    accentSecondary = Color(0xFF64D2FF),
-                    textPrimary = Color(0xFFFFFFFF),
-                    textSecondary = Color(0xFFAEAEB2),
-                    borderGlass = Color(0x40FFFFFF)
-                ),
-                light = ThemePaletteTokens(
-                    bgBase = Color(0xFFF2F2F7),
-                    surfaceGlass = Color(0xD6FFFFFF),
-                    surfaceElevated = Color(0xF2FFFFFF),
-                    surfaceTint = Color(0x1F007AFF),
-                    accentPrimary = Color(0xFF007AFF),
-                    accentSecondary = Color(0xFF5AC8FA),
-                    textPrimary = Color(0xFF000000),
-                    textSecondary = Color(0xFF6C6C70),
-                    borderGlass = Color(0x55FFFFFF)
-                )
-            )
-        }
+        )
     }
 }

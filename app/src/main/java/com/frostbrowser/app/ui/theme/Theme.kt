@@ -25,7 +25,6 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.sp
 import com.frostbrowser.app.settings.AppThemeMode
 import com.frostbrowser.app.settings.BlumaAccentStyle
-import com.frostbrowser.app.settings.BrowserStyleMode
 import com.frostbrowser.app.settings.ColorSourceMode
 import java.io.File
 
@@ -39,15 +38,11 @@ fun resolveDarkTheme(themeMode: AppThemeMode): Boolean = when (themeMode) {
 }
 
 fun buildThemeTypography(
-    styleMode: BrowserStyleMode,
     fontBundle: BlumaFontBundle,
     customFontFamily: FontFamily
 ): Typography {
     if (customFontFamily != FontFamily.Default) {
         return buildTypographyWithFontFamily(customFontFamily)
-    }
-    if (styleMode != BrowserStyleMode.BLUMA_DESIGN) {
-        return Typography()
     }
     val base = Typography()
     return Typography(
@@ -91,26 +86,22 @@ fun buildTypographyWithFontFamily(fontFamily: FontFamily): Typography {
     )
 }
 
-private fun buildPaletteColorScheme(
-    styleMode: BrowserStyleMode,
+private fun buildBlumaColorScheme(
     palette: ThemePaletteTokens,
     darkTheme: Boolean,
     accentStyle: BlumaAccentStyle,
     customSeedColor: Color?
 ): ColorScheme {
-    val primary = when {
-        customSeedColor != null -> customSeedColor
-        styleMode == BrowserStyleMode.BLUMA_DESIGN -> Color(if (darkTheme) accentStyle.darkPrimaryArgb else accentStyle.lightPrimaryArgb)
-        else -> palette.accentPrimary
-    }
-    val secondary = when {
-        customSeedColor != null -> Color(
+    val primary = customSeedColor
+        ?: Color(if (darkTheme) accentStyle.darkPrimaryArgb else accentStyle.lightPrimaryArgb)
+    val secondary = if (customSeedColor != null) {
+        Color(
             red = (customSeedColor.red * 0.85f + 0.12f).coerceIn(0f, 1f),
             green = (customSeedColor.green * 0.85f + 0.12f).coerceIn(0f, 1f),
             blue = (customSeedColor.blue * 0.85f + 0.12f).coerceIn(0f, 1f)
         )
-        styleMode == BrowserStyleMode.BLUMA_DESIGN -> Color(if (darkTheme) accentStyle.darkSecondaryArgb else accentStyle.lightSecondaryArgb)
-        else -> palette.accentSecondary
+    } else {
+        Color(if (darkTheme) accentStyle.darkSecondaryArgb else accentStyle.lightSecondaryArgb)
     }
     val onPrimary = if (primary.luminance() > 0.52f) Color(0xFF141210) else Color.White
 
@@ -160,13 +151,11 @@ private fun buildPaletteColorScheme(
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun FrostBrowserTheme(
-    styleMode: BrowserStyleMode = BrowserStyleMode.BLUMA_DESIGN,
     themeMode: AppThemeMode = AppThemeMode.DARK,
     colorSourceMode: ColorSourceMode = ColorSourceMode.CLASSIC,
     customColorArgb: Long = 0xFFD97757L,
-    dynamicColors: Boolean = true,
     accentStyle: BlumaAccentStyle = BlumaAccentStyle.TERRACOTA,
-    packTokens: ThemePackTokens = ThemePackManager.builtInTokens(styleMode),
+    packTokens: ThemePackTokens = ThemePackManager.builtInTokens(),
     fontBundle: BlumaFontBundle = BlumaFontBundle(),
     customFontPath: String? = null,
     content: @Composable () -> Unit
@@ -175,32 +164,22 @@ fun FrostBrowserTheme(
     val darkTheme = resolveDarkTheme(themeMode)
     val palette = if (darkTheme) packTokens.dark else packTokens.light
 
-    val effectiveSource = when (styleMode) {
-        BrowserStyleMode.SAFERI_GLASS -> ColorSourceMode.CLASSIC // Strictly NO Material You
-        BrowserStyleMode.BLUMA_DESIGN,
-        BrowserStyleMode.MATERIAL_CLASSIC -> colorSourceMode
-    }
-
-    val useMaterialYou = effectiveSource == ColorSourceMode.WALLPAPER &&
+    val useMaterialYou = colorSourceMode == ColorSourceMode.WALLPAPER &&
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 
     val baseScheme = if (useMaterialYou) {
         if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
     } else {
-        val seedColor = if (effectiveSource == ColorSourceMode.CUSTOM) Color(customColorArgb) else null
-        buildPaletteColorScheme(styleMode, palette, darkTheme, accentStyle, seedColor)
+        val seedColor = if (colorSourceMode == ColorSourceMode.CUSTOM) Color(customColorArgb) else null
+        buildBlumaColorScheme(palette, darkTheme, accentStyle, seedColor)
     }
 
-    val colorScheme = if (themeMode == AppThemeMode.AMOLED && styleMode != BrowserStyleMode.BLUMA_DESIGN) {
+    val colorScheme = if (themeMode == AppThemeMode.AMOLED && useMaterialYou) {
         baseScheme.copy(
             background = Color.Black,
             surface = Color.Black,
             surfaceDim = Color.Black,
-            surfaceContainerLowest = Color.Black,
-            surfaceContainerLow = Color(0xFF0A0A0C),
-            surfaceContainer = Color(0xFF121216),
-            surfaceContainerHigh = Color(0xFF1C1C22),
-            surfaceContainerHighest = Color(0xFF24242C)
+            surfaceContainerLowest = Color.Black
         )
     } else {
         baseScheme
@@ -221,8 +200,8 @@ fun FrostBrowserTheme(
             fontBundle
         }
     }
-    val typography = remember(styleMode, effectiveFonts, customFontFamily) {
-        buildThemeTypography(styleMode, effectiveFonts, customFontFamily)
+    val typography = remember(effectiveFonts, customFontFamily) {
+        buildThemeTypography(effectiveFonts, customFontFamily)
     }
 
     MaterialExpressiveTheme(
@@ -232,7 +211,7 @@ fun FrostBrowserTheme(
     ) {
         CompositionLocalProvider(
             LocalContentColor provides MaterialTheme.colorScheme.onSurface,
-            LocalCustomFontFamily provides if (styleMode == BrowserStyleMode.BLUMA_DESIGN) effectiveFonts.editorial else customFontFamily,
+            LocalCustomFontFamily provides effectiveFonts.editorial,
             LocalBlumaFonts provides effectiveFonts,
             LocalThemePackTokens provides packTokens
         ) {

@@ -2,7 +2,6 @@ package com.frostbrowser.app.ui.theme
 
 import android.graphics.RuntimeShader
 import android.os.Build
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -13,15 +12,13 @@ import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.unit.dp
-import com.frostbrowser.app.settings.BrowserStyleMode
-import com.frostbrowser.app.settings.SaferiEffectMode
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.HazeStyle
 import dev.chrisbanes.haze.hazeEffect
 
 /**
  * AGSL specular Fresnel refraction shader for Android 13+ (API 33+)
- * simulating real Liquid Glass optical edge highlights with zero extra dependencies.
+ * giving Bluma's frosted glass surfaces warm optical edge highlights.
  */
 private const val LIQUID_REFRACTION_AGSL = """
 uniform float2 uSize;
@@ -40,49 +37,41 @@ half4 main(float2 fragCoord) {
 }
 """
 
-fun Modifier.adaptiveLiquidGlass(
-    styleMode: BrowserStyleMode,
-    saferiEffectMode: SaferiEffectMode,
+fun Modifier.blumaLiquidGlass(
     shape: Shape,
     hazeState: HazeState,
     glassStyle: HazeStyle,
-    solidFallbackColor: Color,
     isDarkSurface: Boolean,
     isPrivate: Boolean = false
 ): Modifier {
-    if (styleMode == BrowserStyleMode.MATERIAL_CLASSIC) {
-        return this
-            .clip(shape)
-            .background(solidFallbackColor)
-    }
-
-    val useSpecularRefraction = styleMode == BrowserStyleMode.BLUMA_DESIGN ||
-        (styleMode == BrowserStyleMode.SAFERI_GLASS && saferiEffectMode == SaferiEffectMode.LIQUID_GLASS)
-
     val borderBrush = when {
         isPrivate -> SolidColor(Color(0xFFA855F7).copy(alpha = 0.72f))
-        useSpecularRefraction -> Brush.linearGradient(
+        isDarkSurface -> Brush.linearGradient(
             listOf(
-                if (isDarkSurface) Color.White.copy(alpha = 0.40f) else Color.White.copy(alpha = 0.88f),
-                if (isDarkSurface) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.10f),
-                if (isDarkSurface) Color.White.copy(alpha = 0.24f) else Color.White.copy(alpha = 0.60f)
+                Color(0xFFE8A87C).copy(alpha = 0.24f),
+                Color(0xFFE8A87C).copy(alpha = 0.10f),
+                Color(0xFFE8A87C).copy(alpha = 0.18f)
             )
         )
-        else -> SolidColor(
-            if (isDarkSurface) Color.White.copy(alpha = 0.16f) else Color.Black.copy(alpha = 0.14f)
+        else -> Brush.linearGradient(
+            listOf(
+                Color.White.copy(alpha = 0.85f),
+                Color(0xFF1C1B19).copy(alpha = 0.08f),
+                Color.White.copy(alpha = 0.55f)
+            )
         )
     }
 
-    val agslOverlay = if (useSpecularRefraction && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+    val agslOverlay = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
         Modifier.drawWithCache {
             val shader = RuntimeShader(LIQUID_REFRACTION_AGSL).apply {
                 setFloatUniform("uSize", size.width, size.height)
                 if (isDarkSurface) {
-                    setFloatUniform("uTintTop", 1f, 0.98f, 0.95f, 0.55f)
-                    setFloatUniform("uTintBottom", 0.91f, 0.66f, 0.49f, 0.18f)
+                    setFloatUniform("uTintTop", 1f, 0.96f, 0.91f, 0.42f)
+                    setFloatUniform("uTintBottom", 0.91f, 0.66f, 0.49f, 0.16f)
                 } else {
-                    setFloatUniform("uTintTop", 1f, 1f, 1f, 0.72f)
-                    setFloatUniform("uTintBottom", 0.85f, 0.85f, 0.88f, 0.18f)
+                    setFloatUniform("uTintTop", 1f, 1f, 1f, 0.68f)
+                    setFloatUniform("uTintBottom", 0.85f, 0.83f, 0.79f, 0.16f)
                 }
             }
             val brush = ShaderBrush(shader)
@@ -100,7 +89,7 @@ fun Modifier.adaptiveLiquidGlass(
         .hazeEffect(state = hazeState, style = glassStyle)
         .then(agslOverlay)
         .border(
-            width = if (useSpecularRefraction) 1.dp else 0.7.dp,
+            width = 1.dp,
             brush = borderBrush,
             shape = shape
         )

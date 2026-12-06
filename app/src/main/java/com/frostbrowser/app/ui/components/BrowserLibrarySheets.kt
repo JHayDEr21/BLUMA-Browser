@@ -83,12 +83,10 @@ import com.frostbrowser.app.browser.HistoryEntry
 import com.frostbrowser.app.i18n.LocaleManager
 import com.frostbrowser.app.i18n.kiriStr
 import com.frostbrowser.app.settings.BrowserSettingsStore
-import com.frostbrowser.app.settings.BrowserStyleMode
 import com.frostbrowser.app.settings.DownloadsViewMode
-import com.frostbrowser.app.settings.SaferiEffectMode
 import com.frostbrowser.app.ui.theme.KiriSpring
 import com.frostbrowser.app.ui.theme.LocalBlumaFonts
-import com.frostbrowser.app.ui.theme.adaptiveLiquidGlass
+import com.frostbrowser.app.ui.theme.blumaLiquidGlass
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.HazeStyle
 import dev.chrisbanes.haze.HazeTint
@@ -101,8 +99,6 @@ import java.util.Date
 @Composable
 fun HistorySheet(
     visible: Boolean,
-    styleMode: BrowserStyleMode = BrowserStyleMode.BLUMA_DESIGN,
-    saferiEffectMode: SaferiEffectMode = SaferiEffectMode.LIQUID_GLASS,
     hazeState: HazeState,
     dataStore: BrowserDataStore,
     onOpenUrl: (String) -> Unit,
@@ -110,8 +106,6 @@ fun HistorySheet(
 ) {
     FrostedFullOverlay(
         visible = visible,
-        styleMode = styleMode,
-        saferiEffectMode = saferiEffectMode,
         hazeState = hazeState,
         title = kiriStr("history_title", R.string.history_title),
         actionLabel = if (dataStore.history.isNotEmpty()) kiriStr("history_clear_all", R.string.history_clear_all) else null,
@@ -187,8 +181,6 @@ fun HistorySheet(
 @Composable
 fun BookmarksSheet(
     visible: Boolean,
-    styleMode: BrowserStyleMode = BrowserStyleMode.BLUMA_DESIGN,
-    saferiEffectMode: SaferiEffectMode = SaferiEffectMode.LIQUID_GLASS,
     hazeState: HazeState,
     dataStore: BrowserDataStore,
     currentUrl: String?,
@@ -199,8 +191,6 @@ fun BookmarksSheet(
 ) {
     FrostedFullOverlay(
         visible = visible,
-        styleMode = styleMode,
-        saferiEffectMode = saferiEffectMode,
         hazeState = hazeState,
         title = kiriStr("bookmarks_title", R.string.bookmarks_title),
         actionLabel = if (canAddCurrent && currentUrl != null && !dataStore.isBookmarked(currentUrl)) {
@@ -259,8 +249,6 @@ fun BookmarksSheet(
 @Composable
 fun DownloadsSheet(
     visible: Boolean,
-    styleMode: BrowserStyleMode,
-    saferiEffectMode: SaferiEffectMode,
     hazeState: HazeState,
     settings: BrowserSettingsStore,
     dataStore: BrowserDataStore,
@@ -269,8 +257,7 @@ fun DownloadsSheet(
     val context = LocalContext.current
     val openErr = kiriStr("downloads_open_error", R.string.downloads_open_error)
     val openLabel = kiriStr("downloads_open", R.string.downloads_open)
-    val isClassic = styleMode == BrowserStyleMode.MATERIAL_CLASSIC
-    val effectiveViewMode = if (isClassic) DownloadsViewMode.LIST else settings.downloadsViewMode
+    val effectiveViewMode = settings.downloadsViewMode
 
     val openEntry: (DownloadEntry) -> Unit = { entry ->
         val opened = runCatching {
@@ -300,14 +287,12 @@ fun DownloadsSheet(
 
     FrostedFullOverlay(
         visible = visible,
-        styleMode = styleMode,
-        saferiEffectMode = saferiEffectMode,
         hazeState = hazeState,
         title = kiriStr("downloads_title", R.string.downloads_title),
         actionLabel = if (dataStore.downloads.isNotEmpty()) kiriStr("downloads_clear", R.string.downloads_clear) else null,
         onAction = { dataStore.clearDownloads() },
         extraHeaderActions = {
-            if (!isClassic && dataStore.downloads.isNotEmpty()) {
+            if (dataStore.downloads.isNotEmpty()) {
                 IconButton(
                     onClick = {
                         val next = if (settings.downloadsViewMode == DownloadsViewMode.GRID) {
@@ -344,7 +329,6 @@ fun DownloadsSheet(
                 gridItems(dataStore.downloads, key = { it.id }) { entry ->
                     DownloadGridCard(
                         entry = entry,
-                        styleMode = styleMode,
                         onOpen = { openEntry(entry) }
                     )
                 }
@@ -358,7 +342,6 @@ fun DownloadsSheet(
                 items(dataStore.downloads, key = { it.id }) { entry ->
                     DownloadRow(
                         entry = entry,
-                        styleMode = styleMode,
                         openLabel = openLabel,
                         onOpen = { openEntry(entry) }
                     )
@@ -371,20 +354,17 @@ fun DownloadsSheet(
 @Composable
 fun LanguagePickerModal(
     visible: Boolean,
-    styleMode: BrowserStyleMode = BrowserStyleMode.BLUMA_DESIGN,
-    saferiEffectMode: SaferiEffectMode = SaferiEffectMode.LIQUID_GLASS,
     hazeState: HazeState,
     localeManager: LocaleManager,
     onDismiss: () -> Unit
 ) {
-    val isClassic = styleMode == BrowserStyleMode.MATERIAL_CLASSIC
     val surfaceHigh = MaterialTheme.colorScheme.surfaceContainerHigh
-    val glassColor = if (isClassic) surfaceHigh else surfaceHigh.copy(alpha = 0.88f)
-    val style = remember(glassColor, isClassic) {
+    val glassColor = surfaceHigh.copy(alpha = 0.88f)
+    val style = remember(glassColor) {
         HazeStyle(
             backgroundColor = glassColor,
             tint = HazeTint(glassColor),
-            blurRadius = if (isClassic) 0.dp else 22.dp
+            blurRadius = 22.dp
         )
     }
     val isDark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
@@ -411,13 +391,10 @@ fun LanguagePickerModal(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 20.dp, vertical = 40.dp)
-                        .adaptiveLiquidGlass(
-                            styleMode = styleMode,
-                            saferiEffectMode = saferiEffectMode,
+                        .blumaLiquidGlass(
                             shape = modalShape,
                             hazeState = hazeState,
                             glassStyle = style,
-                            solidFallbackColor = surfaceHigh,
                             isDarkSurface = isDark
                         )
                         .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f), modalShape)
@@ -456,8 +433,6 @@ fun LanguagePickerModal(
 @Composable
 private fun FrostedFullOverlay(
     visible: Boolean,
-    styleMode: BrowserStyleMode,
-    saferiEffectMode: SaferiEffectMode,
     hazeState: HazeState,
     title: String,
     actionLabel: String?,
@@ -466,20 +441,13 @@ private fun FrostedFullOverlay(
     onDismiss: () -> Unit,
     content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit
 ) {
-    val isClassic = styleMode == BrowserStyleMode.MATERIAL_CLASSIC
     val surfaceHigh = MaterialTheme.colorScheme.surfaceContainerHigh
-    val glassColor = if (isClassic) {
-        MaterialTheme.colorScheme.surface
-    } else {
-        surfaceHigh.copy(
-            alpha = if (styleMode == BrowserStyleMode.SAFERI_GLASS && saferiEffectMode == SaferiEffectMode.LIQUID_GLASS) 0.78f else 0.84f
-        )
-    }
-    val style = remember(glassColor, isClassic) {
+    val glassColor = surfaceHigh.copy(alpha = 0.84f)
+    val style = remember(glassColor) {
         HazeStyle(
             backgroundColor = glassColor,
             tint = HazeTint(glassColor),
-            blurRadius = if (isClassic) 0.dp else 24.dp
+            blurRadius = 24.dp
         )
     }
     val blumaFonts = LocalBlumaFonts.current
@@ -490,15 +458,10 @@ private fun FrostedFullOverlay(
         exit = fadeOut(KiriSpring.Tight) + slideOutVertically { it / 6 }
     ) {
         CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
-            val bgModifier = if (isClassic) {
-                Modifier.background(MaterialTheme.colorScheme.surface)
-            } else {
-                Modifier.hazeEffect(state = hazeState, style = style)
-            }
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .then(bgModifier)
+                    .hazeEffect(state = hazeState, style = style)
                     .statusBarsPadding()
                     .navigationBarsPadding()
             ) {
@@ -512,7 +475,7 @@ private fun FrostedFullOverlay(
                     Text(
                         text = title,
                         style = MaterialTheme.typography.headlineSmall,
-                        fontFamily = if (styleMode == BrowserStyleMode.BLUMA_DESIGN) blumaFonts.editorial else MaterialTheme.typography.headlineSmall.fontFamily,
+                        fontFamily = blumaFonts.editorial,
                         fontWeight = FontWeight.Bold
                     )
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -679,7 +642,6 @@ private fun rememberDownloadThumbnail(entry: DownloadEntry, isImage: Boolean): B
 @Composable
 private fun DownloadGridCard(
     entry: DownloadEntry,
-    styleMode: BrowserStyleMode,
     onOpen: () -> Unit
 ) {
     val dateText = remember(entry.timestamp) {
@@ -690,13 +652,8 @@ private fun DownloadGridCard(
     }
     val thumb = rememberDownloadThumbnail(entry, fileKind.isImage)
     val blumaFonts = LocalBlumaFonts.current
-    val isBluma = styleMode == BrowserStyleMode.BLUMA_DESIGN
-    val cardShape = RoundedCornerShape(if (styleMode == BrowserStyleMode.SAFERI_GLASS) 24.dp else 20.dp)
-    val cardBg = if (styleMode == BrowserStyleMode.SAFERI_GLASS) {
-        MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.65f)
-    } else {
-        MaterialTheme.colorScheme.surface.copy(alpha = 0.68f)
-    }
+    val cardShape = RoundedCornerShape(20.dp)
+    val cardBg = MaterialTheme.colorScheme.surface.copy(alpha = 0.68f)
 
     Column(
         modifier = Modifier
@@ -748,7 +705,7 @@ private fun DownloadGridCard(
             Text(
                 text = entry.fileName,
                 style = MaterialTheme.typography.bodyMedium,
-                fontFamily = if (isBluma) blumaFonts.ui else MaterialTheme.typography.bodyMedium.fontFamily,
+                fontFamily = blumaFonts.ui,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
@@ -767,7 +724,6 @@ private fun DownloadGridCard(
 @Composable
 private fun DownloadRow(
     entry: DownloadEntry,
-    styleMode: BrowserStyleMode,
     openLabel: String,
     onOpen: () -> Unit
 ) {
@@ -778,13 +734,8 @@ private fun DownloadRow(
         classifyDownloadType(entry.fileName, entry.mimeType)
     }
     val thumb = rememberDownloadThumbnail(entry, fileKind.isImage)
-    val isClassic = styleMode == BrowserStyleMode.MATERIAL_CLASSIC
-    val cardShape = RoundedCornerShape(if (isClassic) 16.dp else 18.dp)
-    val cardBg = if (isClassic) {
-        MaterialTheme.colorScheme.surfaceContainer
-    } else {
-        MaterialTheme.colorScheme.surface.copy(alpha = 0.58f)
-    }
+    val cardShape = RoundedCornerShape(18.dp)
+    val cardBg = MaterialTheme.colorScheme.surface.copy(alpha = 0.58f)
 
     Row(
         modifier = Modifier

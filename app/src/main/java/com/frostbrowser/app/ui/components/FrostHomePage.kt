@@ -58,9 +58,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -102,13 +99,11 @@ import com.frostbrowser.app.i18n.LocalLocaleManager
 import com.frostbrowser.app.i18n.kiriFmt
 import com.frostbrowser.app.i18n.kiriStr
 import com.frostbrowser.app.settings.BrowserSettingsStore
-import com.frostbrowser.app.settings.BrowserStyleMode
 import com.frostbrowser.app.settings.ClockVisualStyle
 import com.frostbrowser.app.settings.HomeBackgroundStyle
 import com.frostbrowser.app.settings.PlaygroundItem
 import com.frostbrowser.app.settings.PlaygroundItemType
 import com.frostbrowser.app.settings.QuickShortcut
-import com.frostbrowser.app.settings.SaferiEffectMode
 import com.frostbrowser.app.settings.ShortcutsDisplayMode
 import com.frostbrowser.app.settings.ShortcutsPosition
 import com.frostbrowser.app.ui.theme.LocalBlumaFonts
@@ -190,11 +185,7 @@ fun FrostHomePage(
         }
     }
 
-    var showSaferiCustomizeDialog by remember { mutableStateOf(false) }
-
-    val effectivePlaygroundEditing = isPlaygroundEditing &&
-        settings.previewFeaturesEnabled &&
-        settings.browserStyleMode == BrowserStyleMode.BLUMA_DESIGN
+    val effectivePlaygroundEditing = isPlaygroundEditing && settings.previewFeaturesEnabled
 
     Box(modifier = modifier.fillMaxSize()) {
         // Fondo personalizado / degradado Material You / minimalista
@@ -312,7 +303,7 @@ fun FrostHomePage(
                     }
                 }
 
-                if (settings.previewFeaturesEnabled && settings.browserStyleMode == BrowserStyleMode.BLUMA_DESIGN) {
+                if (settings.previewFeaturesEnabled) {
                     Row(
                         modifier = Modifier
                             .clip(CircleShape)
@@ -388,101 +379,93 @@ fun FrostHomePage(
                 val homeFont = LocalCustomFontFamily.current
                 val blumaFonts = LocalBlumaFonts.current
 
-                when (settings.browserStyleMode) {
-                    BrowserStyleMode.MATERIAL_CLASSIC -> {
-                        // Material Classic Start Page: Google-inspired centered wordmark, rounded search bar, circular icons
-                        Spacer(modifier = Modifier.height(14.dp))
-                        Text(
-                            text = if (isPrivate) kiriStr("home_private_title", R.string.home_private_title) else "Bluma",
-                            fontSize = 38.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary
+                if (settings.homeShowGreeting) {
+                    Text(
+                        text = headerTime,
+                        fontSize = 42.sp,
+                        fontFamily = blumaFonts.editorial,
+                        fontWeight = FontWeight.Light,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = if (isPrivate) {
+                            kiriStr("home_subtitle_private", R.string.home_subtitle_private)
+                        } else {
+                            kiriFmt("home_subtitle_normal", R.string.home_subtitle_normal, greeting)
+                        },
+                        style = MaterialTheme.typography.titleMedium,
+                        fontFamily = homeFont,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.height(18.dp))
+                }
+
+                if (settings.homeShowShortcuts && !isPlaygroundEditing) {
+                    if (settings.shortcutsDisplayMode == ShortcutsDisplayMode.CAROUSEL) {
+                        AccesoDirectoCarousel(
+                            shortcuts = settings.shortcuts,
+                            onNavigate = onNavigate,
+                            onLongPress = { shortcutToDelete = it },
+                            onAddClick = { showAddShortcutDialog = true }
                         )
-                        Spacer(modifier = Modifier.height(18.dp))
-                        if (settings.homeShowSearchBar) {
-                            Row(
-                                modifier = Modifier
-                                    .widthIn(max = 540.dp)
-                                    .fillMaxWidth()
-                                    .height(52.dp)
-                                    .clip(CircleShape)
-                                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                                    .border(
-                                        width = 0.8.dp,
-                                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f),
-                                        shape = CircleShape
-                                    )
-                                    .clickable(onClick = onSearchClick)
-                                    .padding(horizontal = 18.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Filled.Search,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                                Spacer(modifier = Modifier.width(12.dp))
-                                Text(
-                                    text = kiriStr("home_search_hint", R.string.home_search_hint),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                            Spacer(modifier = Modifier.height(22.dp))
-                        }
-                        if (settings.homeShowShortcuts) {
-                            FlowRow(
-                                modifier = Modifier
-                                    .widthIn(max = 540.dp)
-                                    .wrapContentWidth(align = Alignment.CenterHorizontally),
-                                horizontalArrangement = Arrangement.spacedBy(18.dp, Alignment.CenterHorizontally),
-                                verticalArrangement = Arrangement.spacedBy(16.dp)
-                            ) {
-                                settings.shortcuts.forEach { shortcut ->
-                                    Column(
-                                        modifier = Modifier
-                                            .width(74.dp)
-                                            .clip(RoundedCornerShape(16.dp))
-                                            .combinedClickable(
-                                                onClick = { onNavigate(shortcut.url) },
-                                                onLongClick = { shortcutToDelete = shortcut }
-                                            )
-                                            .padding(4.dp),
-                                        horizontalAlignment = Alignment.CenterHorizontally
-                                    ) {
-                                        SiteFaviconBadge(
-                                            url = shortcut.url,
-                                            title = shortcut.title,
-                                            size = 52.dp,
-                                            cornerRadius = 26.dp
-                                        )
-                                        Spacer(modifier = Modifier.height(6.dp))
-                                        Text(
-                                            text = shortcut.title,
-                                            style = MaterialTheme.typography.labelMedium,
-                                            color = MaterialTheme.colorScheme.onSurface,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                            textAlign = TextAlign.Center
-                                        )
-                                    }
-                                }
+                    } else {
+                        LazyVerticalGrid(
+                            columns = GridCells.Adaptive(minSize = 84.dp),
+                            contentPadding = PaddingValues(bottom = 110.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(16.dp),
+                            modifier = Modifier
+                                .widthIn(max = 540.dp)
+                                .fillMaxWidth()
+                        ) {
+                            items(settings.shortcuts, key = { it.id }) { shortcut ->
                                 Column(
                                     modifier = Modifier
-                                        .width(74.dp)
-                                        .clip(RoundedCornerShape(16.dp))
+                                        .clip(RoundedCornerShape(20.dp))
+                                        .combinedClickable(
+                                            onClick = { onNavigate(shortcut.url) },
+                                            onLongClick = { shortcutToDelete = shortcut }
+                                        )
+                                        .padding(vertical = 6.dp, horizontal = 4.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally
+                                ) {
+                                    SiteFaviconBadge(
+                                        url = shortcut.url,
+                                        title = shortcut.title,
+                                        size = 54.dp,
+                                        cornerRadius = 18.dp
+                                    )
+                                    Spacer(modifier = Modifier.height(6.dp))
+                                    Text(
+                                        text = shortcut.title,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontFamily = homeFont,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        textAlign = TextAlign.Center
+                                    )
+                                }
+                            }
+
+                            item(key = "add_shortcut") {
+                                Column(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(20.dp))
                                         .clickable { showAddShortcutDialog = true }
-                                        .padding(4.dp),
+                                        .padding(vertical = 6.dp, horizontal = 4.dp),
                                     horizontalAlignment = Alignment.CenterHorizontally
                                 ) {
                                     Box(
                                         modifier = Modifier
-                                            .size(52.dp)
-                                            .clip(CircleShape)
-                                            .background(MaterialTheme.colorScheme.primaryContainer),
+                                            .size(54.dp)
+                                            .clip(RoundedCornerShape(18.dp))
+                                            .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f))
+                                            .border(
+                                                width = 0.5.dp,
+                                                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.4f),
+                                                shape = RoundedCornerShape(18.dp)
+                                            ),
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Icon(
@@ -498,279 +481,6 @@ fun FrostHomePage(
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         maxLines = 1
                                     )
-                                }
-                            }
-                        }
-                    }
-
-                    BrowserStyleMode.SAFERI_GLASS -> {
-                        // Saferi Start Page: Favorites + uBO Lite Privacy Report + Edit (Liquid Glass vs Blur)
-                        Column(
-                            modifier = Modifier
-                                .widthIn(max = 540.dp)
-                                .fillMaxWidth()
-                                .verticalScroll(rememberScrollState())
-                                .padding(bottom = 110.dp),
-                            verticalArrangement = Arrangement.spacedBy(18.dp),
-                            horizontalAlignment = Alignment.Start
-                        ) {
-                            Text(
-                                text = if (isPrivate) kiriStr("home_private_title", R.string.home_private_title) else kiriStr("saferi_start_title", R.string.saferi_start_title),
-                                style = MaterialTheme.typography.headlineMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-
-                            if (settings.homeShowShortcuts) {
-                                Text(
-                                    text = kiriStr("saferi_favorites", R.string.saferi_favorites),
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                                FlowRow(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(14.dp),
-                                    verticalArrangement = Arrangement.spacedBy(14.dp)
-                                ) {
-                                    settings.shortcuts.forEach { shortcut ->
-                                        Column(
-                                            modifier = Modifier
-                                                .width(72.dp)
-                                                .clip(RoundedCornerShape(16.dp))
-                                                .combinedClickable(
-                                                    onClick = { onNavigate(shortcut.url) },
-                                                    onLongClick = { shortcutToDelete = shortcut }
-                                                )
-                                                .padding(4.dp),
-                                            horizontalAlignment = Alignment.CenterHorizontally
-                                        ) {
-                                            SiteFaviconBadge(
-                                                url = shortcut.url,
-                                                title = shortcut.title,
-                                                size = 54.dp,
-                                                cornerRadius = 16.dp
-                                            )
-                                            Spacer(modifier = Modifier.height(6.dp))
-                                            Text(
-                                                text = shortcut.title,
-                                                style = MaterialTheme.typography.labelSmall,
-                                                color = MaterialTheme.colorScheme.onSurface,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis,
-                                                textAlign = TextAlign.Center
-                                            )
-                                        }
-                                    }
-                                    Column(
-                                        modifier = Modifier
-                                            .width(72.dp)
-                                            .clip(RoundedCornerShape(16.dp))
-                                            .clickable { showAddShortcutDialog = true }
-                                            .padding(4.dp),
-                                        horizontalAlignment = Alignment.CenterHorizontally
-                                    ) {
-                                        Box(
-                                            modifier = Modifier
-                                                .size(54.dp)
-                                                .clip(RoundedCornerShape(16.dp))
-                                                .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.72f))
-                                                .border(0.8.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(16.dp)),
-                                            contentAlignment = Alignment.Center
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.Filled.Add,
-                                                contentDescription = kiriStr("home_add_shortcut", R.string.home_add_shortcut),
-                                                tint = MaterialTheme.colorScheme.primary
-                                            )
-                                        }
-                                        Spacer(modifier = Modifier.height(6.dp))
-                                        Text(
-                                            text = kiriStr("home_add", R.string.home_add),
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            maxLines = 1
-                                        )
-                                    }
-                                }
-                            }
-
-                            if (settings.saferiShowPrivacyReport) {
-                                Text(
-                                    text = kiriStr("saferi_privacy_report", R.string.saferi_privacy_report),
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clip(RoundedCornerShape(18.dp))
-                                        .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.74f))
-                                        .border(
-                                            width = if (settings.saferiEffectMode == SaferiEffectMode.LIQUID_GLASS) 0.9.dp else 0.5.dp,
-                                            color = MaterialTheme.colorScheme.outlineVariant,
-                                            shape = RoundedCornerShape(18.dp)
-                                        )
-                                        .padding(16.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(40.dp)
-                                            .clip(RoundedCornerShape(12.dp))
-                                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Icon(
-                                            imageVector = FrostedIcons.Shield,
-                                            contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.primary,
-                                            modifier = Modifier.size(20.dp)
-                                        )
-                                    }
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            text = kiriFmt("saferi_privacy_count", R.string.saferi_privacy_count, settings.totalBlockedCount),
-                                            style = MaterialTheme.typography.titleSmall,
-                                            fontWeight = FontWeight.SemiBold,
-                                            color = MaterialTheme.colorScheme.onSurface
-                                        )
-                                        Text(
-                                            text = kiriStr("saferi_privacy_sub", R.string.saferi_privacy_sub),
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    }
-                                }
-                            }
-
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.Center
-                            ) {
-                                FilledTonalButton(
-                                    onClick = { showSaferiCustomizeDialog = true },
-                                    shape = CircleShape
-                                ) {
-                                    Icon(
-                                        imageVector = FrostedIcons.Edit,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text(text = kiriStr("saferi_edit_start", R.string.saferi_edit_start))
-                                }
-                            }
-                        }
-                    }
-
-                    BrowserStyleMode.BLUMA_DESIGN -> {
-                        if (settings.homeShowGreeting) {
-                            Text(
-                                text = headerTime,
-                                fontSize = 42.sp,
-                                fontFamily = blumaFonts.editorial,
-                                fontWeight = FontWeight.Light,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            Text(
-                                text = if (isPrivate) {
-                                    kiriStr("home_subtitle_private", R.string.home_subtitle_private)
-                                } else {
-                                    kiriFmt("home_subtitle_normal", R.string.home_subtitle_normal, greeting)
-                                },
-                                style = MaterialTheme.typography.titleMedium,
-                                fontFamily = homeFont,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Spacer(modifier = Modifier.height(18.dp))
-                        }
-
-                        if (settings.homeShowShortcuts && !isPlaygroundEditing) {
-                            if (settings.shortcutsDisplayMode == ShortcutsDisplayMode.CAROUSEL) {
-                                AccesoDirectoCarousel(
-                                    shortcuts = settings.shortcuts,
-                                    onNavigate = onNavigate,
-                                    onLongPress = { shortcutToDelete = it },
-                                    onAddClick = { showAddShortcutDialog = true }
-                                )
-                            } else {
-                                LazyVerticalGrid(
-                                    columns = GridCells.Adaptive(minSize = 84.dp),
-                                    contentPadding = PaddingValues(bottom = 110.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                    verticalArrangement = Arrangement.spacedBy(16.dp),
-                                    modifier = Modifier
-                                        .widthIn(max = 540.dp)
-                                        .fillMaxWidth()
-                                ) {
-                                    items(settings.shortcuts, key = { it.id }) { shortcut ->
-                                        Column(
-                                            modifier = Modifier
-                                                .clip(RoundedCornerShape(20.dp))
-                                                .combinedClickable(
-                                                    onClick = { onNavigate(shortcut.url) },
-                                                    onLongClick = { shortcutToDelete = shortcut }
-                                                )
-                                                .padding(vertical = 6.dp, horizontal = 4.dp),
-                                            horizontalAlignment = Alignment.CenterHorizontally
-                                        ) {
-                                            SiteFaviconBadge(
-                                                url = shortcut.url,
-                                                title = shortcut.title,
-                                                size = 54.dp,
-                                                cornerRadius = 18.dp
-                                            )
-                                            Spacer(modifier = Modifier.height(6.dp))
-                                            Text(
-                                                text = shortcut.title,
-                                                style = MaterialTheme.typography.labelMedium,
-                                                fontFamily = homeFont,
-                                                color = MaterialTheme.colorScheme.onSurface,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis,
-                                                textAlign = TextAlign.Center
-                                            )
-                                        }
-                                    }
-
-                                    item(key = "add_shortcut") {
-                                        Column(
-                                            modifier = Modifier
-                                                .clip(RoundedCornerShape(20.dp))
-                                                .clickable { showAddShortcutDialog = true }
-                                                .padding(vertical = 6.dp, horizontal = 4.dp),
-                                            horizontalAlignment = Alignment.CenterHorizontally
-                                        ) {
-                                            Box(
-                                                modifier = Modifier
-                                                    .size(54.dp)
-                                                    .clip(RoundedCornerShape(18.dp))
-                                                    .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f))
-                                                    .border(
-                                                        width = 0.5.dp,
-                                                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.4f),
-                                                        shape = RoundedCornerShape(18.dp)
-                                                    ),
-                                                contentAlignment = Alignment.Center
-                                            ) {
-                                                Icon(
-                                                    imageVector = Icons.Filled.Add,
-                                                    contentDescription = kiriStr("home_add_shortcut", R.string.home_add_shortcut),
-                                                    tint = MaterialTheme.colorScheme.onPrimaryContainer
-                                                )
-                                            }
-                                            Spacer(modifier = Modifier.height(6.dp))
-                                            Text(
-                                                text = kiriStr("home_add", R.string.home_add),
-                                                style = MaterialTheme.typography.labelMedium,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                maxLines = 1
-                                            )
-                                        }
-                                    }
                                 }
                             }
                         }
@@ -1032,60 +742,6 @@ fun FrostHomePage(
                 }
             }
         }
-    }
-
-    if (showSaferiCustomizeDialog) {
-        AlertDialog(
-            onDismissRequest = { showSaferiCustomizeDialog = false },
-            title = { Text(kiriStr("saferi_edit_start", R.string.saferi_edit_start)) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(
-                        text = kiriStr("saferi_effect_title", R.string.saferi_effect_title),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                        SaferiEffectMode.entries.forEachIndexed { idx, mode ->
-                            SegmentedButton(
-                                selected = settings.saferiEffectMode == mode,
-                                onClick = { settings.updateSaferiEffectMode(mode) },
-                                shape = SegmentedButtonDefaults.itemShape(idx, SaferiEffectMode.entries.size)
-                            ) {
-                                Text(kiriStr(mode.labelKey, mode.labelRes), maxLines = 1)
-                            }
-                        }
-                    }
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text(kiriStr("saferi_favorites", R.string.saferi_favorites))
-                        Switch(
-                            checked = settings.homeShowShortcuts,
-                            onCheckedChange = { settings.updateHomeShowShortcuts(it) }
-                        )
-                    }
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text(kiriStr("saferi_privacy_report", R.string.saferi_privacy_report))
-                        Switch(
-                            checked = settings.saferiShowPrivacyReport,
-                            onCheckedChange = { settings.updateSaferiShowPrivacyReport(it) }
-                        )
-                    }
-                }
-            },
-            confirmButton = {
-                Button(onClick = { showSaferiCustomizeDialog = false }) {
-                    Text(kiriStr("done", R.string.done))
-                }
-            }
-        )
     }
 
     if (showAddShortcutDialog) {

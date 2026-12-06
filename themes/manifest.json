@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "baseUrl": "https://raw.githubusercontent.com/JHayDEr21/KIRI-Browser/main/themes/",
   "themes": {
     "bluma": {
@@ -11,16 +11,6 @@
         "fonts/Inter.ttf",
         "fonts/PlusJakartaSans.ttf"
       ]
-    },
-    "material_classic": {
-      "id": "material_classic",
-      "packFile": "material_classic.json",
-      "fonts": []
-    },
-    "saferi": {
-      "id": "saferi",
-      "packFile": "saferi.json",
-      "fonts": []
     }
   }
 }

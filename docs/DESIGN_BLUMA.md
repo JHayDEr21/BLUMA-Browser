@@ -1,6 +1,6 @@
 # Diseño Bluma — Terracota Etérea & Newsreader
 
-> Especificación visual oficial para `BrowserStyleMode.BLUMA_DESIGN` (tema predeterminado de Bluma).
+> Especificación visual oficial y única de **Bluma** (*Terracota Etérea*).
 
 ---
 
@@ -61,8 +61,8 @@
 
 ---
 
-## 5. Personalización Permitida (`BrowserStyleMode.BLUMA_DESIGN`)
+## 5. Personalización Permitida (Bluma Design)
 
-- Selección de acento cálido (**Terracota `#D97757`** o **Ámbar Miel `#E8A87C`**) y modo claro/oscuro/AMOLED.
+- Selección de fuente de color: **Clásico** (**Terracota `#D97757`** / **Ámbar Miel `#E8A87C`**), **Fondo de pantalla** (*Material You* dinámico) y **Personalizado** (Mapa 2D HSV + catálogo calibrado **Pantone** con ajuste a tono Pantone), además de modo Sistema, Claro, Oscuro y AMOLED.
 - Control deslizante de desenfoque (`blurRadius`) y opacidad del vidrio esmerilado (`glassOpacity`).
 - Visibilidad de módulos en la pantalla de Inicio (reloj/saludo, barra o accesos directos).

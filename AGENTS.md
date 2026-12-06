@@ -11,7 +11,7 @@
 ## Conectores MCP y Agent Skills (OBLIGATORIO antes de escribir código)
 - **MCP `context7`:** Consulta siempre documentación oficial actualizada de Jetpack Compose, Material 3 (`1.5.0+` Expressive), `Haze` y `androidx.webkit` / `android.webkit` antes de escribir código.
 - **MCP `github`:** Úsalo para inspeccionar runs y logs de compilación en GitHub Actions, así como gestionar releases.
-- **MCP `sequential-thinking`:** Úsalo para planificar refactors arquitectónicos complejos paso a paso (como la Arquitectura Híbrida de 3 Temas `BrowserThemeStyle`).
+- **MCP `sequential-thinking`:** Úsalo para planificar refactors arquitectónicos complejos paso a paso manteniendo intacta la identidad única de **Bluma Design (*Terracota Etérea*)**.
 - **Skills globales + skill de proyecto:** Respeta siempre [`.agent/skills/bluma-architecture/SKILL.md`](.agent/skills/bluma-architecture/SKILL.md) junto con los skills globales instalados en `~/.gemini/antigravity/skills/` (enlazados en `.github/skills` para VS Code): `apple-design`, `liquid-glass-design`, `gestures`, `compose-animations`, `compose-component-design`, `compose-performance`, `compose-state-and-effects`, `jetpack-compose-performance`, `edge-to-edge`, `material-3`, `r8-analyzer` y `github-actions-templates`.
 
 ## Arquitectura y Dependencias
@@ -19,10 +19,11 @@
 - Librerias permitidas: Compose Material 3 (`1.5.0+` con APIs Expressive) y `dev.chrisbanes.haze:haze` para el efecto Frosted Glass en tiempo real.
 - Prohibido: GeckoView, binarios de Chromium o librerias pesadas.
 
-## Diseno Visual (Material You 2027: Expressive + Frosted Glass)
-- **Color Dinamico:** Usar `dynamicDarkColorScheme` / `dynamicLightColorScheme` en Android 12+ para tenir toda la interfaz con los colores del fondo de pantalla del sistema.
-- **Superficies Frosted Glass:** Usar `enableEdgeToEdge()` para que la web ocupe toda la pantalla y aplicar desenfoque `Haze` + translucidez (`surfaceContainerHigh.copy(alpha = 0.72f)`, `blurRadius = 20.dp`) y borde fino (`0.5.dp`) en la barra flotante inferior y menus.
-- **Material 3 Expressive:** Barra flotante inferior tipo pildora (Floating Toolbar), fisicas de resorte (`spring()`) en transiciones y gestor limpio de pestanas.
+## Diseno Visual (Bluma Design — Terracota Etérea)
+- **Identidad Única Original (PROHIBIDO imitar otros navegadores):** Bluma posee una identidad visual propia (*Terracota Etérea*: AMOLED `#000000` / Pergamino `#F5F3EE`, `#161210` cristal con borde `#24E8A87C`, `#D97757` Terracota, `#E8A87C` Ámbar Miel, tipografías `Newsreader`, `Inter` y `Plus Jakarta Sans`). Está estrictamente prohibido añadir clones o modos de Chrome, Safari u otros navegadores.
+- **Color Dinamico y Personalización:** Soportar `Classic` (Terracota Etérea), `Wallpaper` (`dynamicDarkColorScheme` / `dynamicLightColorScheme` en Android 12+) y `Custom` (Mapa 2D HSV + ajuste Pantone) desde *Ajustes → Apariencia*.
+- **Superficies Frosted Glass / Liquid Glass:** Usar `enableEdgeToEdge()` para que la web ocupe toda la pantalla y aplicar desenfoque `Haze` + refracción AGSL (`API 33+`) en la píldora inferior flotante (`24.dp`, `widthIn(max = 540.dp)`), menús y hojas modales, con barra de progreso terracota de `2.dp` integrada.
+- **Material 3 Expressive:** Físicas de resorte (`spring()` / `KiriSpring`) en transiciones, cabeceras de *Ajustes* con difuminado estático limpio (`clipToBounds()`) y gestor limpio de pestañas.
 
 ## Rendimiento y Privacidad
 - Bloqueador de anuncios nativo interceptando peticiones en `shouldInterceptRequest` con un `HashSet` en memoria ($O(1)$).

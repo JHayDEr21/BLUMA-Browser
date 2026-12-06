@@ -45,10 +45,9 @@ import com.frostbrowser.app.diagnostics.KiriLogger
 import com.frostbrowser.app.i18n.LocalLocaleManager
 import com.frostbrowser.app.i18n.LocaleManager
 import com.frostbrowser.app.settings.BrowserSettingsStore
-import com.frostbrowser.app.settings.BrowserStyleMode
 import com.frostbrowser.app.settings.ToolbarBehavior
 import com.frostbrowser.app.ui.BrowserScreen
-import com.frostbrowser.app.ui.onboarding.StyleOnboardingScreen
+import com.frostbrowser.app.ui.onboarding.OnboardingScreen
 import com.frostbrowser.app.ui.theme.FrostBrowserTheme
 import com.frostbrowser.app.ui.theme.LocalThemePackManager
 import com.frostbrowser.app.ui.theme.ThemePackManager
@@ -190,16 +189,13 @@ class MainActivity : ComponentActivity() {
             }
 
             val activeLoading = tabManager.activeTab?.isLoading == true
+            var showWelcomeOnboarding by remember { mutableStateOf(false) }
             LaunchedEffect(Unit) {
                 localeManager.refreshActiveLocaleIfNeeded()
-                themePackManager.syncPendingIfNeeded(settingsStore.browserStyleMode)
+                themePackManager.activateTheme(this)
                 if (settingsStore.autoCheckUpdates) {
                     AppUpdater.checkForUpdates(settingsStore, silent = true)
                 }
-            }
-
-            LaunchedEffect(settingsStore.browserStyleMode) {
-                themePackManager.activateTheme(settingsStore.browserStyleMode, this)
             }
 
             LaunchedEffect(activeLoading, isPullRefreshing) {
@@ -215,9 +211,7 @@ class MainActivity : ComponentActivity() {
             }
 
             FrostBrowserTheme(
-                styleMode = settingsStore.browserStyleMode,
                 themeMode = settingsStore.themeMode,
-                dynamicColors = settingsStore.dynamicColors,
                 accentStyle = settingsStore.blumaAccentStyle,
                 colorSourceMode = settingsStore.colorSourceMode,
                 customColorArgb = settingsStore.customColorArgb,
@@ -229,11 +223,15 @@ class MainActivity : ComponentActivity() {
                     LocalLocaleManager provides localeManager,
                     LocalThemePackManager provides themePackManager
                 ) {
-                    if (!settingsStore.hasCompletedStyleOnboarding) {
-                        StyleOnboardingScreen(
+                    if (showWelcomeOnboarding) {
+                        OnboardingScreen(
                             settings = settingsStore,
-                            themePackManager = themePackManager,
-                            onCompleted = { isScrolledCompact = false }
+                            localeManager = localeManager,
+                            onFinished = { showWelcomeOnboarding = false },
+                            onOpenUrl = { url ->
+                                showWelcomeOnboarding = false
+                                tabManager.openNewTab(url, select = true)
+                            }
                         )
                     } else {
                         BrowserScreen(
@@ -274,7 +272,7 @@ class MainActivity : ComponentActivity() {
                                 accumulatedScrollDy = 0
                                 isScrolledCompact = false
                             },
-                            onOpenOnboarding = { settingsStore.reopenStyleOnboarding() },
+                            onOpenOnboarding = { showWelcomeOnboarding = true },
                             onExitApp = { moveTaskToBack(true) }
                         )
                     }
@@ -368,11 +366,7 @@ class MainActivity : ComponentActivity() {
         if (activeSelectionInfo != null && kotlin.math.abs(dy) > 12) {
             activeSelectionInfo = null
         }
-        val compactEnabled = when (settingsStore.browserStyleMode) {
-            BrowserStyleMode.MATERIAL_CLASSIC -> false
-            BrowserStyleMode.SAFERI_GLASS -> true
-            BrowserStyleMode.BLUMA_DESIGN -> !settingsStore.previewFeaturesEnabled || settingsStore.toolbarBehavior != ToolbarBehavior.FIXED
-        }
+        val compactEnabled = !settingsStore.previewFeaturesEnabled || settingsStore.toolbarBehavior != ToolbarBehavior.FIXED
         if (!compactEnabled) {
             if (isScrolledCompact) isScrolledCompact = false
             return

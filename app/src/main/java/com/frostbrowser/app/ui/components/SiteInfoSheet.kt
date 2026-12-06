@@ -66,9 +66,8 @@ import com.frostbrowser.app.i18n.kiriFmt
 import com.frostbrowser.app.i18n.kiriStr
 import com.frostbrowser.app.settings.AdBlockLevel
 import com.frostbrowser.app.settings.BrowserSettingsStore
-import com.frostbrowser.app.settings.BrowserStyleMode
 import com.frostbrowser.app.ui.theme.KiriSpring
-import com.frostbrowser.app.ui.theme.adaptiveLiquidGlass
+import com.frostbrowser.app.ui.theme.blumaLiquidGlass
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.HazeStyle
 import dev.chrisbanes.haze.HazeTint
@@ -129,13 +128,10 @@ fun SiteInfoSheet(
                         .widthIn(max = 540.dp)
                         .fillMaxWidth()
                         .padding(horizontal = 20.dp)
-                        .adaptiveLiquidGlass(
-                            styleMode = settings.browserStyleMode,
-                            saferiEffectMode = settings.saferiEffectMode,
+                        .blumaLiquidGlass(
                             shape = cardShape,
                             hazeState = hazeState,
                             glassStyle = style,
-                            solidFallbackColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                             isDarkSurface = isDark
                         )
                         .border(
@@ -437,13 +433,10 @@ fun UboLiteSheet(
                         .widthIn(max = 540.dp)
                         .fillMaxWidth()
                         .padding(horizontal = 20.dp)
-                        .adaptiveLiquidGlass(
-                            styleMode = settings.browserStyleMode,
-                            saferiEffectMode = settings.saferiEffectMode,
+                        .blumaLiquidGlass(
                             shape = uboShape,
                             hazeState = hazeState,
                             glassStyle = style,
-                            solidFallbackColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                             isDarkSurface = isDark
                         )
                         .border(

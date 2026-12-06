@@ -110,10 +110,8 @@ import com.frostbrowser.app.browser.WebPermissionPrompt
 import com.frostbrowser.app.i18n.kiriFmt
 import com.frostbrowser.app.i18n.kiriStr
 import com.frostbrowser.app.settings.AdBlockLevel
-import com.frostbrowser.app.settings.BrowserStyleMode
 import com.frostbrowser.app.settings.NavBarPosition
 import com.frostbrowser.app.settings.NavBarStyle
-import com.frostbrowser.app.settings.SaferiEffectMode
 import com.frostbrowser.app.settings.TabSwitcherLayout
 import com.frostbrowser.app.settings.ToolbarBehavior
 import com.frostbrowser.app.ui.components.BookmarksSheet
@@ -130,7 +128,7 @@ import com.frostbrowser.app.ui.components.SiteInfoSheet
 import com.frostbrowser.app.ui.components.TabSwitcherSheet
 import com.frostbrowser.app.ui.components.UboLiteSheet
 import com.frostbrowser.app.ui.theme.KiriSpring
-import com.frostbrowser.app.ui.theme.adaptiveLiquidGlass
+import com.frostbrowser.app.ui.theme.blumaLiquidGlass
 import dev.chrisbanes.haze.HazeProgressive
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.HazeStyle
@@ -254,22 +252,9 @@ fun BrowserScreen(
 
     val activeTab = tabManager.activeTab
     val isHomePage = activeTab?.url == TabManager.FROST_HOME_URL
-    val styleMode = settings.browserStyleMode
-    val effectiveStyle = when (styleMode) {
-        BrowserStyleMode.BLUMA_DESIGN -> if (settings.previewFeaturesEnabled) settings.navBarStyle else NavBarStyle.PILL
-        BrowserStyleMode.MATERIAL_CLASSIC -> NavBarStyle.CLASSIC
-        BrowserStyleMode.SAFERI_GLASS -> NavBarStyle.PILL
-    }
-    val isTopNav = when (styleMode) {
-        BrowserStyleMode.BLUMA_DESIGN -> settings.previewFeaturesEnabled && settings.navBarPosition == NavBarPosition.TOP
-        BrowserStyleMode.MATERIAL_CLASSIC -> true
-        BrowserStyleMode.SAFERI_GLASS -> false
-    }
-    val isCompactNow = when (styleMode) {
-        BrowserStyleMode.MATERIAL_CLASSIC -> false
-        BrowserStyleMode.SAFERI_GLASS -> isScrolledCompact
-        BrowserStyleMode.BLUMA_DESIGN -> isScrolledCompact && (!settings.previewFeaturesEnabled || settings.toolbarBehavior == ToolbarBehavior.HIDE_ON_SCROLL)
-    }
+    val effectiveStyle = if (settings.previewFeaturesEnabled) settings.navBarStyle else NavBarStyle.PILL
+    val isTopNav = settings.previewFeaturesEnabled && settings.navBarPosition == NavBarPosition.TOP
+    val isCompactNow = isScrolledCompact && (!settings.previewFeaturesEnabled || settings.toolbarBehavior == ToolbarBehavior.HIDE_ON_SCROLL)
 
     LaunchedEffect(activeTab?.id, settings.chameleonTopBarEnabled) {
         if (activeTab != null && !isHomePage && settings.chameleonTopBarEnabled) {
@@ -340,7 +325,6 @@ fun BrowserScreen(
     )
     val statusBarSurfaceBg = when {
         anyOverlayOpen || isHomePage -> surfaceColor
-        styleMode == BrowserStyleMode.MATERIAL_CLASSIC -> MaterialTheme.colorScheme.surfaceContainer
         isTopNav && effectiveStyle == NavBarStyle.CLASSIC && !isCompactNow -> MaterialTheme.colorScheme.surfaceContainerHigh
         else -> activeTab?.chameleonTopColor ?: surfaceColor
     }
@@ -359,7 +343,6 @@ fun BrowserScreen(
 
     val topContentPaddingDp by animateDpAsState(
         targetValue = when {
-            styleMode == BrowserStyleMode.MATERIAL_CLASSIC && !isFullscreen -> classicTopExpandedHeight
             isHomePage || isFullscreen -> 0.dp
             isTopNav && effectiveStyle == NavBarStyle.CLASSIC ->
                 if (!isCompactNow) classicTopExpandedHeight else 0.dp
@@ -628,13 +611,10 @@ fun BrowserScreen(
                     .padding(horizontal = 8.dp)
                     .offset(x = if (edgeSwipeSide == -1) animatedEdgeOffset else -animatedEdgeOffset)
                     .size(46.dp)
-                    .adaptiveLiquidGlass(
-                        styleMode = styleMode,
-                        saferiEffectMode = settings.saferiEffectMode,
+                    .blumaLiquidGlass(
                         shape = CircleShape,
                         hazeState = hazeState,
                         glassStyle = pillStyle,
-                        solidFallbackColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                         isDarkSurface = isDarkEdge
                     )
                     .border(0.6.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f), CircleShape),
@@ -649,7 +629,7 @@ fun BrowserScreen(
         }
 
         if (!isHomePage && !anyOverlayOpen && !isFullscreen) {
-            val isClassicTop = styleMode == BrowserStyleMode.MATERIAL_CLASSIC || (isTopNav && effectiveStyle == NavBarStyle.CLASSIC)
+            val isClassicTop = isTopNav && effectiveStyle == NavBarStyle.CLASSIC
             if (!isClassicTop) {
                 val overlayHeight = if (scrollY > 4) statusBarHeightDp + 16.dp else statusBarHeightDp
                 val topAlpha = if (scrollY > 4) settings.topFadeIntensity else 0.72f
@@ -698,13 +678,11 @@ fun BrowserScreen(
         }
 
         if (activeTab != null && !anyOverlayOpen && !isFullscreen && !(isHomePage && isPlaygroundEditing && settings.previewFeaturesEnabled)) {
-            val showBar = isHomePage || styleMode == BrowserStyleMode.MATERIAL_CLASSIC || styleMode == BrowserStyleMode.SAFERI_GLASS || !isCompactNow
+            val showBar = isHomePage || !isCompactNow
             FrostedFloatingToolbar(
-                styleMode = styleMode,
                 previewFeaturesEnabled = settings.previewFeaturesEnabled,
                 navBarStyle = settings.navBarStyle,
                 navBarPosition = settings.navBarPosition,
-                saferiEffectMode = settings.saferiEffectMode,
                 visible = showBar,
                 isCompactOnScroll = !isHomePage && isCompactNow,
                 hazeState = hazeState,
@@ -715,9 +693,6 @@ fun BrowserScreen(
                 isPrivate = activeTab.isPrivate,
                 isLoading = activeTab.isLoading,
                 progress = activeTab.progress,
-                canGoBack = activeTab.canGoBack,
-                canGoForward = activeTab.canGoForward,
-                tabCount = tabManager.tabs.size,
                 blockedAdsCount = activeTab.blockedAdsCount,
                 adBlockerEnabled = settings.adBlockerEnabled,
                 isEditingUrl = isEditingUrl,
@@ -730,25 +705,6 @@ fun BrowserScreen(
                 onUrlDraftChange = { urlDraft = it },
                 onExpandFromCompact = onExpandCompactBar,
                 onOpenSiteInfo = { showSiteInfo = true },
-                onGoHome = {
-                    onExpandCompactBar()
-                    tabManager.loadUrlInActiveTab(TabManager.FROST_HOME_URL)
-                },
-                onBack = {
-                    if (tabManager.goBackInActiveTab()) onExpandCompactBar()
-                },
-                onForward = {
-                    tabManager.goForwardInActiveTab()
-                    onExpandCompactBar()
-                },
-                onReloadOrStop = {
-                    if (activeTab.isLoading) {
-                        activeTab.webView.stopLoading()
-                        activeTab.isLoading = false
-                    } else {
-                        activeTab.webView.reload()
-                    }
-                },
                 onSubmitUrl = { query ->
                     onExpandCompactBar()
                     tabManager.loadUrlInActiveTab(query)
@@ -757,10 +713,6 @@ fun BrowserScreen(
                     tabManager.captureAllPreviews()
                     showPopupMenu = false
                     showTabSwitcher = true
-                },
-                onOpenNewTab = {
-                    onExpandCompactBar()
-                    tabManager.openNewTab()
                 },
                 onOpenPopupMenu = { showPopupMenu = !showPopupMenu },
                 onSwitchTabRelative = { delta ->
@@ -804,13 +756,10 @@ fun BrowserScreen(
             val isDarkFs = MaterialTheme.colorScheme.surface.luminance() < 0.5f
             Row(
                 modifier = Modifier
-                    .adaptiveLiquidGlass(
-                        styleMode = styleMode,
-                        saferiEffectMode = settings.saferiEffectMode,
+                    .blumaLiquidGlass(
                         shape = CircleShape,
                         hazeState = hazeState,
                         glassStyle = pillStyle,
-                        solidFallbackColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                         isDarkSurface = isDarkFs
                     )
                     .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f), CircleShape)
@@ -849,13 +798,10 @@ fun BrowserScreen(
                 Row(
                     modifier = Modifier
                         .padding(top = targetYDp.coerceAtLeast(0.dp), start = 12.dp, end = 12.dp)
-                        .adaptiveLiquidGlass(
-                            styleMode = styleMode,
-                            saferiEffectMode = settings.saferiEffectMode,
+                        .blumaLiquidGlass(
                             shape = CircleShape,
                             hazeState = hazeState,
                             glassStyle = pillStyle,
-                            solidFallbackColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                             isDarkSurface = isDarkSel
                         )
                         .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f), CircleShape)
@@ -903,8 +849,6 @@ fun BrowserScreen(
         if (activeTab != null && !anyOverlayOpen) {
             FrostedPopupMenu(
                 visible = showPopupMenu,
-                styleMode = styleMode,
-                saferiEffectMode = settings.saferiEffectMode,
                 hazeState = hazeState,
                 blurRadius = settings.blurRadiusDp.dp,
                 glassOpacity = settings.glassOpacity,
@@ -1086,13 +1030,10 @@ fun BrowserScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 28.dp)
-                            .adaptiveLiquidGlass(
-                                styleMode = styleMode,
-                                saferiEffectMode = settings.saferiEffectMode,
+                            .blumaLiquidGlass(
                                 shape = lpShape,
                                 hazeState = hazeState,
                                 glassStyle = cardStyle,
-                                solidFallbackColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                                 isDarkSurface = isDarkLp
                             )
                             .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f), lpShape)
@@ -1223,8 +1164,6 @@ fun BrowserScreen(
 
         HistorySheet(
             visible = showHistory,
-            styleMode = styleMode,
-            saferiEffectMode = settings.saferiEffectMode,
             hazeState = hazeState,
             dataStore = dataStore,
             onOpenUrl = { url -> tabManager.loadUrlInActiveTab(url) },
@@ -1233,8 +1172,6 @@ fun BrowserScreen(
 
         BookmarksSheet(
             visible = showBookmarks,
-            styleMode = styleMode,
-            saferiEffectMode = settings.saferiEffectMode,
             hazeState = hazeState,
             dataStore = dataStore,
             currentUrl = activeTab?.url,
@@ -1246,8 +1183,6 @@ fun BrowserScreen(
 
         DownloadsSheet(
             visible = showDownloads,
-            styleMode = styleMode,
-            saferiEffectMode = settings.saferiEffectMode,
             hazeState = hazeState,
             settings = settings,
             dataStore = dataStore,
@@ -1256,8 +1191,6 @@ fun BrowserScreen(
 
         LanguagePickerModal(
             visible = showLanguageModal,
-            styleMode = styleMode,
-            saferiEffectMode = settings.saferiEffectMode,
             hazeState = hazeState,
             localeManager = localeManager,
             onDismiss = { showLanguageModal = false }
@@ -1265,8 +1198,6 @@ fun BrowserScreen(
 
         TabSwitcherSheet(
             visible = showTabSwitcher && !showSettings,
-            styleMode = styleMode,
-            saferiEffectMode = settings.saferiEffectMode,
             hazeState = hazeState,
             tabs = tabManager.tabs,
             activeTabId = tabManager.activeTabId,
@@ -1358,8 +1289,6 @@ fun BrowserScreen(
                 }.distinct().joinToString(" & ")
             }
             FrostedPermissionDialog(
-                styleMode = styleMode,
-                saferiEffectMode = settings.saferiEffectMode,
                 hazeState = hazeState,
                 blurRadius = settings.blurRadiusDp,
                 glassOpacity = settings.glassOpacity,
@@ -1374,8 +1303,6 @@ fun BrowserScreen(
 
         geolocationPrompt?.let { prompt ->
             FrostedPermissionDialog(
-                styleMode = styleMode,
-                saferiEffectMode = settings.saferiEffectMode,
                 hazeState = hazeState,
                 blurRadius = settings.blurRadiusDp,
                 glassOpacity = settings.glassOpacity,
@@ -1390,8 +1317,6 @@ fun BrowserScreen(
 
         pendingDownloadPrompt?.let { prompt ->
             PreDownloadRenameDialog(
-                styleMode = styleMode,
-                saferiEffectMode = settings.saferiEffectMode,
                 hazeState = hazeState,
                 blurRadius = settings.blurRadiusDp,
                 glassOpacity = settings.glassOpacity,
@@ -1462,8 +1387,6 @@ private fun ContextActionRow(
 
 @Composable
 private fun PreDownloadRenameDialog(
-    styleMode: BrowserStyleMode,
-    saferiEffectMode: SaferiEffectMode,
     hazeState: HazeState,
     blurRadius: Float,
     glassOpacity: Float,
@@ -1503,13 +1426,10 @@ private fun PreDownloadRenameDialog(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 24.dp)
-                .adaptiveLiquidGlass(
-                    styleMode = styleMode,
-                    saferiEffectMode = saferiEffectMode,
+                .blumaLiquidGlass(
                     shape = dialogShape,
                     hazeState = hazeState,
                     glassStyle = style,
-                    solidFallbackColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                     isDarkSurface = isDark
                 )
                 .border(
@@ -1570,8 +1490,6 @@ private fun PreDownloadRenameDialog(
 
 @Composable
 private fun FrostedPermissionDialog(
-    styleMode: BrowserStyleMode,
-    saferiEffectMode: SaferiEffectMode,
     hazeState: HazeState,
     blurRadius: Float,
     glassOpacity: Float,
@@ -1605,13 +1523,10 @@ private fun FrostedPermissionDialog(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 28.dp)
-                .adaptiveLiquidGlass(
-                    styleMode = styleMode,
-                    saferiEffectMode = saferiEffectMode,
+                .blumaLiquidGlass(
                     shape = dialogShape,
                     hazeState = hazeState,
                     glassStyle = style,
-                    solidFallbackColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                     isDarkSurface = isDark
                 )
                 .border(
