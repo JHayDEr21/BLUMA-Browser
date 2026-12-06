@@ -9,12 +9,12 @@
     "notes_en": "• Customizable editorial Reader Mode with font, text size, canvas backgrounds, and line-spacing controls.\n• Frosted long-press context menu, Find-in-Page bar with tabular counters, and editorial error pages.\n• Fixes for revoked blob: downloads, native PDF export fallback, batched translation, and OTA updater."
   },
   "nightly": {
-    "versionName": "nightly-bb156af",
-    "versionCode": 62,
+    "versionName": "nightly-55065da",
+    "versionCode": 64,
     "tagName": "nightly",
     "apkUrl": "https://github.com/JHayDEr21/BLUMA-Browser/releases/download/nightly/Bluma-nightly-{abi}.apk",
-    "publishedAt": "2026-12-06T19:01:17Z",
-    "notes_es": "Nightly (bb156af): ci(release): export update.json env vars in build workflow",
-    "notes_en": "Nightly (bb156af): ci(release): export update.json env vars in build workflow"
+    "publishedAt": "2026-12-06T19:19:04Z",
+    "notes_es": "Nightly (55065da): fix(patio): resolve TextStyle.copy overload ambiguity for glyph specular stroke",
+    "notes_en": "Nightly (55065da): fix(patio): resolve TextStyle.copy overload ambiguity for glyph specular stroke"
   }
 }
