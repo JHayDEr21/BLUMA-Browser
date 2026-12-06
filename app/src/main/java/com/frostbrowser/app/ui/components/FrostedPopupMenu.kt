@@ -5,9 +5,12 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -50,13 +53,19 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -70,6 +79,7 @@ import com.frostbrowser.app.settings.BrowserStyleMode
 import com.frostbrowser.app.settings.NavBarPosition
 import com.frostbrowser.app.settings.SaferiEffectMode
 import com.frostbrowser.app.ui.theme.KiriSpring
+import com.frostbrowser.app.ui.theme.adaptiveLiquidGlass
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.HazeStyle
 import dev.chrisbanes.haze.HazeTint
@@ -120,6 +130,7 @@ fun FrostedPopupMenu(
     onOpenHistory: () -> Unit,
     onOpenBookmarks: () -> Unit,
     onOpenUboPanel: () -> Unit,
+    onQuickToggleUboHighLow: () -> Unit = {},
     developerMode: Boolean = false,
     onOpenLogs: () -> Unit = {},
     onOpenSettings: () -> Unit
@@ -180,11 +191,13 @@ fun FrostedPopupMenu(
                     onPrintPdf = onPrintPdf
                 )
 
+                val saferiScrollState = rememberScrollState()
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f, fill = false)
-                        .verticalScroll(rememberScrollState()),
+                        .menuFadingEdges(saferiScrollState)
+                        .verticalScroll(saferiScrollState),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     // iOS Context Menu Style (Label left, Icon right)
@@ -238,6 +251,7 @@ fun FrostedPopupMenu(
                     onOpenHistory = onOpenHistory,
                     onOpenBookmarks = onOpenBookmarks,
                     onOpenUboPanel = onOpenUboPanel,
+                    onQuickToggleUboHighLow = onQuickToggleUboHighLow,
                     onOpenSettings = onOpenSettings
                 )
             }
@@ -247,13 +261,17 @@ fun FrostedPopupMenu(
 
     val isClassicMode = styleMode == BrowserStyleMode.MATERIAL_CLASSIC
     val surfaceHigh = MaterialTheme.colorScheme.surfaceContainerHigh
-    val effectiveAlpha = if (isClassicMode) 0.99f else (glassOpacity + 0.08f).coerceIn(0.76f, 0.96f)
-    val glassColor = surfaceHigh.copy(alpha = effectiveAlpha)
-    val glassStyle = remember(glassColor, blurRadius) {
+    val effectiveAlpha = if (isClassicMode) 1f else (glassOpacity + 0.08f).coerceIn(0.76f, 0.96f)
+    val glassColor = if (isClassicMode) {
+        MaterialTheme.colorScheme.surfaceContainerHigh
+    } else {
+        surfaceHigh.copy(alpha = effectiveAlpha)
+    }
+    val glassStyle = remember(glassColor, blurRadius, isClassicMode) {
         HazeStyle(
             backgroundColor = glassColor,
             tint = HazeTint(glassColor),
-            blurRadius = blurRadius
+            blurRadius = if (isClassicMode) 0.dp else blurRadius
         )
     }
 
@@ -294,9 +312,19 @@ fun FrostedPopupMenu(
 
             val cardShape = RoundedCornerShape(if (isClassicMode) 18.dp else 26.dp)
             val surfaceBgModifier = if (isClassicMode) {
-                Modifier.background(glassColor)
+                Modifier
+                    .clip(cardShape)
+                    .background(glassColor)
             } else {
-                Modifier.hazeEffect(state = hazeState, style = glassStyle)
+                Modifier.adaptiveLiquidGlass(
+                    styleMode = styleMode,
+                    saferiEffectMode = saferiEffectMode,
+                    shape = cardShape,
+                    hazeState = hazeState,
+                    glassStyle = glassStyle,
+                    solidFallbackColor = glassColor,
+                    isDarkSurface = isDarkSurface
+                )
             }
 
             CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
@@ -304,11 +332,10 @@ fun FrostedPopupMenu(
                     modifier = anchorModifier
                         .widthIn(min = 276.dp, max = 332.dp)
                         .heightIn(max = (maxAvailableHeight * 0.82f).coerceAtLeast(240.dp))
-                        .clip(cardShape)
                         .then(surfaceBgModifier)
                         .border(
                             width = 0.8.dp,
-                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f),
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (isClassicMode) 0.65f else 0.35f),
                             shape = cardShape
                         )
                         .clickable(
@@ -385,72 +412,171 @@ fun FrostedPopupMenu(
                         color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
                     )
 
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .weight(1f, fill = false)
-                            .verticalScroll(rememberScrollState()),
-                        verticalArrangement = Arrangement.spacedBy(3.dp)
-                    ) {
-                        FrostedMenuActionRow(
-                            icon = FrostedIcons.Grid,
-                            title = kiriFmt("tab_switcher_title", R.string.tab_switcher_title, tabCount)
+                    if (isClassicMode) {
+                        val classicScroll = rememberScrollState()
+                        val haptic = LocalHapticFeedback.current
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .weight(1f, fill = false)
+                                .verticalScroll(classicScroll),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
                         ) {
-                            onDismiss(); onOpenTabSwitcher()
-                        }
-                        FrostedMenuActionRow(Icons.Filled.Add, kiriStr("menu_new_tab", R.string.menu_new_tab)) {
-                            onDismiss(); onNewTab()
-                        }
-                        FrostedMenuActionRow(FrostedIcons.Incognito, kiriStr("menu_new_private_tab", R.string.menu_new_private_tab)) {
-                            onDismiss(); onNewPrivateTab()
-                        }
-                        if (isClassicMode && isWebPage) {
-                            FrostedMenuActionRow(FrostedIcons.FindInPage, kiriStr("menu_find_in_page", R.string.menu_find_in_page)) {
-                                onDismiss(); onFindInPage()
+                            FrostedMenuActionRow(
+                                icon = FrostedIcons.Grid,
+                                title = kiriFmt("tab_switcher_title", R.string.tab_switcher_title, tabCount)
+                            ) { onDismiss(); onOpenTabSwitcher() }
+                            FrostedMenuActionRow(Icons.Filled.Add, kiriStr("menu_new_tab", R.string.menu_new_tab)) {
+                                onDismiss(); onNewTab()
                             }
-                            FrostedMenuActionRow(FrostedIcons.Book, kiriStr("menu_reader_mode", R.string.menu_reader_mode)) {
-                                onDismiss(); onReaderMode()
+                            FrostedMenuActionRow(FrostedIcons.Incognito, kiriStr("menu_new_private_tab", R.string.menu_new_private_tab)) {
+                                onDismiss(); onNewPrivateTab()
                             }
-                            FrostedMenuActionRow(FrostedIcons.Share, kiriStr("menu_share", R.string.menu_share)) {
-                                onDismiss(); onShareUrl()
+                            FrostedMenuActionRow(FrostedIcons.History, kiriStr("menu_history", R.string.menu_history)) {
+                                onDismiss(); onOpenHistory()
                             }
+                            FrostedMenuActionRow(FrostedIcons.Bookmark, kiriStr("menu_bookmarks", R.string.menu_bookmarks)) {
+                                onDismiss(); onOpenBookmarks()
+                            }
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .combinedClickable(
+                                        onClick = { onDismiss(); onOpenUboPanel() },
+                                        onLongClick = {
+                                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                            onQuickToggleUboHighLow()
+                                        }
+                                    )
+                                    .padding(horizontal = 10.dp, vertical = 9.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    imageVector = FrostedIcons.Shield,
+                                    contentDescription = null,
+                                    tint = if (adBlockerEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(12.dp))
+                                Text(
+                                    text = if (adBlockerEnabled && blockedAdsCount > 0) "uBO Lite ($blockedAdsCount)" else kiriStr("menu_ubo_shield", R.string.menu_ubo_shield),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.Medium
+                                )
+                            }
+                            if (isWebPage) {
+                                FrostedMenuActionRow(FrostedIcons.FindInPage, kiriStr("menu_find_in_page", R.string.menu_find_in_page)) {
+                                    onDismiss(); onFindInPage()
+                                }
+                                FrostedMenuActionRow(FrostedIcons.Book, kiriStr("menu_reader_mode", R.string.menu_reader_mode)) {
+                                    onDismiss(); onReaderMode()
+                                }
+                                FrostedMenuActionRow(FrostedIcons.Share, kiriStr("menu_share", R.string.menu_share)) {
+                                    onDismiss(); onShareUrl()
+                                }
+                            }
+                            FrostedMenuSwitchRow(
+                                icon = FrostedIcons.Desktop,
+                                title = kiriStr("menu_desktop_site", R.string.menu_desktop_site),
+                                subtitle = null,
+                                checked = desktopMode,
+                                onToggle = { onToggleDesktopMode(); onDismiss() }
+                            )
+                            FrostedMenuSwitchRow(
+                                icon = FrostedIcons.Fullscreen,
+                                title = kiriStr("menu_fullscreen", R.string.menu_fullscreen),
+                                subtitle = null,
+                                checked = isFullscreen,
+                                onToggle = { onToggleFullscreen(); onDismiss() }
+                            )
+                            FrostedMenuSwitchRow(
+                                icon = FrostedIcons.ImageOff,
+                                title = kiriStr("menu_no_images", R.string.menu_no_images),
+                                subtitle = kiriStr("menu_no_images_sub", R.string.menu_no_images_sub),
+                                checked = blockImagesMode,
+                                onToggle = onToggleBlockImages
+                            )
+                            MenuContextActionsList(
+                                isWebPage = isWebPage,
+                                developerMode = developerMode,
+                                onDismiss = onDismiss,
+                                onTranslatePage = onTranslatePage,
+                                onAddToBlumaHome = onAddToBlumaHome,
+                                onAddToLauncher = onAddToLauncher,
+                                onViewSource = onViewSource,
+                                onOpenLogs = onOpenLogs
+                            )
                         }
 
-                        MenuSwitchesGroupCard(
-                            isSafariStyle = false,
-                            saferiEffectMode = saferiEffectMode,
-                            isDarkSurface = isDarkSurface,
-                            desktopMode = desktopMode,
-                            isFullscreen = isFullscreen,
-                            blockImagesMode = blockImagesMode,
-                            onDismiss = onDismiss,
-                            onToggleDesktopMode = onToggleDesktopMode,
-                            onToggleFullscreen = onToggleFullscreen,
-                            onToggleBlockImages = onToggleBlockImages
+                        HorizontalDivider(
+                            modifier = Modifier.padding(horizontal = 4.dp),
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
                         )
+                        FrostedMenuActionRow(FrostedIcons.Settings, kiriStr("menu_settings", R.string.menu_settings)) {
+                            onDismiss()
+                            onOpenSettings()
+                        }
+                    } else {
+                        val centerScroll = rememberScrollState()
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .weight(1f, fill = false)
+                                .menuFadingEdges(centerScroll)
+                                .verticalScroll(centerScroll),
+                            verticalArrangement = Arrangement.spacedBy(3.dp)
+                        ) {
+                            FrostedMenuActionRow(
+                                icon = FrostedIcons.Grid,
+                                title = kiriFmt("tab_switcher_title", R.string.tab_switcher_title, tabCount)
+                            ) {
+                                onDismiss(); onOpenTabSwitcher()
+                            }
+                            FrostedMenuActionRow(Icons.Filled.Add, kiriStr("menu_new_tab", R.string.menu_new_tab)) {
+                                onDismiss(); onNewTab()
+                            }
+                            FrostedMenuActionRow(FrostedIcons.Incognito, kiriStr("menu_new_private_tab", R.string.menu_new_private_tab)) {
+                                onDismiss(); onNewPrivateTab()
+                            }
 
-                        MenuContextActionsList(
-                            isWebPage = isWebPage,
-                            developerMode = developerMode,
+                            MenuSwitchesGroupCard(
+                                isSafariStyle = false,
+                                saferiEffectMode = saferiEffectMode,
+                                isDarkSurface = isDarkSurface,
+                                desktopMode = desktopMode,
+                                isFullscreen = isFullscreen,
+                                blockImagesMode = blockImagesMode,
+                                onDismiss = onDismiss,
+                                onToggleDesktopMode = onToggleDesktopMode,
+                                onToggleFullscreen = onToggleFullscreen,
+                                onToggleBlockImages = onToggleBlockImages
+                            )
+
+                            MenuContextActionsList(
+                                isWebPage = isWebPage,
+                                developerMode = developerMode,
+                                onDismiss = onDismiss,
+                                onTranslatePage = onTranslatePage,
+                                onAddToBlumaHome = onAddToBlumaHome,
+                                onAddToLauncher = onAddToLauncher,
+                                onViewSource = onViewSource,
+                                onOpenLogs = onOpenLogs
+                            )
+                        }
+
+                        MenuFixedFooter(
+                            adBlockerEnabled = adBlockerEnabled,
+                            blockedAdsCount = blockedAdsCount,
                             onDismiss = onDismiss,
-                            onTranslatePage = onTranslatePage,
-                            onAddToBlumaHome = onAddToBlumaHome,
-                            onAddToLauncher = onAddToLauncher,
-                            onViewSource = onViewSource,
-                            onOpenLogs = onOpenLogs
+                            onOpenDownloads = onOpenDownloads,
+                            onOpenHistory = onOpenHistory,
+                            onOpenBookmarks = onOpenBookmarks,
+                            onOpenUboPanel = onOpenUboPanel,
+                            onQuickToggleUboHighLow = onQuickToggleUboHighLow,
+                            onOpenSettings = onOpenSettings
                         )
                     }
-
-                    MenuFixedFooter(
-                        adBlockerEnabled = adBlockerEnabled,
-                        blockedAdsCount = blockedAdsCount,
-                        onDismiss = onDismiss,
-                        onOpenDownloads = onOpenDownloads,
-                        onOpenHistory = onOpenHistory,
-                        onOpenBookmarks = onOpenBookmarks,
-                        onOpenUboPanel = onOpenUboPanel,
-                        onOpenSettings = onOpenSettings
-                    )
                 }
             }
         }
@@ -641,6 +767,7 @@ private fun MenuContextActionsList(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun MenuFixedFooter(
     adBlockerEnabled: Boolean,
@@ -650,8 +777,10 @@ private fun MenuFixedFooter(
     onOpenHistory: () -> Unit,
     onOpenBookmarks: () -> Unit,
     onOpenUboPanel: () -> Unit,
+    onQuickToggleUboHighLow: () -> Unit,
     onOpenSettings: () -> Unit
 ) {
+    val haptic = LocalHapticFeedback.current
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         HorizontalDivider(
             modifier = Modifier.padding(horizontal = 4.dp),
@@ -687,6 +816,10 @@ private fun MenuFixedFooter(
                 onClick = {
                     onDismiss()
                     onOpenUboPanel()
+                },
+                onLongClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    onQuickToggleUboHighLow()
                 }
             )
         }
@@ -720,6 +853,7 @@ private fun MenuFixedFooter(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun MenuQuickTile(
     icon: ImageVector,
@@ -727,6 +861,7 @@ private fun MenuQuickTile(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     highlighted: Boolean = false,
+    onLongClick: (() -> Unit)? = null,
     onClick: () -> Unit
 ) {
     val bgColor = when {
@@ -744,7 +879,11 @@ private fun MenuQuickTile(
             .height(54.dp)
             .clip(RoundedCornerShape(14.dp))
             .background(bgColor)
-            .clickable(enabled = enabled, onClick = onClick)
+            .combinedClickable(
+                enabled = enabled,
+                onClick = onClick,
+                onLongClick = onLongClick
+            )
             .padding(horizontal = 3.dp, vertical = 5.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically)
@@ -767,6 +906,33 @@ private fun MenuQuickTile(
         )
     }
 }
+
+private fun Modifier.menuFadingEdges(scrollState: ScrollState): Modifier = this
+    .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
+    .drawWithContent {
+        drawContent()
+        val fadePx = 20.dp.toPx()
+        if (scrollState.canScrollBackward && size.height > fadePx) {
+            drawRect(
+                brush = Brush.verticalGradient(
+                    colors = listOf(Color.Transparent, Color.Black),
+                    startY = 0f,
+                    endY = fadePx
+                ),
+                blendMode = BlendMode.DstIn
+            )
+        }
+        if (scrollState.canScrollForward && size.height > fadePx) {
+            drawRect(
+                brush = Brush.verticalGradient(
+                    colors = listOf(Color.Black, Color.Transparent),
+                    startY = size.height - fadePx,
+                    endY = size.height
+                ),
+                blendMode = BlendMode.DstIn
+            )
+        }
+    }
 
 @Composable
 private fun MenuGroupCard(

@@ -112,9 +112,9 @@ class ObservableWebView(context: Context) : WebView(context) {
                     val dx = abs(event.x - pullStartX)
                     val dy = event.y - pullStartY
                     if (!isPullingDown) {
-                        if (dy < -touchSlop || dx > touchSlop * 1.2f || scrollY > 0) {
+                        if (dy < -touchSlop || dx * 1.5f > abs(dy) || scrollY > 0 || canScrollVertically(-1)) {
                             isCandidate = false
-                        } else if (dy > touchSlop && scrollY == 0 && !canScrollVertically(-1)) {
+                        } else if (dy > touchSlop && dy > dx * 1.5f && scrollY == 0 && !canScrollVertically(-1)) {
                             isPullingDown = true
                             parent?.requestDisallowInterceptTouchEvent(true)
                         }
@@ -182,6 +182,11 @@ class BrowserTab(
 
     var findActiveMatch by mutableIntStateOf(0)
     var findTotalMatches by mutableIntStateOf(0)
+    var lastAccessedAtMs: Long = System.currentTimeMillis()
+    var isSuspended by mutableStateOf(false)
+    var suspendedUrl: String? = null
+    var suspendedScrollY by mutableIntStateOf(0)
+    var pendingRestoreScrollY: Int = 0
 
     fun captureLightweightPreview() {
         if (url == TabManager.FROST_HOME_URL || webView.width <= 0 || webView.height <= 0) {

@@ -530,4 +530,24 @@
     <string name="style_saferi_pick_sub">Clean &amp; sleek detached Liquid Glass</string>
     <string name="style_onboarding_start">Get started</string>
     <string name="style_onboarding_applying">Applying theme…</string>
+    <string name="color_source_title">Color source</string>
+    <string name="color_source_classic">Classic</string>
+    <string name="color_source_wallpaper">Wallpaper (Material You)</string>
+    <string name="color_source_custom">Custom (Pantone)</string>
+    <string name="color_pantone_snap">Snap to Pantone tone</string>
+    <string name="color_hue_label">Hue</string>
+    <string name="nav_paste_go">Paste and go</string>
+    <string name="ubo_quick_high_msg">uBO Lite: Strict blocking (High)</string>
+    <string name="ubo_quick_low_msg">uBO Lite: Basic blocking (Low)</string>
+    <string name="download_prompt_title">Download file</string>
+    <string name="download_prompt_name_label">File name</string>
+    <string name="download_prompt_confirm">Download</string>
+    <string name="downloads_toggle_view">Switch view</string>
+    <string name="dl_type_image">Image</string>
+    <string name="dl_type_video">Video</string>
+    <string name="dl_type_audio">Audio</string>
+    <string name="dl_type_apk">APK package</string>
+    <string name="dl_type_archive">Archive</string>
+    <string name="dl_type_document">Document</string>
+    <string name="dl_type_file">File</string>
 </resources>

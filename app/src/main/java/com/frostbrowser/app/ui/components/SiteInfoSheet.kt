@@ -55,6 +55,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -65,11 +66,12 @@ import com.frostbrowser.app.i18n.kiriFmt
 import com.frostbrowser.app.i18n.kiriStr
 import com.frostbrowser.app.settings.AdBlockLevel
 import com.frostbrowser.app.settings.BrowserSettingsStore
+import com.frostbrowser.app.settings.BrowserStyleMode
 import com.frostbrowser.app.ui.theme.KiriSpring
+import com.frostbrowser.app.ui.theme.adaptiveLiquidGlass
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.HazeStyle
 import dev.chrisbanes.haze.HazeTint
-import dev.chrisbanes.haze.hazeEffect
 
 @Composable
 fun SiteInfoSheet(
@@ -120,17 +122,26 @@ fun SiteInfoSheet(
                     ),
                 contentAlignment = Alignment.Center
             ) {
+                val cardShape = RoundedCornerShape(28.dp)
+                val isDark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
                 Column(
                     modifier = Modifier
                         .widthIn(max = 540.dp)
                         .fillMaxWidth()
                         .padding(horizontal = 20.dp)
-                        .clip(RoundedCornerShape(28.dp))
-                        .hazeEffect(state = hazeState, style = style)
+                        .adaptiveLiquidGlass(
+                            styleMode = settings.browserStyleMode,
+                            saferiEffectMode = settings.saferiEffectMode,
+                            shape = cardShape,
+                            hazeState = hazeState,
+                            glassStyle = style,
+                            solidFallbackColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            isDarkSurface = isDark
+                        )
                         .border(
                             width = 0.5.dp,
                             color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f),
-                            shape = RoundedCornerShape(28.dp)
+                            shape = cardShape
                         )
                         .clickable(
                             interactionSource = remember { MutableInteractionSource() },
@@ -419,17 +430,26 @@ fun UboLiteSheet(
                     ),
                 contentAlignment = Alignment.Center
             ) {
+                val uboShape = RoundedCornerShape(28.dp)
+                val isDark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
                 Column(
                     modifier = Modifier
                         .widthIn(max = 540.dp)
                         .fillMaxWidth()
                         .padding(horizontal = 20.dp)
-                        .clip(RoundedCornerShape(28.dp))
-                        .hazeEffect(state = hazeState, style = style)
+                        .adaptiveLiquidGlass(
+                            styleMode = settings.browserStyleMode,
+                            saferiEffectMode = settings.saferiEffectMode,
+                            shape = uboShape,
+                            hazeState = hazeState,
+                            glassStyle = style,
+                            solidFallbackColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            isDarkSurface = isDark
+                        )
                         .border(
                             width = 0.8.dp,
                             color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f),
-                            shape = RoundedCornerShape(28.dp)
+                            shape = uboShape
                         )
                         .clickable(
                             interactionSource = remember { MutableInteractionSource() },

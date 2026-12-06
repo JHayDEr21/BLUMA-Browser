@@ -1,5 +1,7 @@
 package com.frostbrowser.app.ui.components
 
+import android.content.ClipboardManager
+import android.content.Context
 import android.net.Uri
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
@@ -13,8 +15,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -75,8 +76,10 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -98,11 +101,14 @@ import com.frostbrowser.app.settings.NavBarStyle
 import com.frostbrowser.app.settings.SaferiEffectMode
 import com.frostbrowser.app.ui.theme.KiriSpring
 import com.frostbrowser.app.ui.theme.LocalBlumaFonts
+import com.frostbrowser.app.ui.theme.adaptiveLiquidGlass
 import dev.chrisbanes.haze.HazeProgressive
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.HazeStyle
 import dev.chrisbanes.haze.HazeTint
 import dev.chrisbanes.haze.hazeEffect
+import kotlin.math.abs
+import kotlin.math.hypot
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -217,11 +223,25 @@ fun FrostedFloatingToolbar(
     val urlFocusRequester = remember { FocusRequester() }
     val findFocusRequester = remember { FocusRequester() }
 
+    val context = LocalContext.current
+    val viewConfig = LocalViewConfiguration.current
+    var clipboardText by remember { mutableStateOf<String?>(null) }
+
     LaunchedEffect(isEditingUrl) {
         if (isEditingUrl) {
+            clipboardText = runCatching {
+                val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                val clip = cm?.primaryClip
+                if (clip != null && clip.itemCount > 0) {
+                    clip.getItemAt(0).coerceToText(context)?.toString()?.trim()?.takeIf { it.isNotEmpty() }
+                } else {
+                    null
+                }
+            }.getOrNull()
             urlFocusRequester.requestFocus()
             onUrlDraftChange(textFieldValue.text)
         } else {
+            clipboardText = null
             onUrlDraftChange("")
         }
     }
@@ -265,58 +285,69 @@ fun FrostedFloatingToolbar(
     )
 
     val canSwipeTabs = (swipeToSwitchTabsEnabled || isSaferiGlass) && !isMaterialClassic
-    val swipeGestureModifier = Modifier.pointerInput(canSwipeTabs, swipeThresholdPx, isSaferiGlass) {
-        if (!canSwipeTabs) return@pointerInput
-        var dragSum = 0f
-        var switched = false
-        detectHorizontalDragGestures(
+    val canVerticalSheetGestures = !isTop && effectiveStyle == NavBarStyle.PILL && !isMaterialClassic
+    val touchSlopPx = viewConfig.touchSlop
+    val swipeGestureModifier = Modifier.pointerInput(
+        canSwipeTabs,
+        canVerticalSheetGestures,
+        swipeThresholdPx,
+        touchSlopPx,
+        isSaferiGlass
+    ) {
+        if (!canSwipeTabs && !canVerticalSheetGestures) return@pointerInput
+        var totalDx = 0f
+        var totalDy = 0f
+        var axisLock = 0 // 0 = undecided, 1 = horizontal, 2 = vertical
+        var triggered = false
+        detectDragGestures(
             onDragStart = {
-                dragSum = 0f
-                switched = false
+                totalDx = 0f
+                totalDy = 0f
+                axisLock = 0
+                triggered = false
                 horizontalDragOffsetPx = 0f
             },
-            onHorizontalDrag = { _, dragAmount ->
-                dragSum += dragAmount
-                if (isSaferiGlass) {
-                    horizontalDragOffsetPx = dragSum.coerceIn(-swipeThresholdPx * 1.15f, swipeThresholdPx * 1.15f)
+            onDrag = { change, dragAmount ->
+                totalDx += dragAmount.x
+                totalDy += dragAmount.y
+                if (axisLock == 0 && hypot(totalDx, totalDy) > touchSlopPx) {
+                    axisLock = when {
+                        canSwipeTabs && abs(totalDx) > abs(totalDy) * 1.5f -> 1
+                        canVerticalSheetGestures && abs(totalDy) > abs(totalDx) * 1.5f -> 2
+                        else -> 0
+                    }
                 }
-                if (!switched && dragSum > swipeThresholdPx) {
-                    switched = true
-                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    onSwitchTabRelative(-1)
-                } else if (!switched && dragSum < -swipeThresholdPx) {
-                    switched = true
-                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    onSwitchTabRelative(1)
+                if (axisLock == 1) {
+                    change.consume()
+                    if (isSaferiGlass) {
+                        horizontalDragOffsetPx = totalDx.coerceIn(-swipeThresholdPx * 1.15f, swipeThresholdPx * 1.15f)
+                    }
+                    if (!triggered && totalDx > swipeThresholdPx) {
+                        triggered = true
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onSwitchTabRelative(-1)
+                    } else if (!triggered && totalDx < -swipeThresholdPx) {
+                        triggered = true
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onSwitchTabRelative(1)
+                    }
+                } else if (axisLock == 2) {
+                    change.consume()
+                    if (!triggered && totalDy < -swipeThresholdPx) {
+                        triggered = true
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onOpenTabSwitcher()
+                    } else if (!triggered && totalDy > swipeThresholdPx) {
+                        triggered = true
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onEditingUrlChange(true)
+                    }
                 }
             },
             onDragEnd = { horizontalDragOffsetPx = 0f },
             onDragCancel = { horizontalDragOffsetPx = 0f }
         )
-    }.then(
-        if (!isTop && effectiveStyle == NavBarStyle.PILL) {
-            Modifier.pointerInput(swipeThresholdPx) {
-                var verticalDrag = 0f
-                var opened = false
-                detectVerticalDragGestures(
-                    onDragStart = {
-                        verticalDrag = 0f
-                        opened = false
-                    },
-                    onVerticalDrag = { _, dragAmount ->
-                        verticalDrag += dragAmount
-                        if (!opened && verticalDrag < -swipeThresholdPx) {
-                            opened = true
-                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            onOpenTabSwitcher()
-                        }
-                    }
-                )
-            }
-        } else {
-            Modifier
-        }
-    )
+    }
 
     val shouldShowContainer = when {
         isEditingUrl || findInPageVisible -> true
@@ -409,8 +440,12 @@ fun FrostedFloatingToolbar(
 
                 if (!isTop && isEditingUrl && suggestions.isNotEmpty()) {
                     SuggestionsDropdownCard(
+                        styleMode = styleMode,
+                        saferiEffectMode = saferiEffectMode,
                         hazeState = hazeState,
                         glassStyle = glassStyle,
+                        solidFallbackColor = glassColor,
+                        isDarkSurface = isDarkSurface,
                         suggestions = suggestions,
                         urlFont = blumaFonts.ui,
                         onSelectSuggestion = { suggestion ->
@@ -424,8 +459,12 @@ fun FrostedFloatingToolbar(
 
                 if (!isTop && findInPageVisible) {
                     FindInPageBar(
+                        styleMode = styleMode,
+                        saferiEffectMode = saferiEffectMode,
                         hazeState = hazeState,
                         glassStyle = glassStyle,
+                        solidFallbackColor = glassColor,
+                        isDarkSurface = isDarkSurface,
                         query = findQuery,
                         activeMatch = findActiveMatch,
                         totalMatches = findTotalMatches,
@@ -621,17 +660,16 @@ fun FrostedFloatingToolbar(
                                 isPrivate = isPrivate,
                                 isDarkSurface = isDarkSurface
                             )
-                            else -> Modifier
-                                .hazeEffect(state = hazeState, style = glassStyle)
-                                .border(
-                                    width = 1.dp,
-                                    color = if (isPrivate) {
-                                        MaterialTheme.colorScheme.tertiary.copy(alpha = 0.72f)
-                                    } else {
-                                        MaterialTheme.colorScheme.outlineVariant
-                                    },
-                                    shape = containerShape
-                                )
+                            else -> Modifier.adaptiveLiquidGlass(
+                                styleMode = styleMode,
+                                saferiEffectMode = saferiEffectMode,
+                                shape = containerShape,
+                                hazeState = hazeState,
+                                glassStyle = glassStyle,
+                                solidFallbackColor = glassColor,
+                                isDarkSurface = isDarkSurface,
+                                isPrivate = isPrivate
+                            )
                         }
                         val innerInsetModifier = when {
                             isMaterialClassic -> Modifier.statusBarsPadding()
@@ -663,6 +701,7 @@ fun FrostedFloatingToolbar(
                                     isEditingUrl -> {
                                         UrlEditingRow(
                                             textFieldValue = textFieldValue,
+                                            clipboardText = clipboardText,
                                             urlFocusRequester = urlFocusRequester,
                                             primaryColor = primaryColor,
                                             onSurface = onSurface,
@@ -680,6 +719,10 @@ fun FrostedFloatingToolbar(
                                                 } else {
                                                     onEditingUrlChange(false)
                                                 }
+                                            },
+                                            onPasteAndGo = { pasted ->
+                                                onEditingUrlChange(false)
+                                                onSubmitUrl(pasted)
                                             },
                                             onSubmit = {
                                                 onEditingUrlChange(false)
@@ -911,8 +954,12 @@ fun FrostedFloatingToolbar(
                 if (isTop && isEditingUrl && suggestions.isNotEmpty()) {
                     Spacer(modifier = Modifier.height(6.dp))
                     SuggestionsDropdownCard(
+                        styleMode = styleMode,
+                        saferiEffectMode = saferiEffectMode,
                         hazeState = hazeState,
                         glassStyle = glassStyle,
+                        solidFallbackColor = glassColor,
+                        isDarkSurface = isDarkSurface,
                         suggestions = suggestions,
                         urlFont = blumaFonts.ui,
                         onSelectSuggestion = { suggestion ->
@@ -926,8 +973,12 @@ fun FrostedFloatingToolbar(
                 if (isTop && findInPageVisible) {
                     Spacer(modifier = Modifier.height(6.dp))
                     FindInPageBar(
+                        styleMode = styleMode,
+                        saferiEffectMode = saferiEffectMode,
                         hazeState = hazeState,
                         glassStyle = glassStyle,
+                        solidFallbackColor = glassColor,
+                        isDarkSurface = isDarkSurface,
                         query = findQuery,
                         activeMatch = findActiveMatch,
                         totalMatches = findTotalMatches,
@@ -951,29 +1002,16 @@ private fun Modifier.saferiGlassSurface(
     effectMode: SaferiEffectMode,
     isPrivate: Boolean,
     isDarkSurface: Boolean
-): Modifier {
-    val borderBrush = when {
-        isPrivate -> SolidColor(Color(0xFFA855F7).copy(alpha = 0.72f))
-        effectMode == SaferiEffectMode.LIQUID_GLASS -> Brush.linearGradient(
-            listOf(
-                if (isDarkSurface) Color.White.copy(alpha = 0.45f) else Color.White.copy(alpha = 0.88f),
-                if (isDarkSurface) Color.White.copy(alpha = 0.10f) else Color.Black.copy(alpha = 0.12f),
-                if (isDarkSurface) Color.White.copy(alpha = 0.28f) else Color.White.copy(alpha = 0.65f)
-            )
-        )
-        else -> SolidColor(
-            if (isDarkSurface) Color.White.copy(alpha = 0.16f) else Color.Black.copy(alpha = 0.14f)
-        )
-    }
-    return this
-        .clip(shape)
-        .hazeEffect(state = hazeState, style = glassStyle)
-        .border(
-            width = if (effectMode == SaferiEffectMode.LIQUID_GLASS) 1.dp else 0.7.dp,
-            brush = borderBrush,
-            shape = shape
-        )
-}
+): Modifier = adaptiveLiquidGlass(
+    styleMode = BrowserStyleMode.SAFERI_GLASS,
+    saferiEffectMode = effectMode,
+    shape = shape,
+    hazeState = hazeState,
+    glassStyle = glassStyle,
+    solidFallbackColor = glassStyle.backgroundColor,
+    isDarkSurface = isDarkSurface,
+    isPrivate = isPrivate
+)
 
 @Composable
 private fun DetachedCircularGlassButton(
@@ -1022,6 +1060,7 @@ private fun DetachedCircularGlassButton(
 @Composable
 private fun UrlEditingRow(
     textFieldValue: TextFieldValue,
+    clipboardText: String?,
     urlFocusRequester: FocusRequester,
     primaryColor: Color,
     onSurface: Color,
@@ -1030,6 +1069,7 @@ private fun UrlEditingRow(
     iconButtonColors: IconButtonColors,
     onValueChange: (TextFieldValue) -> Unit,
     onClear: () -> Unit,
+    onPasteAndGo: (String) -> Unit,
     onSubmit: () -> Unit
 ) {
     Row(
@@ -1072,6 +1112,20 @@ private fun UrlEditingRow(
                 innerTextField()
             }
         )
+        if (!clipboardText.isNullOrBlank()) {
+            IconButton(
+                onClick = { onPasteAndGo(clipboardText) },
+                colors = iconButtonColors,
+                modifier = Modifier.size(38.dp)
+            ) {
+                Icon(
+                    imageVector = FrostedIcons.Paste,
+                    contentDescription = kiriStr("nav_paste_go", R.string.nav_paste_go),
+                    tint = primaryColor,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+        }
         IconButton(
             onClick = onClear,
             colors = iconButtonColors,
@@ -1201,22 +1255,34 @@ private fun TabCounterBadge(
 
 @Composable
 private fun SuggestionsDropdownCard(
+    styleMode: BrowserStyleMode,
+    saferiEffectMode: SaferiEffectMode,
     hazeState: HazeState,
     glassStyle: HazeStyle,
+    solidFallbackColor: Color,
+    isDarkSurface: Boolean,
     suggestions: List<SearchSuggestion>,
     urlFont: FontFamily,
     onSelectSuggestion: (SearchSuggestion) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val cardShape = RoundedCornerShape(22.dp)
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(22.dp))
-            .hazeEffect(state = hazeState, style = glassStyle)
+            .adaptiveLiquidGlass(
+                styleMode = styleMode,
+                saferiEffectMode = saferiEffectMode,
+                shape = cardShape,
+                hazeState = hazeState,
+                glassStyle = glassStyle,
+                solidFallbackColor = solidFallbackColor,
+                isDarkSurface = isDarkSurface
+            )
             .border(
-                width = 0.8.dp,
-                color = MaterialTheme.colorScheme.outlineVariant,
-                shape = RoundedCornerShape(22.dp)
+                width = 0.6.dp,
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
+                shape = cardShape
             )
             .padding(vertical = 4.dp)
     ) {
@@ -1275,8 +1341,12 @@ private fun SuggestionsDropdownCard(
 
 @Composable
 private fun FindInPageBar(
+    styleMode: BrowserStyleMode,
+    saferiEffectMode: SaferiEffectMode,
     hazeState: HazeState,
     glassStyle: HazeStyle,
+    solidFallbackColor: Color,
+    isDarkSurface: Boolean,
     query: String,
     activeMatch: Int,
     totalMatches: Int,
@@ -1291,11 +1361,18 @@ private fun FindInPageBar(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clip(CircleShape)
-            .hazeEffect(state = hazeState, style = glassStyle)
+            .adaptiveLiquidGlass(
+                styleMode = styleMode,
+                saferiEffectMode = saferiEffectMode,
+                shape = CircleShape,
+                hazeState = hazeState,
+                glassStyle = glassStyle,
+                solidFallbackColor = solidFallbackColor,
+                isDarkSurface = isDarkSurface
+            )
             .border(
-                width = 0.8.dp,
-                color = MaterialTheme.colorScheme.outlineVariant,
+                width = 0.6.dp,
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
                 shape = CircleShape
             )
             .padding(horizontal = 12.dp, vertical = 4.dp),

@@ -465,6 +465,77 @@ object FrostedIcons {
         }
     }
 
+    val Paste: ImageVector by lazy {
+        vector("Paste") {
+            path(fill = SolidColor(Color.Black)) {
+                moveTo(19f, 2f); horizontalLineTo(14.82f)
+                curveTo(14.4f, 0.84f, 13.3f, 0f, 12f, 0f)
+                curveTo(10.7f, 0f, 9.6f, 0.84f, 9.18f, 2f); horizontalLineTo(5f)
+                curveTo(3.9f, 2f, 3f, 2.9f, 3f, 4f); verticalLineTo(20f)
+                curveTo(3f, 21.1f, 3.9f, 22f, 5f, 22f); horizontalLineTo(19f)
+                curveTo(20.1f, 22f, 21f, 21.1f, 21f, 20f); verticalLineTo(4f)
+                curveTo(21f, 2.9f, 20.1f, 2f, 19f, 2f); close()
+                moveTo(12f, 2f); curveTo(12.55f, 2f, 13f, 2.45f, 13f, 3f)
+                curveTo(13f, 3.55f, 12.55f, 4f, 12f, 4f); curveTo(11.45f, 4f, 11f, 3.55f, 11f, 3f)
+                curveTo(11f, 2.45f, 11.45f, 2f, 12f, 2f); close()
+                moveTo(19f, 20f); horizontalLineTo(5f); verticalLineTo(4f); horizontalLineTo(7f)
+                verticalLineTo(7f); horizontalLineTo(17f); verticalLineTo(4f); horizontalLineTo(19f)
+                verticalLineTo(20f); close()
+            }
+        }
+    }
+
+    val FileDoc: ImageVector by lazy {
+        vector("FileDoc") {
+            path(fill = SolidColor(Color.Black)) {
+                moveTo(14f, 2f); horizontalLineTo(6f); curveTo(4.9f, 2f, 4f, 2.9f, 4f, 4f)
+                verticalLineTo(20f); curveTo(4f, 21.1f, 4.9f, 22f, 6f, 22f); horizontalLineTo(18f)
+                curveTo(19.1f, 22f, 20f, 21.1f, 20f, 20f); verticalLineTo(8f); lineTo(14f, 2f); close()
+                moveTo(16f, 18f); horizontalLineTo(8f); verticalLineTo(16f); horizontalLineTo(16f); verticalLineTo(18f); close()
+                moveTo(16f, 14f); horizontalLineTo(8f); verticalLineTo(12f); horizontalLineTo(16f); verticalLineTo(14f); close()
+                moveTo(13f, 9f); verticalLineTo(3.5f); lineTo(18.5f, 9f); horizontalLineTo(13f); close()
+            }
+        }
+    }
+
+    val VideoFile: ImageVector by lazy {
+        vector("VideoFile") {
+            path(fill = SolidColor(Color.Black)) {
+                moveTo(17f, 10.5f); verticalLineTo(7f); curveTo(17f, 6.45f, 16.55f, 6f, 16f, 6f)
+                horizontalLineTo(4f); curveTo(3.45f, 6f, 3f, 6.45f, 3f, 7f); verticalLineTo(17f)
+                curveTo(3f, 17.55f, 3.45f, 18f, 4f, 18f); horizontalLineTo(16f)
+                curveTo(16.55f, 18f, 17f, 17.55f, 17f, 17f); verticalLineTo(13.5f)
+                lineTo(21f, 17.5f); verticalLineTo(6.5f); lineTo(17f, 10.5f); close()
+            }
+        }
+    }
+
+    val AudioFile: ImageVector by lazy {
+        vector("AudioFile") {
+            path(fill = SolidColor(Color.Black)) {
+                moveTo(12f, 3f); verticalLineTo(13.55f)
+                curveTo(11.41f, 13.21f, 10.73f, 13f, 10f, 13f)
+                curveTo(7.79f, 13f, 6f, 14.79f, 6f, 17f); curveTo(6f, 19.21f, 7.79f, 21f, 10f, 21f)
+                curveTo(12.21f, 21f, 14f, 19.21f, 14f, 17f); verticalLineTo(7f); horizontalLineTo(18f)
+                verticalLineTo(3f); horizontalLineTo(12f); close()
+            }
+        }
+    }
+
+    val ArchiveFile: ImageVector by lazy {
+        vector("ArchiveFile") {
+            path(fill = SolidColor(Color.Black)) {
+                moveTo(20f, 6f); horizontalLineTo(12f); lineTo(10f, 4f); horizontalLineTo(4f)
+                curveTo(2.9f, 4f, 2f, 4.9f, 2f, 6f); verticalLineTo(18f)
+                curveTo(2f, 19.1f, 2.9f, 20f, 4f, 20f); horizontalLineTo(20f)
+                curveTo(21.1f, 20f, 22f, 19.1f, 22f, 18f); verticalLineTo(8f)
+                curveTo(22f, 6.9f, 21.1f, 6f, 20f, 6f); close()
+                moveTo(14f, 16f); horizontalLineTo(12f); verticalLineTo(14f); horizontalLineTo(14f); verticalLineTo(16f); close()
+                moveTo(14f, 12f); horizontalLineTo(12f); verticalLineTo(10f); horizontalLineTo(14f); verticalLineTo(12f); close()
+            }
+        }
+    }
+
     private inline fun vector(
         name: String,
         block: ImageVector.Builder.() -> Unit

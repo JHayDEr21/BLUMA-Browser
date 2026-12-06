@@ -506,4 +506,24 @@
     <string name="style_saferi_pick_sub">Vidro limpo e elegante</string>
     <string name="style_onboarding_start">Começar</string>
     <string name="style_onboarding_applying">Aplicando tema…</string>
+    <string name="color_source_title">Origem das cores</string>
+    <string name="color_source_classic">Clássico</string>
+    <string name="color_source_wallpaper">Papel de parede (Material You)</string>
+    <string name="color_source_custom">Personalizado (Pantone)</string>
+    <string name="color_pantone_snap">Ajustar ao tom Pantone</string>
+    <string name="color_hue_label">Matiz</string>
+    <string name="nav_paste_go">Colar e ir</string>
+    <string name="ubo_quick_high_msg">uBO Lite: Bloqueio estrito (Alto)</string>
+    <string name="ubo_quick_low_msg">uBO Lite: Bloqueio básico (Baixo)</string>
+    <string name="download_prompt_title">Baixar arquivo</string>
+    <string name="download_prompt_name_label">Nome do arquivo</string>
+    <string name="download_prompt_confirm">Baixar</string>
+    <string name="downloads_toggle_view">Alternar visualização</string>
+    <string name="dl_type_image">Imagem</string>
+    <string name="dl_type_video">Vídeo</string>
+    <string name="dl_type_audio">Áudio</string>
+    <string name="dl_type_apk">Pacote APK</string>
+    <string name="dl_type_archive">Arquivo compactado</string>
+    <string name="dl_type_document">Documento</string>
+    <string name="dl_type_file">Arquivo</string>
 </resources>

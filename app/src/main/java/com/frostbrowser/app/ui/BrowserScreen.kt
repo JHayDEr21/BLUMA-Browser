@@ -64,6 +64,7 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshState
@@ -101,15 +102,18 @@ import com.frostbrowser.app.MainActivity
 import com.frostbrowser.app.R
 import com.frostbrowser.app.browser.GeolocationPrompt
 import com.frostbrowser.app.browser.LongPressContextTarget
+import com.frostbrowser.app.browser.PendingDownloadPrompt
 import com.frostbrowser.app.browser.SearchSuggestion
 import com.frostbrowser.app.browser.TabManager
 import com.frostbrowser.app.browser.TextSelectionInfo
 import com.frostbrowser.app.browser.WebPermissionPrompt
 import com.frostbrowser.app.i18n.kiriFmt
 import com.frostbrowser.app.i18n.kiriStr
+import com.frostbrowser.app.settings.AdBlockLevel
 import com.frostbrowser.app.settings.BrowserStyleMode
 import com.frostbrowser.app.settings.NavBarPosition
 import com.frostbrowser.app.settings.NavBarStyle
+import com.frostbrowser.app.settings.SaferiEffectMode
 import com.frostbrowser.app.settings.TabSwitcherLayout
 import com.frostbrowser.app.settings.ToolbarBehavior
 import com.frostbrowser.app.ui.components.BookmarksSheet
@@ -126,6 +130,7 @@ import com.frostbrowser.app.ui.components.SiteInfoSheet
 import com.frostbrowser.app.ui.components.TabSwitcherSheet
 import com.frostbrowser.app.ui.components.UboLiteSheet
 import com.frostbrowser.app.ui.theme.KiriSpring
+import com.frostbrowser.app.ui.theme.adaptiveLiquidGlass
 import dev.chrisbanes.haze.HazeProgressive
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.HazeStyle
@@ -147,8 +152,11 @@ fun BrowserScreen(
     geolocationPrompt: GeolocationPrompt?,
     selectionInfo: TextSelectionInfo?,
     longPressTarget: LongPressContextTarget?,
+    pendingDownloadPrompt: PendingDownloadPrompt? = null,
     onDismissSelection: () -> Unit,
     onDismissLongPress: () -> Unit,
+    onConfirmDownload: (String) -> Unit = {},
+    onDismissDownloadPrompt: () -> Unit = {},
     onResolveWebPermission: (Boolean) -> Unit,
     onResolveGeolocation: (Boolean) -> Unit,
     onExpandCompactBar: () -> Unit,
@@ -165,6 +173,13 @@ fun BrowserScreen(
 
     LaunchedEffect(tabManager.activeTabId) {
         onDismissSelection()
+    }
+
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(60_000L)
+            tabManager.suspendIdleTabsIfNeeded()
+        }
     }
 
     var showTabSwitcher by remember { mutableStateOf(false) }
@@ -263,10 +278,12 @@ fun BrowserScreen(
     }
 
     val anyOverlayOpen = showTabSwitcher || showSettings || showReaderMode ||
-        showSiteInfo || showUboPanel || showHistory || showBookmarks || showDownloads || showLanguageModal
+        showSiteInfo || showUboPanel || showHistory || showBookmarks || showDownloads || showLanguageModal ||
+        pendingDownloadPrompt != null
 
     BackHandler {
         when {
+            pendingDownloadPrompt != null -> onDismissDownloadPrompt()
             webPermissionPrompt != null -> onResolveWebPermission(false)
             geolocationPrompt != null -> onResolveGeolocation(false)
             longPressTarget != null -> onDismissLongPress()
@@ -374,6 +391,8 @@ fun BrowserScreen(
     val bookmarkAddedMsg = kiriStr("menu_bookmark_added", R.string.menu_bookmark_added)
     val bookmarkRemovedMsg = kiriStr("menu_bookmark_removed", R.string.menu_bookmark_removed)
     val printErrMsg = kiriStr("menu_print_unavailable", R.string.menu_print_unavailable)
+    val uboQuickHighMsg = kiriStr("ubo_quick_high_msg", R.string.ubo_quick_high_msg)
+    val uboQuickLowMsg = kiriStr("ubo_quick_low_msg", R.string.ubo_quick_low_msg)
 
     Box(
         modifier = Modifier
@@ -603,13 +622,21 @@ fun BrowserScreen(
                     blurRadius = settings.blurRadiusDp.coerceAtLeast(14f).dp
                 )
             }
+            val isDarkEdge = MaterialTheme.colorScheme.surface.luminance() < 0.5f
             Box(
                 modifier = Modifier
                     .padding(horizontal = 8.dp)
                     .offset(x = if (edgeSwipeSide == -1) animatedEdgeOffset else -animatedEdgeOffset)
                     .size(46.dp)
-                    .clip(CircleShape)
-                    .hazeEffect(state = hazeState, style = pillStyle)
+                    .adaptiveLiquidGlass(
+                        styleMode = styleMode,
+                        saferiEffectMode = settings.saferiEffectMode,
+                        shape = CircleShape,
+                        hazeState = hazeState,
+                        glassStyle = pillStyle,
+                        solidFallbackColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        isDarkSurface = isDarkEdge
+                    )
                     .border(0.6.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f), CircleShape),
                 contentAlignment = Alignment.Center
             ) {
@@ -774,10 +801,18 @@ fun BrowserScreen(
             val pillStyle = remember(pillColor) {
                 HazeStyle(backgroundColor = pillColor, tint = HazeTint(pillColor), blurRadius = 16.dp)
             }
+            val isDarkFs = MaterialTheme.colorScheme.surface.luminance() < 0.5f
             Row(
                 modifier = Modifier
-                    .clip(CircleShape)
-                    .hazeEffect(state = hazeState, style = pillStyle)
+                    .adaptiveLiquidGlass(
+                        styleMode = styleMode,
+                        saferiEffectMode = settings.saferiEffectMode,
+                        shape = CircleShape,
+                        hazeState = hazeState,
+                        glassStyle = pillStyle,
+                        solidFallbackColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        isDarkSurface = isDarkFs
+                    )
                     .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f), CircleShape)
                     .clickable { isFullscreen = false }
                     .padding(horizontal = 14.dp, vertical = 8.dp),
@@ -810,11 +845,19 @@ fun BrowserScreen(
                         blurRadius = settings.blurRadiusDp.coerceAtLeast(14f).dp
                     )
                 }
+                val isDarkSel = MaterialTheme.colorScheme.surface.luminance() < 0.5f
                 Row(
                     modifier = Modifier
                         .padding(top = targetYDp.coerceAtLeast(0.dp), start = 12.dp, end = 12.dp)
-                        .clip(CircleShape)
-                        .hazeEffect(state = hazeState, style = pillStyle)
+                        .adaptiveLiquidGlass(
+                            styleMode = styleMode,
+                            saferiEffectMode = settings.saferiEffectMode,
+                            shape = CircleShape,
+                            hazeState = hazeState,
+                            glassStyle = pillStyle,
+                            solidFallbackColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            isDarkSurface = isDarkSel
+                        )
                         .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f), CircleShape)
                         .padding(horizontal = 6.dp, vertical = 2.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -981,6 +1024,23 @@ fun BrowserScreen(
                 onOpenHistory = { showHistory = true },
                 onOpenBookmarks = { showBookmarks = true },
                 onOpenUboPanel = { showUboPanel = true },
+                onQuickToggleUboHighLow = {
+                    val nextLevel = if (settings.adBlockLevel == AdBlockLevel.HIGH) {
+                        AdBlockLevel.LOW
+                    } else {
+                        AdBlockLevel.HIGH
+                    }
+                    settings.updateAdBlockerEnabled(true)
+                    settings.updateAdBlockLevel(nextLevel)
+                    Toast.makeText(
+                        context,
+                        if (nextLevel == AdBlockLevel.HIGH) uboQuickHighMsg else uboQuickLowMsg,
+                        Toast.LENGTH_SHORT
+                    ).show()
+                    if (!isHomePage) {
+                        activeTab.webView.reload()
+                    }
+                },
                 developerMode = settings.developerMode,
                 onOpenLogs = {
                     openLogsDirect = true
@@ -1020,13 +1080,22 @@ fun BrowserScreen(
                         ),
                     contentAlignment = Alignment.Center
                 ) {
+                    val lpShape = RoundedCornerShape(28.dp)
+                    val isDarkLp = MaterialTheme.colorScheme.surface.luminance() < 0.5f
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 28.dp)
-                            .clip(RoundedCornerShape(28.dp))
-                            .hazeEffect(state = hazeState, style = cardStyle)
-                            .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f), RoundedCornerShape(28.dp))
+                            .adaptiveLiquidGlass(
+                                styleMode = styleMode,
+                                saferiEffectMode = settings.saferiEffectMode,
+                                shape = lpShape,
+                                hazeState = hazeState,
+                                glassStyle = cardStyle,
+                                solidFallbackColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                isDarkSurface = isDarkLp
+                            )
+                            .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f), lpShape)
                             .clickable(
                                 interactionSource = remember { MutableInteractionSource() },
                                 indication = null,
@@ -1154,6 +1223,8 @@ fun BrowserScreen(
 
         HistorySheet(
             visible = showHistory,
+            styleMode = styleMode,
+            saferiEffectMode = settings.saferiEffectMode,
             hazeState = hazeState,
             dataStore = dataStore,
             onOpenUrl = { url -> tabManager.loadUrlInActiveTab(url) },
@@ -1162,6 +1233,8 @@ fun BrowserScreen(
 
         BookmarksSheet(
             visible = showBookmarks,
+            styleMode = styleMode,
+            saferiEffectMode = settings.saferiEffectMode,
             hazeState = hazeState,
             dataStore = dataStore,
             currentUrl = activeTab?.url,
@@ -1173,13 +1246,18 @@ fun BrowserScreen(
 
         DownloadsSheet(
             visible = showDownloads,
+            styleMode = styleMode,
+            saferiEffectMode = settings.saferiEffectMode,
             hazeState = hazeState,
+            settings = settings,
             dataStore = dataStore,
             onDismiss = { showDownloads = false }
         )
 
         LanguagePickerModal(
             visible = showLanguageModal,
+            styleMode = styleMode,
+            saferiEffectMode = settings.saferiEffectMode,
             hazeState = hazeState,
             localeManager = localeManager,
             onDismiss = { showLanguageModal = false }
@@ -1280,6 +1358,8 @@ fun BrowserScreen(
                 }.distinct().joinToString(" & ")
             }
             FrostedPermissionDialog(
+                styleMode = styleMode,
+                saferiEffectMode = settings.saferiEffectMode,
                 hazeState = hazeState,
                 blurRadius = settings.blurRadiusDp,
                 glassOpacity = settings.glassOpacity,
@@ -1294,6 +1374,8 @@ fun BrowserScreen(
 
         geolocationPrompt?.let { prompt ->
             FrostedPermissionDialog(
+                styleMode = styleMode,
+                saferiEffectMode = settings.saferiEffectMode,
                 hazeState = hazeState,
                 blurRadius = settings.blurRadiusDp,
                 glassOpacity = settings.glassOpacity,
@@ -1303,6 +1385,19 @@ fun BrowserScreen(
                 denyLabel = kiriStr("perm_deny", R.string.perm_deny),
                 onAllow = { onResolveGeolocation(true) },
                 onDeny = { onResolveGeolocation(false) }
+            )
+        }
+
+        pendingDownloadPrompt?.let { prompt ->
+            PreDownloadRenameDialog(
+                styleMode = styleMode,
+                saferiEffectMode = settings.saferiEffectMode,
+                hazeState = hazeState,
+                blurRadius = settings.blurRadiusDp,
+                glassOpacity = settings.glassOpacity,
+                prompt = prompt,
+                onConfirm = onConfirmDownload,
+                onDismiss = onDismissDownloadPrompt
             )
         }
     }
@@ -1366,7 +1461,117 @@ private fun ContextActionRow(
 }
 
 @Composable
+private fun PreDownloadRenameDialog(
+    styleMode: BrowserStyleMode,
+    saferiEffectMode: SaferiEffectMode,
+    hazeState: HazeState,
+    blurRadius: Float,
+    glassOpacity: Float,
+    prompt: PendingDownloadPrompt,
+    onConfirm: (String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var fileNameDraft by remember(prompt) { mutableStateOf(prompt.suggestedFileName) }
+    val sourceHost = remember(prompt.download.url) {
+        runCatching { Uri.parse(prompt.download.url).host }.getOrNull().orEmpty()
+    }
+    val glassColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(
+        alpha = (glassOpacity + 0.08f).coerceIn(0.45f, 0.96f)
+    )
+    val style = remember(glassColor, blurRadius) {
+        HazeStyle(
+            backgroundColor = glassColor,
+            tint = HazeTint(glassColor),
+            blurRadius = blurRadius.coerceAtLeast(14f).dp
+        )
+    }
+    val dialogShape = RoundedCornerShape(28.dp)
+    val isDark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.Black.copy(alpha = 0.28f))
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = onDismiss
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp)
+                .adaptiveLiquidGlass(
+                    styleMode = styleMode,
+                    saferiEffectMode = saferiEffectMode,
+                    shape = dialogShape,
+                    hazeState = hazeState,
+                    glassStyle = style,
+                    solidFallbackColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    isDarkSurface = isDark
+                )
+                .border(
+                    width = 0.5.dp,
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f),
+                    shape = dialogShape
+                )
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClick = {}
+                )
+                .padding(22.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text(
+                text = kiriStr("download_prompt_title", R.string.download_prompt_title),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            if (sourceHost.isNotBlank()) {
+                Text(
+                    text = sourceHost,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            OutlinedTextField(
+                value = fileNameDraft,
+                onValueChange = { fileNameDraft = it },
+                label = { Text(kiriStr("download_prompt_name_label", R.string.download_prompt_name_label)) },
+                singleLine = true,
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier.fillMaxWidth()
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End
+            ) {
+                FilledTonalButton(onClick = onDismiss, shape = CircleShape) {
+                    Text(kiriStr("cancel", R.string.cancel))
+                }
+                Spacer(modifier = Modifier.width(10.dp))
+                Button(
+                    onClick = { onConfirm(fileNameDraft) },
+                    enabled = fileNameDraft.isNotBlank(),
+                    shape = CircleShape
+                ) {
+                    Text(kiriStr("download_prompt_confirm", R.string.download_prompt_confirm))
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun FrostedPermissionDialog(
+    styleMode: BrowserStyleMode,
+    saferiEffectMode: SaferiEffectMode,
     hazeState: HazeState,
     blurRadius: Float,
     glassOpacity: Float,
@@ -1387,6 +1592,8 @@ private fun FrostedPermissionDialog(
             blurRadius = blurRadius.coerceAtLeast(14f).dp
         )
     }
+    val dialogShape = RoundedCornerShape(28.dp)
+    val isDark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
 
     Box(
         modifier = Modifier
@@ -1398,12 +1605,19 @@ private fun FrostedPermissionDialog(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 28.dp)
-                .clip(RoundedCornerShape(28.dp))
-                .hazeEffect(state = hazeState, style = style)
+                .adaptiveLiquidGlass(
+                    styleMode = styleMode,
+                    saferiEffectMode = saferiEffectMode,
+                    shape = dialogShape,
+                    hazeState = hazeState,
+                    glassStyle = style,
+                    solidFallbackColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    isDarkSurface = isDark
+                )
                 .border(
                     width = 0.5.dp,
                     color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f),
-                    shape = RoundedCornerShape(28.dp)
+                    shape = dialogShape
                 )
                 .padding(22.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)

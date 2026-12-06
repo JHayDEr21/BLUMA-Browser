@@ -37,6 +37,7 @@ import com.frostbrowser.app.browser.BrowserTab
 import com.frostbrowser.app.browser.GeolocationPrompt
 import com.frostbrowser.app.browser.LongPressContextTarget
 import com.frostbrowser.app.browser.PendingDownload
+import com.frostbrowser.app.browser.PendingDownloadPrompt
 import com.frostbrowser.app.browser.TabManager
 import com.frostbrowser.app.browser.TextSelectionInfo
 import com.frostbrowser.app.browser.WebPermissionPrompt
@@ -73,6 +74,7 @@ class MainActivity : ComponentActivity() {
     private var activeGeolocationPrompt by mutableStateOf<GeolocationPrompt?>(null)
     private var activeSelectionInfo by mutableStateOf<TextSelectionInfo?>(null)
     private var activeLongPressTarget by mutableStateOf<LongPressContextTarget?>(null)
+    private var activePendingDownloadPrompt by mutableStateOf<PendingDownloadPrompt?>(null)
     private var pendingAndroidPermissionAction: ((Boolean) -> Unit)? = null
 
     private val pullAnim = Animatable(0f, Float.VectorConverter)
@@ -96,7 +98,7 @@ class MainActivity : ComponentActivity() {
         val pending = deferredDownload
         deferredDownload = null
         if (granted && pending != null) {
-            enqueueDownload(pending)
+            promptOrEnqueueDownload(pending)
         } else if (!granted) {
             Toast.makeText(
                 this,
@@ -217,6 +219,8 @@ class MainActivity : ComponentActivity() {
                 themeMode = settingsStore.themeMode,
                 dynamicColors = settingsStore.dynamicColors,
                 accentStyle = settingsStore.blumaAccentStyle,
+                colorSourceMode = settingsStore.colorSourceMode,
+                customColorArgb = settingsStore.customColorArgb,
                 packTokens = themePackManager.activePack,
                 fontBundle = themePackManager.fontBundle,
                 customFontPath = settingsStore.customFontPath
@@ -241,8 +245,17 @@ class MainActivity : ComponentActivity() {
                             geolocationPrompt = activeGeolocationPrompt,
                             selectionInfo = activeSelectionInfo,
                             longPressTarget = activeLongPressTarget,
+                            pendingDownloadPrompt = activePendingDownloadPrompt,
                             onDismissSelection = { activeSelectionInfo = null },
                             onDismissLongPress = { activeLongPressTarget = null },
+                            onConfirmDownload = { customFileName ->
+                                val prompt = activePendingDownloadPrompt
+                                activePendingDownloadPrompt = null
+                                if (prompt != null) {
+                                    enqueueDownload(prompt.download, customFileName)
+                                }
+                            },
+                            onDismissDownloadPrompt = { activePendingDownloadPrompt = null },
                             onResolveWebPermission = { allow ->
                                 val prompt = activeWebPermissionPrompt
                                 activeWebPermissionPrompt = null
@@ -391,10 +404,26 @@ class MainActivity : ComponentActivity() {
                 return
             }
         }
-        enqueueDownload(download)
+        promptOrEnqueueDownload(download)
     }
 
-    private fun enqueueDownload(download: PendingDownload) {
+    private fun promptOrEnqueueDownload(download: PendingDownload) {
+        if (settingsStore.openDownloadsExternally) {
+            enqueueDownload(download)
+            return
+        }
+        val suggested = URLUtil.guessFileName(
+            download.url,
+            download.contentDisposition.ifBlank { null },
+            download.mimeType.ifBlank { null }
+        ).ifBlank { "download.bin" }
+        activePendingDownloadPrompt = PendingDownloadPrompt(
+            download = download,
+            suggestedFileName = suggested
+        )
+    }
+
+    private fun enqueueDownload(download: PendingDownload, overrideFileName: String? = null) {
         if (settingsStore.openDownloadsExternally) {
             val handledExternally = runCatching {
                 val extIntent = Intent(Intent.ACTION_VIEW, Uri.parse(download.url)).apply {
@@ -406,11 +435,16 @@ class MainActivity : ComponentActivity() {
             if (handledExternally) return
         }
         runCatching {
-            val fileName = URLUtil.guessFileName(
+            val guessed = URLUtil.guessFileName(
                 download.url,
                 download.contentDisposition.ifBlank { null },
                 download.mimeType.ifBlank { null }
             )
+            val sanitizedOverride = overrideFileName
+                ?.trim()
+                ?.replace(Regex("[\\\\/:*?\"<>|]"), "_")
+                ?.takeIf { it.isNotBlank() }
+            val fileName = sanitizedOverride ?: guessed
             val request = DownloadManager.Request(Uri.parse(download.url)).apply {
                 setTitle(fileName)
                 setDescription(localeManager.resolve("download_started", R.string.download_started, fileName))

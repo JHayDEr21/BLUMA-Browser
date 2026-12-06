@@ -1,8 +1,10 @@
 package com.frostbrowser.app.ui.components
 
 import android.app.DownloadManager
+import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.net.Uri
 import android.text.format.DateUtils
 import android.widget.Toast
@@ -21,6 +23,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -31,6 +34,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -60,11 +66,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.frostbrowser.app.R
 import com.frostbrowser.app.browser.BookmarkEntry
 import com.frostbrowser.app.browser.BrowserDataStore
@@ -73,17 +82,27 @@ import com.frostbrowser.app.browser.FaviconLoader
 import com.frostbrowser.app.browser.HistoryEntry
 import com.frostbrowser.app.i18n.LocaleManager
 import com.frostbrowser.app.i18n.kiriStr
+import com.frostbrowser.app.settings.BrowserSettingsStore
+import com.frostbrowser.app.settings.BrowserStyleMode
+import com.frostbrowser.app.settings.DownloadsViewMode
+import com.frostbrowser.app.settings.SaferiEffectMode
 import com.frostbrowser.app.ui.theme.KiriSpring
+import com.frostbrowser.app.ui.theme.LocalBlumaFonts
+import com.frostbrowser.app.ui.theme.adaptiveLiquidGlass
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.HazeStyle
 import dev.chrisbanes.haze.HazeTint
 import dev.chrisbanes.haze.hazeEffect
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.text.DateFormat
 import java.util.Date
 
 @Composable
 fun HistorySheet(
     visible: Boolean,
+    styleMode: BrowserStyleMode = BrowserStyleMode.BLUMA_DESIGN,
+    saferiEffectMode: SaferiEffectMode = SaferiEffectMode.LIQUID_GLASS,
     hazeState: HazeState,
     dataStore: BrowserDataStore,
     onOpenUrl: (String) -> Unit,
@@ -91,6 +110,8 @@ fun HistorySheet(
 ) {
     FrostedFullOverlay(
         visible = visible,
+        styleMode = styleMode,
+        saferiEffectMode = saferiEffectMode,
         hazeState = hazeState,
         title = kiriStr("history_title", R.string.history_title),
         actionLabel = if (dataStore.history.isNotEmpty()) kiriStr("history_clear_all", R.string.history_clear_all) else null,
@@ -166,6 +187,8 @@ fun HistorySheet(
 @Composable
 fun BookmarksSheet(
     visible: Boolean,
+    styleMode: BrowserStyleMode = BrowserStyleMode.BLUMA_DESIGN,
+    saferiEffectMode: SaferiEffectMode = SaferiEffectMode.LIQUID_GLASS,
     hazeState: HazeState,
     dataStore: BrowserDataStore,
     currentUrl: String?,
@@ -176,6 +199,8 @@ fun BookmarksSheet(
 ) {
     FrostedFullOverlay(
         visible = visible,
+        styleMode = styleMode,
+        saferiEffectMode = saferiEffectMode,
         hazeState = hazeState,
         title = kiriStr("bookmarks_title", R.string.bookmarks_title),
         actionLabel = if (canAddCurrent && currentUrl != null && !dataStore.isBookmarked(currentUrl)) {
@@ -234,23 +259,96 @@ fun BookmarksSheet(
 @Composable
 fun DownloadsSheet(
     visible: Boolean,
+    styleMode: BrowserStyleMode,
+    saferiEffectMode: SaferiEffectMode,
     hazeState: HazeState,
+    settings: BrowserSettingsStore,
     dataStore: BrowserDataStore,
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
     val openErr = kiriStr("downloads_open_error", R.string.downloads_open_error)
+    val openLabel = kiriStr("downloads_open", R.string.downloads_open)
+    val isClassic = styleMode == BrowserStyleMode.MATERIAL_CLASSIC
+    val effectiveViewMode = if (isClassic) DownloadsViewMode.LIST else settings.downloadsViewMode
+
+    val openEntry: (DownloadEntry) -> Unit = { entry ->
+        val opened = runCatching {
+            val dm = context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+            val fileUri = if (entry.downloadManagerId > 0L) {
+                dm.getUriForDownloadedFile(entry.downloadManagerId)
+            } else null
+            if (fileUri != null) {
+                val viewIntent = Intent(Intent.ACTION_VIEW).apply {
+                    setDataAndType(fileUri, entry.mimeType.ifBlank { "*/*" })
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+                context.startActivity(viewIntent)
+                true
+            } else {
+                context.startActivity(
+                    Intent(DownloadManager.ACTION_VIEW_DOWNLOADS)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                )
+                true
+            }
+        }.getOrDefault(false)
+        if (!opened) {
+            Toast.makeText(context, openErr, Toast.LENGTH_SHORT).show()
+        }
+    }
 
     FrostedFullOverlay(
         visible = visible,
+        styleMode = styleMode,
+        saferiEffectMode = saferiEffectMode,
         hazeState = hazeState,
         title = kiriStr("downloads_title", R.string.downloads_title),
         actionLabel = if (dataStore.downloads.isNotEmpty()) kiriStr("downloads_clear", R.string.downloads_clear) else null,
         onAction = { dataStore.clearDownloads() },
+        extraHeaderActions = {
+            if (!isClassic && dataStore.downloads.isNotEmpty()) {
+                IconButton(
+                    onClick = {
+                        val next = if (settings.downloadsViewMode == DownloadsViewMode.GRID) {
+                            DownloadsViewMode.LIST
+                        } else {
+                            DownloadsViewMode.GRID
+                        }
+                        settings.updateDownloadsViewMode(next)
+                    }
+                ) {
+                    Icon(
+                        imageVector = if (effectiveViewMode == DownloadsViewMode.GRID) {
+                            FrostedIcons.ListView
+                        } else {
+                            FrostedIcons.Grid
+                        },
+                        contentDescription = kiriStr("downloads_toggle_view", R.string.downloads_toggle_view)
+                    )
+                }
+            }
+        },
         onDismiss = onDismiss
     ) {
         if (dataStore.downloads.isEmpty()) {
             EmptyStateMessage(kiriStr("downloads_empty", R.string.downloads_empty))
+        } else if (effectiveViewMode == DownloadsViewMode.GRID) {
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(2),
+                modifier = Modifier.weight(1f),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                gridItems(dataStore.downloads, key = { it.id }) { entry ->
+                    DownloadGridCard(
+                        entry = entry,
+                        styleMode = styleMode,
+                        onOpen = { openEntry(entry) }
+                    )
+                }
+            }
         } else {
             LazyColumn(
                 modifier = Modifier.weight(1f),
@@ -260,32 +358,9 @@ fun DownloadsSheet(
                 items(dataStore.downloads, key = { it.id }) { entry ->
                     DownloadRow(
                         entry = entry,
-                        openLabel = kiriStr("downloads_open", R.string.downloads_open),
-                        onOpen = {
-                            val opened = runCatching {
-                                val dm = context.getSystemService(android.content.Context.DOWNLOAD_SERVICE) as DownloadManager
-                                val fileUri = if (entry.downloadManagerId > 0L) {
-                                    dm.getUriForDownloadedFile(entry.downloadManagerId)
-                                } else null
-                                if (fileUri != null) {
-                                    val viewIntent = Intent(Intent.ACTION_VIEW).apply {
-                                        setDataAndType(fileUri, entry.mimeType.ifBlank { "*/*" })
-                                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
-                                    }
-                                    context.startActivity(viewIntent)
-                                    true
-                                } else {
-                                    context.startActivity(
-                                        Intent(DownloadManager.ACTION_VIEW_DOWNLOADS)
-                                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                                    )
-                                    true
-                                }
-                            }.getOrDefault(false)
-                            if (!opened) {
-                                Toast.makeText(context, openErr, Toast.LENGTH_SHORT).show()
-                            }
-                        }
+                        styleMode = styleMode,
+                        openLabel = openLabel,
+                        onOpen = { openEntry(entry) }
                     )
                 }
             }
@@ -296,15 +371,23 @@ fun DownloadsSheet(
 @Composable
 fun LanguagePickerModal(
     visible: Boolean,
+    styleMode: BrowserStyleMode = BrowserStyleMode.BLUMA_DESIGN,
+    saferiEffectMode: SaferiEffectMode = SaferiEffectMode.LIQUID_GLASS,
     hazeState: HazeState,
     localeManager: LocaleManager,
     onDismiss: () -> Unit
 ) {
+    val isClassic = styleMode == BrowserStyleMode.MATERIAL_CLASSIC
     val surfaceHigh = MaterialTheme.colorScheme.surfaceContainerHigh
-    val glassColor = surfaceHigh.copy(alpha = 0.88f)
-    val style = remember(glassColor) {
-        HazeStyle(backgroundColor = glassColor, tint = HazeTint(glassColor), blurRadius = 22.dp)
+    val glassColor = if (isClassic) surfaceHigh else surfaceHigh.copy(alpha = 0.88f)
+    val style = remember(glassColor, isClassic) {
+        HazeStyle(
+            backgroundColor = glassColor,
+            tint = HazeTint(glassColor),
+            blurRadius = if (isClassic) 0.dp else 22.dp
+        )
     }
+    val isDark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
 
     AnimatedVisibility(
         visible = visible,
@@ -323,13 +406,21 @@ fun LanguagePickerModal(
                     ),
                 contentAlignment = Alignment.Center
             ) {
+                val modalShape = RoundedCornerShape(28.dp)
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 20.dp, vertical = 40.dp)
-                        .clip(RoundedCornerShape(28.dp))
-                        .hazeEffect(state = hazeState, style = style)
-                        .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f), RoundedCornerShape(28.dp))
+                        .adaptiveLiquidGlass(
+                            styleMode = styleMode,
+                            saferiEffectMode = saferiEffectMode,
+                            shape = modalShape,
+                            hazeState = hazeState,
+                            glassStyle = style,
+                            solidFallbackColor = surfaceHigh,
+                            isDarkSurface = isDark
+                        )
+                        .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f), modalShape)
                         .clickable(
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null,
@@ -365,18 +456,33 @@ fun LanguagePickerModal(
 @Composable
 private fun FrostedFullOverlay(
     visible: Boolean,
+    styleMode: BrowserStyleMode,
+    saferiEffectMode: SaferiEffectMode,
     hazeState: HazeState,
     title: String,
     actionLabel: String?,
     onAction: () -> Unit,
+    extraHeaderActions: @Composable RowScope.() -> Unit = {},
     onDismiss: () -> Unit,
     content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit
 ) {
+    val isClassic = styleMode == BrowserStyleMode.MATERIAL_CLASSIC
     val surfaceHigh = MaterialTheme.colorScheme.surfaceContainerHigh
-    val glassColor = surfaceHigh.copy(alpha = 0.84f)
-    val style = remember(glassColor) {
-        HazeStyle(backgroundColor = glassColor, tint = HazeTint(glassColor), blurRadius = 24.dp)
+    val glassColor = if (isClassic) {
+        MaterialTheme.colorScheme.surface
+    } else {
+        surfaceHigh.copy(
+            alpha = if (styleMode == BrowserStyleMode.SAFERI_GLASS && saferiEffectMode == SaferiEffectMode.LIQUID_GLASS) 0.78f else 0.84f
+        )
     }
+    val style = remember(glassColor, isClassic) {
+        HazeStyle(
+            backgroundColor = glassColor,
+            tint = HazeTint(glassColor),
+            blurRadius = if (isClassic) 0.dp else 24.dp
+        )
+    }
+    val blumaFonts = LocalBlumaFonts.current
 
     AnimatedVisibility(
         visible = visible,
@@ -384,10 +490,15 @@ private fun FrostedFullOverlay(
         exit = fadeOut(KiriSpring.Tight) + slideOutVertically { it / 6 }
     ) {
         CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
+            val bgModifier = if (isClassic) {
+                Modifier.background(MaterialTheme.colorScheme.surface)
+            } else {
+                Modifier.hazeEffect(state = hazeState, style = style)
+            }
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .hazeEffect(state = hazeState, style = style)
+                    .then(bgModifier)
                     .statusBarsPadding()
                     .navigationBarsPadding()
             ) {
@@ -401,9 +512,11 @@ private fun FrostedFullOverlay(
                     Text(
                         text = title,
                         style = MaterialTheme.typography.headlineSmall,
+                        fontFamily = if (styleMode == BrowserStyleMode.BLUMA_DESIGN) blumaFonts.editorial else MaterialTheme.typography.headlineSmall.fontFamily,
                         fontWeight = FontWeight.Bold
                     )
                     Row(verticalAlignment = Alignment.CenterVertically) {
+                        extraHeaderActions()
                         if (actionLabel != null) {
                             TextButton(onClick = onAction) {
                                 Text(actionLabel)
@@ -501,32 +614,209 @@ private fun BookmarkRow(
     }
 }
 
+private data class DownloadFileKind(
+    val icon: ImageVector,
+    val badge: String,
+    val labelKey: String,
+    val labelRes: Int,
+    val isImage: Boolean
+)
+
+private fun classifyDownloadType(fileName: String, mimeType: String): DownloadFileKind {
+    val ext = fileName.substringAfterLast('.', "").lowercase()
+    val mime = mimeType.lowercase()
+    return when {
+        mime.startsWith("image/") || ext in setOf("png", "jpg", "jpeg", "webp", "gif", "bmp", "heic", "svg") ->
+            DownloadFileKind(FrostedIcons.Wallpaper, ext.uppercase().ifBlank { "IMG" }, "dl_type_image", R.string.dl_type_image, true)
+        mime.startsWith("video/") || ext in setOf("mp4", "mkv", "webm", "mov", "avi") ->
+            DownloadFileKind(FrostedIcons.VideoFile, ext.uppercase().ifBlank { "VID" }, "dl_type_video", R.string.dl_type_video, false)
+        mime.startsWith("audio/") || ext in setOf("mp3", "wav", "flac", "ogg", "m4a", "aac") ->
+            DownloadFileKind(FrostedIcons.AudioFile, ext.uppercase().ifBlank { "AUD" }, "dl_type_audio", R.string.dl_type_audio, false)
+        ext == "apk" || mime.contains("android.package-archive") ->
+            DownloadFileKind(FrostedIcons.Download, "APK", "dl_type_apk", R.string.dl_type_apk, false)
+        ext in setOf("zip", "rar", "7z", "tar", "gz", "bz2", "xz") || mime.contains("zip") || mime.contains("compressed") ->
+            DownloadFileKind(FrostedIcons.ArchiveFile, ext.uppercase().ifBlank { "ZIP" }, "dl_type_archive", R.string.dl_type_archive, false)
+        mime == "application/pdf" || mime.startsWith("text/") || ext in setOf("pdf", "doc", "docx", "txt", "csv", "xls", "xlsx", "ppt", "pptx", "epub", "md") ->
+            DownloadFileKind(FrostedIcons.FileDoc, ext.uppercase().ifBlank { "DOC" }, "dl_type_document", R.string.dl_type_document, false)
+        else ->
+            DownloadFileKind(FrostedIcons.FileDoc, ext.uppercase().take(4).ifBlank { "FILE" }, "dl_type_file", R.string.dl_type_file, false)
+    }
+}
+
+@Composable
+private fun rememberDownloadThumbnail(entry: DownloadEntry, isImage: Boolean): Bitmap? {
+    val context = LocalContext.current
+    val bmp by produceState<Bitmap?>(initialValue = null, key1 = entry.id, key2 = isImage) {
+        if (!isImage || entry.downloadManagerId <= 0L) {
+            value = null
+            return@produceState
+        }
+        value = withContext(Dispatchers.IO) {
+            runCatching {
+                val dm = context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+                val fileUri = dm.getUriForDownloadedFile(entry.downloadManagerId) ?: return@runCatching null
+                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                context.contentResolver.openInputStream(fileUri)?.use { stream ->
+                    BitmapFactory.decodeStream(stream, null, bounds)
+                }
+                val maxDim = maxOf(bounds.outWidth, bounds.outHeight)
+                if (maxDim <= 0) return@runCatching null
+                var sample = 1
+                while (maxDim / sample > 360) sample *= 2
+                val opts = BitmapFactory.Options().apply {
+                    inSampleSize = sample
+                    inPreferredConfig = Bitmap.Config.RGB_565
+                }
+                context.contentResolver.openInputStream(fileUri)?.use { stream ->
+                    BitmapFactory.decodeStream(stream, null, opts)
+                }
+            }.getOrNull()
+        }
+    }
+    return bmp
+}
+
+@Composable
+private fun DownloadGridCard(
+    entry: DownloadEntry,
+    styleMode: BrowserStyleMode,
+    onOpen: () -> Unit
+) {
+    val dateText = remember(entry.timestamp) {
+        DateFormat.getDateInstance(DateFormat.SHORT).format(Date(entry.timestamp))
+    }
+    val fileKind = remember(entry.fileName, entry.mimeType) {
+        classifyDownloadType(entry.fileName, entry.mimeType)
+    }
+    val thumb = rememberDownloadThumbnail(entry, fileKind.isImage)
+    val blumaFonts = LocalBlumaFonts.current
+    val isBluma = styleMode == BrowserStyleMode.BLUMA_DESIGN
+    val cardShape = RoundedCornerShape(if (styleMode == BrowserStyleMode.SAFERI_GLASS) 24.dp else 20.dp)
+    val cardBg = if (styleMode == BrowserStyleMode.SAFERI_GLASS) {
+        MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.65f)
+    } else {
+        MaterialTheme.colorScheme.surface.copy(alpha = 0.68f)
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(cardShape)
+            .background(cardBg)
+            .border(0.6.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f), cardShape)
+            .clickable(onClick = onOpen)
+            .padding(10.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(104.dp)
+                .clip(RoundedCornerShape(14.dp))
+                .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)),
+            contentAlignment = Alignment.Center
+        ) {
+            if (thumb != null && !thumb.isRecycled) {
+                Image(
+                    bitmap = thumb.asImageBitmap(),
+                    contentDescription = entry.fileName,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
+                )
+            } else {
+                Icon(
+                    imageVector = fileKind.icon,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.size(34.dp)
+                )
+            }
+            Text(
+                text = fileKind.badge,
+                fontSize = 10.sp,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(6.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.86f))
+                    .padding(horizontal = 7.dp, vertical = 2.dp)
+            )
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                text = entry.fileName,
+                style = MaterialTheme.typography.bodyMedium,
+                fontFamily = if (isBluma) blumaFonts.ui else MaterialTheme.typography.bodyMedium.fontFamily,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = "${kiriStr(fileKind.labelKey, fileKind.labelRes)} · $dateText",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
 @Composable
 private fun DownloadRow(
     entry: DownloadEntry,
+    styleMode: BrowserStyleMode,
     openLabel: String,
     onOpen: () -> Unit
 ) {
     val dateText = remember(entry.timestamp) {
         DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(entry.timestamp))
     }
+    val fileKind = remember(entry.fileName, entry.mimeType) {
+        classifyDownloadType(entry.fileName, entry.mimeType)
+    }
+    val thumb = rememberDownloadThumbnail(entry, fileKind.isImage)
+    val isClassic = styleMode == BrowserStyleMode.MATERIAL_CLASSIC
+    val cardShape = RoundedCornerShape(if (isClassic) 16.dp else 18.dp)
+    val cardBg = if (isClassic) {
+        MaterialTheme.colorScheme.surfaceContainer
+    } else {
+        MaterialTheme.colorScheme.surface.copy(alpha = 0.58f)
+    }
+
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
-            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.55f))
+            .clip(cardShape)
+            .background(cardBg)
             .clickable(onClick = onOpen)
-            .padding(horizontal = 14.dp, vertical = 10.dp),
+            .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
             modifier = Modifier
-                .size(36.dp)
+                .size(44.dp)
                 .clip(RoundedCornerShape(12.dp))
                 .background(MaterialTheme.colorScheme.primaryContainer),
             contentAlignment = Alignment.Center
         ) {
-            Icon(FrostedIcons.Download, contentDescription = null, modifier = Modifier.size(18.dp))
+            if (thumb != null && !thumb.isRecycled) {
+                Image(
+                    bitmap = thumb.asImageBitmap(),
+                    contentDescription = entry.fileName,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
+                )
+            } else {
+                Icon(
+                    imageVector = fileKind.icon,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
         }
         Spacer(modifier = Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
@@ -538,11 +828,14 @@ private fun DownloadRow(
                 overflow = TextOverflow.Ellipsis
             )
             Text(
-                text = dateText,
+                text = "${kiriStr(fileKind.labelKey, fileKind.labelRes)} · $dateText",
                 style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
         }
+        Spacer(modifier = Modifier.width(8.dp))
         FilledTonalButton(onClick = onOpen, shape = CircleShape, contentPadding = PaddingValues(horizontal = 12.dp)) {
             Text(openLabel)
         }

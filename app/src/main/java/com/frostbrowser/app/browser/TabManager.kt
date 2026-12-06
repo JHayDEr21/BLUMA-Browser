@@ -45,6 +45,12 @@ data class PendingDownload(
     val mimeType: String
 )
 
+@Immutable
+data class PendingDownloadPrompt(
+    val download: PendingDownload,
+    val suggestedFileName: String
+)
+
 data class WebPermissionPrompt(
     val origin: String,
     val request: PermissionRequest
@@ -176,9 +182,42 @@ class TabManager(
     }
 
     private fun setActiveTabInternal(tabId: String) {
+        tabs.firstOrNull { it.id == activeTabId }?.let { prev ->
+            prev.lastAccessedAtMs = System.currentTimeMillis()
+        }
         activeTabId = tabId
         accessOrder.remove(tabId)
         accessOrder.add(tabId)
+        val selected = tabs.firstOrNull { it.id == tabId } ?: return
+        selected.lastAccessedAtMs = System.currentTimeMillis()
+        if (selected.isSuspended) {
+            val restoreUrl = selected.suspendedUrl ?: selected.url
+            selected.isSuspended = false
+            selected.pendingRestoreScrollY = selected.suspendedScrollY
+            selected.suspendedUrl = null
+            if (restoreUrl != FROST_HOME_URL) {
+                loadWithHeaders(selected.webView, restoreUrl)
+            }
+        }
+    }
+
+    fun suspendIdleTabsIfNeeded(idleMs: Long = 360_000L) {
+        if (tabs.size < 3) return
+        val now = System.currentTimeMillis()
+        tabs.forEach { tab ->
+            if (tab.id != activeTabId &&
+                !tab.isSuspended &&
+                tab.url != FROST_HOME_URL &&
+                !tab.isLoading &&
+                now - tab.lastAccessedAtMs >= idleMs
+            ) {
+                tab.suspendedUrl = tab.url
+                tab.suspendedScrollY = tab.currentScrollY
+                tab.isSuspended = true
+                tab.webView.stopLoading()
+                tab.webView.loadUrl("about:blank")
+            }
+        }
     }
 
     fun switchRelativeTab(offset: Int): Boolean {
@@ -204,6 +243,11 @@ class TabManager(
         }
         val normalized = normalizeUrlOrSearch(trimmed)
         tab.url = normalized
+        tab.isSuspended = false
+        tab.suspendedUrl = null
+        tab.suspendedScrollY = 0
+        tab.pendingRestoreScrollY = 0
+        tab.lastAccessedAtMs = System.currentTimeMillis()
         tab.currentScrollY = 0
         tab.chameleonTopColor = null
         tab.pageErrorMessage = null
@@ -241,6 +285,11 @@ class TabManager(
         tab.webView.stopLoading()
         tab.isLoading = false
         tab.progress = 1f
+        tab.isSuspended = false
+        tab.suspendedUrl = null
+        tab.suspendedScrollY = 0
+        tab.pendingRestoreScrollY = 0
+        tab.lastAccessedAtMs = System.currentTimeMillis()
         tab.url = FROST_HOME_URL
         tab.currentScrollY = 0
         tab.chameleonTopColor = null
@@ -656,9 +705,11 @@ class TabManager(
             }
 
             override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
-                if (!url.isNullOrBlank() && url != "about:blank") {
+                if (url == "about:blank" || tab.isSuspended) return
+                if (!url.isNullOrBlank()) {
                     tab.url = url
                 }
+                tab.lastAccessedAtMs = System.currentTimeMillis()
                 tab.isLoading = true
                 tab.progress = 0.12f
                 tab.blockedAdsCount = 0
@@ -670,13 +721,19 @@ class TabManager(
             }
 
             override fun onPageFinished(view: WebView?, url: String?) {
-                if (!url.isNullOrBlank() && url != "about:blank") {
+                if (url == "about:blank" || tab.isSuspended) return
+                if (!url.isNullOrBlank()) {
                     tab.url = url
                 }
                 tab.isLoading = false
                 tab.progress = 1f
                 tab.currentScrollY = view?.scrollY ?: 0
                 syncNavFlags(tab)
+                val restoreY = tab.pendingRestoreScrollY
+                if (restoreY > 0 && view != null) {
+                    tab.pendingRestoreScrollY = 0
+                    view.post { view.scrollTo(0, restoreY) }
+                }
                 val pageTitle = view?.title?.trim()
                 if (tab.url != FROST_HOME_URL) {
                     tab.title = if (!pageTitle.isNullOrEmpty() && pageTitle != "about:blank") {

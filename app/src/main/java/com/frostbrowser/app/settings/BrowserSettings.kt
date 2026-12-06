@@ -81,6 +81,14 @@ enum class SaferiEffectMode(val labelKey: String, @StringRes val labelRes: Int) 
     BLUR("saferi_effect_blur", R.string.saferi_effect_blur)
 }
 
+enum class ColorSourceMode(val labelKey: String, @StringRes val labelRes: Int) {
+    CLASSIC("color_source_classic", R.string.color_source_classic),
+    WALLPAPER("color_source_wallpaper", R.string.color_source_wallpaper),
+    CUSTOM("color_source_custom", R.string.color_source_custom)
+}
+
+enum class DownloadsViewMode { GRID, LIST }
+
 enum class UpdateChannel(val labelKey: String, @StringRes val labelRes: Int) {
     RELEASE("update_channel_release", R.string.update_channel_release),
     NIGHTLY("update_channel_nightly", R.string.update_channel_nightly)
@@ -257,6 +265,14 @@ class BrowserSettingsStore(context: Context) {
         private set
     var hasCompletedStyleOnboarding by mutableStateOf(prefs.getBoolean(KEY_STYLE_ONBOARDING, false))
         private set
+    var colorSourceMode by mutableStateOf(readEnum(KEY_COLOR_SOURCE, ColorSourceMode.CLASSIC))
+        private set
+    var customColorArgb by mutableStateOf(prefs.getLong(KEY_CUSTOM_COLOR_ARGB, 0xFFD97757L))
+        private set
+    var snapToPantone by mutableStateOf(prefs.getBoolean(KEY_SNAP_PANTONE, true))
+        private set
+    var downloadsViewMode by mutableStateOf(readEnum(KEY_DOWNLOADS_VIEW, DownloadsViewMode.GRID))
+        private set
     var themeMode by mutableStateOf(readEnum(KEY_THEME_MODE, AppThemeMode.DARK))
         private set
     var dynamicColors by mutableStateOf(prefs.getBoolean(KEY_DYNAMIC_COLORS, true))
@@ -381,7 +397,7 @@ class BrowserSettingsStore(context: Context) {
         private set
     var readerTheme by mutableStateOf(readEnum(KEY_READER_THEME, ReaderTheme.GLASS))
         private set
-    var readerFontSizeSp by mutableFloatStateOf(prefs.getFloat(KEY_READER_FONT_SIZE, 18f).coerceIn(14f, 26f))
+    var readerFontSizeSp by mutableFloatStateOf(prefs.getFloat(KEY_READER_FONT_SIZE, 17.5f).coerceIn(14f, 26f))
         private set
 
     // Tab Switcher
@@ -440,6 +456,31 @@ class BrowserSettingsStore(context: Context) {
     fun updateDynamicColors(value: Boolean) {
         dynamicColors = value
         prefs.edit().putBoolean(KEY_DYNAMIC_COLORS, value).apply()
+        if (value) {
+            updateColorSourceMode(ColorSourceMode.WALLPAPER)
+        } else if (colorSourceMode == ColorSourceMode.WALLPAPER) {
+            updateColorSourceMode(ColorSourceMode.CLASSIC)
+        }
+    }
+
+    fun updateColorSourceMode(value: ColorSourceMode) {
+        colorSourceMode = value
+        prefs.edit().putString(KEY_COLOR_SOURCE, value.name).apply()
+    }
+
+    fun updateCustomColorArgb(value: Long) {
+        customColorArgb = value
+        prefs.edit().putLong(KEY_CUSTOM_COLOR_ARGB, value).apply()
+    }
+
+    fun updateSnapToPantone(value: Boolean) {
+        snapToPantone = value
+        prefs.edit().putBoolean(KEY_SNAP_PANTONE, value).apply()
+    }
+
+    fun updateDownloadsViewMode(value: DownloadsViewMode) {
+        downloadsViewMode = value
+        prefs.edit().putString(KEY_DOWNLOADS_VIEW, value.name).apply()
     }
 
     fun updateBlurRadiusDp(value: Float) {
@@ -1358,6 +1399,10 @@ class BrowserSettingsStore(context: Context) {
         private const val KEY_SAFERI_EFFECT = "saferi_effect_mode"
         private const val KEY_SAFERI_PRIVACY_REPORT = "saferi_privacy_report"
         private const val KEY_STYLE_ONBOARDING = "style_onboarding_completed"
+        private const val KEY_COLOR_SOURCE = "color_source_mode"
+        private const val KEY_CUSTOM_COLOR_ARGB = "custom_color_argb"
+        private const val KEY_SNAP_PANTONE = "snap_to_pantone"
+        private const val KEY_DOWNLOADS_VIEW = "downloads_view_mode"
         private const val KEY_PREVIEW_FEATURES = "preview_features_enabled"
         private const val KEY_UPDATE_CHANNEL = "update_channel"
         private const val KEY_AUTO_CHECK_UPDATES = "auto_check_updates"

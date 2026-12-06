@@ -506,4 +506,24 @@
     <string name="style_saferi_pick_sub">Чистое и элегантное стекло</string>
     <string name="style_onboarding_start">Начать</string>
     <string name="style_onboarding_applying">Применение темы…</string>
+    <string name="color_source_title">Источник цвета</string>
+    <string name="color_source_classic">Классический</string>
+    <string name="color_source_wallpaper">Обои (Material You)</string>
+    <string name="color_source_custom">Свой (Pantone)</string>
+    <string name="color_pantone_snap">Привязка к тону Pantone</string>
+    <string name="color_hue_label">Оттенок</string>
+    <string name="nav_paste_go">Вставить и перейти</string>
+    <string name="ubo_quick_high_msg">uBO Lite: Строгая блокировка (Макс.)</string>
+    <string name="ubo_quick_low_msg">uBO Lite: Базовая блокировка (Мин.)</string>
+    <string name="download_prompt_title">Скачать файл</string>
+    <string name="download_prompt_name_label">Имя файла</string>
+    <string name="download_prompt_confirm">Скачать</string>
+    <string name="downloads_toggle_view">Переключить вид</string>
+    <string name="dl_type_image">Изображение</string>
+    <string name="dl_type_video">Видео</string>
+    <string name="dl_type_audio">Аудио</string>
+    <string name="dl_type_apk">Пакет APK</string>
+    <string name="dl_type_archive">Архив</string>
+    <string name="dl_type_document">Документ</string>
+    <string name="dl_type_file">Файл</string>
 </resources>

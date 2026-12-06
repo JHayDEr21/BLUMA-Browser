@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -42,8 +43,10 @@ import androidx.compose.ui.unit.sp
 import com.frostbrowser.app.R
 import com.frostbrowser.app.i18n.kiriStr
 import com.frostbrowser.app.settings.BrowserSettingsStore
+import com.frostbrowser.app.settings.BrowserStyleMode
 import com.frostbrowser.app.settings.ReaderTheme
 import com.frostbrowser.app.ui.theme.KiriSpring
+import com.frostbrowser.app.ui.theme.LocalBlumaFonts
 import com.frostbrowser.app.ui.theme.LocalCustomFontFamily
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.HazeStyle
@@ -63,6 +66,13 @@ fun ReaderModeSheet(
     onClose: () -> Unit
 ) {
     val customFont = LocalCustomFontFamily.current
+    val blumaFonts = LocalBlumaFonts.current
+    val editorialFont = if (settings.browserStyleMode == BrowserStyleMode.BLUMA_DESIGN) {
+        blumaFonts.editorial
+    } else {
+        customFont
+    }
+    val isClassic = settings.browserStyleMode == BrowserStyleMode.MATERIAL_CLASSIC
 
     AnimatedVisibility(
         visible = visible,
@@ -71,19 +81,19 @@ fun ReaderModeSheet(
     ) {
         val (bgColor, textColor, mutedColor) = when (settings.readerTheme) {
             ReaderTheme.GLASS -> Triple(
-                MaterialTheme.colorScheme.surface.copy(alpha = 0.72f),
+                if (isClassic) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.surface.copy(alpha = 0.78f),
                 MaterialTheme.colorScheme.onSurface,
                 MaterialTheme.colorScheme.onSurfaceVariant
             )
             ReaderTheme.AMOLED -> Triple(
                 Color.Black,
-                Color(0xFFECECEC),
-                Color(0xFFA0A0A0)
+                Color(0xFFF5F5F5),
+                Color(0xFFA3A3A3)
             )
             ReaderTheme.SEPIA -> Triple(
-                Color(0xFFF5ECD8),
-                Color(0xFF3B2F21),
-                Color(0xFF6F5D47)
+                Color(0xFFF5F3EE),
+                Color(0xFF2B2520),
+                Color(0xFF78716C)
             )
         }
 
@@ -95,7 +105,7 @@ fun ReaderModeSheet(
             )
         }
 
-        val baseModifier = if (settings.readerTheme == ReaderTheme.GLASS) {
+        val baseModifier = if (settings.readerTheme == ReaderTheme.GLASS && !isClassic) {
             Modifier
                 .fillMaxSize()
                 .hazeEffect(state = hazeState, style = glassStyle)
@@ -105,9 +115,10 @@ fun ReaderModeSheet(
                 .background(bgColor)
         }
 
-        Box(modifier = baseModifier) {
+        Box(modifier = baseModifier, contentAlignment = Alignment.TopCenter) {
             Column(
                 modifier = Modifier
+                    .widthIn(max = 680.dp)
                     .fillMaxSize()
                     .statusBarsPadding()
                     .navigationBarsPadding()
@@ -177,7 +188,7 @@ fun ReaderModeSheet(
                             text = articleTitle.ifBlank { kiriStr("reader_untitled", R.string.reader_untitled) },
                             fontSize = (settings.readerFontSizeSp + 6f).sp,
                             lineHeight = (settings.readerFontSizeSp + 12f).sp,
-                            fontFamily = customFont,
+                            fontFamily = editorialFont,
                             fontWeight = FontWeight.Bold,
                             color = textColor
                         )
@@ -196,7 +207,7 @@ fun ReaderModeSheet(
                             Text(
                                 text = kiriStr("reader_empty", R.string.reader_empty),
                                 fontSize = settings.readerFontSizeSp.sp,
-                                fontFamily = customFont,
+                                fontFamily = editorialFont,
                                 color = mutedColor
                             )
                         }
@@ -206,7 +217,7 @@ fun ReaderModeSheet(
                                 text = paragraph,
                                 fontSize = settings.readerFontSizeSp.sp,
                                 lineHeight = (settings.readerFontSizeSp * 1.55f).sp,
-                                fontFamily = customFont,
+                                fontFamily = editorialFont,
                                 color = textColor
                             )
                         }

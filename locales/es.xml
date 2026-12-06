@@ -507,4 +507,24 @@
     <string name="style_saferi_pick_sub">Cristal limpio y elegante</string>
     <string name="style_onboarding_start">Comenzar</string>
     <string name="style_onboarding_applying">Aplicando diseño…</string>
+    <string name="color_source_title">Fuente de color</string>
+    <string name="color_source_classic">Clásico</string>
+    <string name="color_source_wallpaper">Fondo de pantalla (Material You)</string>
+    <string name="color_source_custom">Personalizado (Pantone)</string>
+    <string name="color_pantone_snap">Ajustar a tono Pantone</string>
+    <string name="color_hue_label">Matiz</string>
+    <string name="nav_paste_go">Pegar e ir</string>
+    <string name="ubo_quick_high_msg">uBO Lite: Bloqueo estricto (Alto)</string>
+    <string name="ubo_quick_low_msg">uBO Lite: Bloqueo básico (Bajo)</string>
+    <string name="download_prompt_title">Descargar archivo</string>
+    <string name="download_prompt_name_label">Nombre del archivo</string>
+    <string name="download_prompt_confirm">Descargar</string>
+    <string name="downloads_toggle_view">Cambiar vista</string>
+    <string name="dl_type_image">Imagen</string>
+    <string name="dl_type_video">Video</string>
+    <string name="dl_type_audio">Audio</string>
+    <string name="dl_type_apk">Paquete APK</string>
+    <string name="dl_type_archive">Archivo comprimido</string>
+    <string name="dl_type_document">Documento</string>
+    <string name="dl_type_file">Archivo</string>
 </resources>

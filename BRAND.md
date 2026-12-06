@@ -28,11 +28,11 @@
 | **Terracota Primary** | `#D97757` *(Light: `#C15F3C`)* | Primary accent, integrated `2dp` pill progress, CTAs |
 | **Ámbar Miel** | `#E8A87C` | Secondary warm highlight and borders |
 | **Text Ivory / Ink** | `#F4F1EA` *(Dark)* / `#1C1B19` *(Light)* | Primary typography (`Newsreader`, `Inter`, `Plus Jakarta Sans`) |
-| **Dynamic Material You** | Supported in `Material Classic` & optional in `Bluma`; disabled in `Saferi` | System tinting strictly governed by active theme |
+| **Dynamic Color Engine** | `Classic`, `Wallpaper` (Material You), `Custom` (HSV + Pantone snap) in `Bluma` & `Material Classic`; strictly neutral in `Saferi` | No Material You leaks in `Saferi` |
 
 ### Frosted Glass & Expressive Motion Rules
 - **Edge-to-Edge Canvas:** Always render content edge-to-edge (`enableEdgeToEdge()`) behind translucent navigation surfaces.
-- **Real-Time Blur (`Haze`):** Use `dev.chrisbanes.haze:haze` with `HazeProgressive.verticalGradient` on top/bottom navigation bars, menus, and bottom sheets; user-adjustable `blurRadius` and `glassOpacity` with fine borders (`0.5.dp`–`1.dp`).
+- **Real-Time Blur & AGSL Refraction:** `Haze` + custom AGSL `RuntimeShader` optical Fresnel border refraction (`API 33+`) on `Bluma` and `Saferi` floating chrome, with strictly **`0.dp` blur** opaque Material You surfaces across all `Material Classic` chrome, menus, sheets, and dialogs.
 - **Spring Physics & Safe Layout Bounds:** Use `KiriSpring` motion tokens for transitions, and **always** use `Spring.DampingRatioNoBouncy` (`KiriSpring.noBouncy()`) + `.coerceAtLeast(0.dp)` for any animated or calculated `padding(...)` / `PaddingValues(...)`.
 
 ### Adaptive Launcher Icon — Optical Prism (5 Color Variants)
@@ -79,15 +79,15 @@
 
 ---
 
-## 5. Hybrid 3-Theme Visual Architecture (`BrowserThemeStyle`)
+## 5. Hybrid 3-Theme Visual Architecture (`BrowserStyleMode`)
 
-> Blueprint for the upcoming UI refactor. All 3 visual themes share a single core engine (`WebView`, `UBOLiteEngine`, tab state, history, bookmarks, downloads, and OTA `locales/` strings) while swapping only the stateless Compose chrome shell (`BrowserThemeStyle`) within the strict **< 5 MB APK** budget and **90/120 Hz** smoothness targets.
+> All 3 visual themes share a single core engine (`WebView`, `UBOLiteEngine`, tab state + 6-min idle tab suspension when `tabs.size >= 3`, history, bookmarks, pre-download rename & theme-aware Downloads grid/list, clipboard paste chip, and OTA `locales/` strings) while swapping only the stateless Compose chrome shell within the strict **< 5 MB APK** budget and **90/120 Hz** smoothness targets.
 
-| `BrowserThemeStyle` | Chrome Placement & Geometry | Material & Visual Surface | Navigation, Gestures & Modals |
+| `BrowserStyleMode` | Chrome Placement & Geometry | Material & Visual Surface | Navigation, Gestures & Modals |
 |---|---|---|---|
-| **1. `Bluma`** *(Default — Terracota Etérea)* | **Floating Capsule** (`24dp`, bottom `widthIn(max = 540dp)`) | `#000000` AMOLED / `#F5F3EE` Pergamino, `#D97757` Terracota, `Newsreader` + `Inter` + `Plus Jakarta Sans`, `Haze` `22dp` | `2dp` Terracota progress clipped to bottom of pill, adaptive status bar, customizable warm accent & glass |
-| **2. `Material Classic`** *(Chrome Android)* | **Fixed Top Bar** + compact **Omnibox** + `[N]` square counter | Crisp Material 3 surfaces + system **Material You** only | Top 5-icon action row in overflow menu (`Forward, Bookmark, Download, Info, Reload`), 2×N tab grid + FAB, limited customization |
-| **3. `Saferi`** *(Apple iOS 26 Liquid Glass)* | **Separated Floating Elements** (detached capsule + circular side buttons) | Pure neutral Apple aesthetics (**NO Material You**), specular refraction (`Liquid Glass`) or soft `Blur` | Horizontal capsule swipe tab switch, dynamic scroll minimization, iOS label-left/icon-right menus, Start Page with Favorites & uBO Lite Privacy Report |
+| **1. `Bluma`** *(Default — Terracota Etérea)* | **Floating Capsule** (`24dp`, bottom `widthIn(max = 540dp)`) | `#000000` AMOLED / `#F5F3EE` Pergamino, Color Engine (`Classic` Terracota, `Wallpaper`, `Custom` + Pantone), `Newsreader` + `Inter` + `Plus Jakarta Sans`, `Haze` + AGSL Liquid Glass | `2dp` primary progress, swipe up = Tabs, swipe down = Omnibox, horizontal = switch tab (`1.5×` axis lock), menu progressive scroll fade + long-press uBO `HIGH ↔ LOW`, Grid/List Downloads |
+| **2. `Material Classic`** *(Chrome Android)* | **Fixed Top Bar** + compact **Omnibox** + `[N]` square counter | Crisp opaque Material 3 surfaces (**0.dp blur** everywhere) + Color Engine (`Classic`, `Wallpaper` Material You, `Custom` + Pantone) | Top 5-icon action row + pure vertical overflow list (`Settings`-only footer), 2×N tab grid + FAB, Classic List Downloads |
+| **3. `Saferi`** *(Apple iOS 26 Liquid Glass)* | **Separated Floating Elements** (detached capsule + circular side buttons) | Pure neutral Apple aesthetics (**NO Material You**), GPU AGSL optical Fresnel `Liquid Glass` (`API 33+`) or soft `Blur` | Horizontal swipe tab switch, swipe up = Tabs, swipe down = Omnibox, dynamic scroll minimization, iOS label-left/icon-right sheets with fading scroll edge, Grid/List Downloads |
 
 ### Architectural Decoupling Rules (When Implementing)
 - **Stateless Chrome Shells:** `BrowserThemeStyle` selects the presentation shell only; URL, progress, SSL status, tab count, and callbacks come from a single hoisted state holder (`state hoisting`).

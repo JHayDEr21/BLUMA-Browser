@@ -111,14 +111,18 @@ fun TabSwitcherSheet(
     val isClassicMode = styleMode == BrowserStyleMode.MATERIAL_CLASSIC
     val effectiveLayout = if (isClassicMode) TabSwitcherLayout.GRID else layout
     val surfaceHigh = MaterialTheme.colorScheme.surfaceContainerHigh
-    val glassColor = if (isClassicMode) surfaceHigh else surfaceHigh.copy(
-        alpha = if (styleMode == BrowserStyleMode.SAFERI_GLASS && saferiEffectMode == SaferiEffectMode.LIQUID_GLASS) 0.78f else 0.84f
-    )
-    val backdropStyle = remember(glassColor) {
+    val glassColor = if (isClassicMode) {
+        MaterialTheme.colorScheme.surface
+    } else {
+        surfaceHigh.copy(
+            alpha = if (styleMode == BrowserStyleMode.SAFERI_GLASS && saferiEffectMode == SaferiEffectMode.LIQUID_GLASS) 0.78f else 0.84f
+        )
+    }
+    val backdropStyle = remember(glassColor, isClassicMode) {
         HazeStyle(
             backgroundColor = glassColor,
             tint = HazeTint(glassColor),
-            blurRadius = 24.dp
+            blurRadius = if (isClassicMode) 0.dp else 24.dp
         )
     }
 
@@ -151,10 +155,15 @@ fun TabSwitcherSheet(
             scaleOut(targetScale = 0.95f)
     ) {
         CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
+            val backdropModifier = if (isClassicMode) {
+                Modifier.background(MaterialTheme.colorScheme.surface)
+            } else {
+                Modifier.hazeEffect(state = hazeState, style = backdropStyle)
+            }
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .hazeEffect(state = hazeState, style = backdropStyle)
+                    .then(backdropModifier)
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
@@ -284,10 +293,15 @@ fun TabSwitcherSheet(
                         .padding(bottom = 80.dp, start = 20.dp, end = 20.dp)
                 ) {
                     val closed = lastClosedTab
+                    val snackbarBg = if (isClassicMode) {
+                        Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                    } else {
+                        Modifier.hazeEffect(state = hazeState, style = backdropStyle)
+                    }
                     Row(
                         modifier = Modifier
                             .clip(CircleShape)
-                            .hazeEffect(state = hazeState, style = backdropStyle)
+                            .then(snackbarBg)
                             .border(
                                 width = 0.5.dp,
                                 color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f),

@@ -73,6 +73,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -101,8 +102,8 @@ import com.frostbrowser.app.settings.AppThemeMode
 import com.frostbrowser.app.settings.BlumaAccentStyle
 import com.frostbrowser.app.settings.BrowserSettingsStore
 import com.frostbrowser.app.settings.BrowserStyleMode
+import com.frostbrowser.app.settings.ColorSourceMode
 import com.frostbrowser.app.settings.HomeBackgroundStyle
-import com.frostbrowser.app.settings.KiriIconStyle
 import com.frostbrowser.app.settings.NavBarPosition
 import com.frostbrowser.app.settings.NavBarStyle
 import com.frostbrowser.app.settings.SaferiEffectMode
@@ -116,6 +117,7 @@ import com.frostbrowser.app.settings.UpdateChannel
 import com.frostbrowser.app.settings.UserAgentProfile
 import com.frostbrowser.app.ui.theme.KiriSpring
 import com.frostbrowser.app.ui.theme.LocalThemePackManager
+import com.frostbrowser.app.ui.theme.PantoneHsvColorPicker
 import com.frostbrowser.app.update.AppUpdater
 import com.frostbrowser.app.update.UpdateCheckStatus
 import dev.chrisbanes.haze.HazeProgressive
@@ -238,26 +240,25 @@ fun SettingsScreen(
         }
 
         val surfaceColor = MaterialTheme.colorScheme.surface
+        val isClassicHeader = settings.browserStyleMode == BrowserStyleMode.MATERIAL_CLASSIC
+        val fixedHeaderStyle = remember(surfaceColor, settings.blurRadiusDp) {
+            HazeStyle(
+                backgroundColor = surfaceColor.copy(alpha = 0.88f),
+                tint = HazeTint(surfaceColor.copy(alpha = 0.88f)),
+                blurRadius = settings.blurRadiusDp.coerceAtLeast(16f).dp
+            )
+        }
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .align(Alignment.TopCenter)
-                .hazeEffect(state = settingsHazeState) {
-                    backgroundColor = Color.Transparent
-                    blurRadius = settings.blurRadiusDp.coerceAtLeast(12f).dp
-                    progressive = HazeProgressive.verticalGradient(
-                        startIntensity = 1f,
-                        endIntensity = 0f
-                    )
-                }
-                .background(
-                    Brush.verticalGradient(
-                        listOf(
-                            surfaceColor.copy(alpha = 0.88f),
-                            surfaceColor.copy(alpha = 0.56f),
-                            Color.Transparent
-                        )
-                    )
+                .clipToBounds()
+                .then(
+                    if (isClassicHeader) {
+                        Modifier.background(MaterialTheme.colorScheme.surfaceContainer)
+                    } else {
+                        Modifier.hazeEffect(state = settingsHazeState, style = fixedHeaderStyle)
+                    }
                 )
         ) {
             TopAppBar(
@@ -606,7 +607,6 @@ private fun AppearanceSettingsPage(
     val fontImportedMsg = kiriStr("appearance_font_imported", R.string.appearance_font_imported)
     val fontImportErrMsg = kiriStr("appearance_font_import_error", R.string.appearance_font_import_error)
     val fontRestoredMsg = kiriStr("appearance_font_restored", R.string.appearance_font_restored)
-    val iconUpdatedMsg = kiriStr("appearance_icon_updated", R.string.appearance_icon_updated)
 
     val fontPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
@@ -713,31 +713,50 @@ private fun AppearanceSettingsPage(
                     }
                 }
                 when {
-                    isBluma -> {
+                    isBluma || isClassic -> {
                         SegmentedChoiceCard(
-                            shape = bottomSegmentShape(),
-                            title = kiriStr("bluma_accent_title", R.string.bluma_accent_title),
-                            subtitle = kiriStr(settings.blumaAccentStyle.labelKey, settings.blumaAccentStyle.labelRes)
+                            shape = if (settings.colorSourceMode == ColorSourceMode.CLASSIC && isBluma) middleSegmentShape() else if (settings.colorSourceMode == ColorSourceMode.CUSTOM) middleSegmentShape() else bottomSegmentShape(),
+                            title = kiriStr("color_source_title", R.string.color_source_title),
+                            subtitle = kiriStr(settings.colorSourceMode.labelKey, settings.colorSourceMode.labelRes)
                         ) {
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                BlumaAccentStyle.entries.forEach { accent ->
+                                ColorSourceMode.entries.forEach { src ->
                                     FilterChip(
-                                        selected = settings.blumaAccentStyle == accent,
-                                        onClick = { settings.updateBlumaAccentStyle(accent) },
-                                        label = { Text(kiriStr(accent.labelKey, accent.labelRes)) }
+                                        selected = settings.colorSourceMode == src,
+                                        onClick = { settings.updateColorSourceMode(src) },
+                                        label = { Text(kiriStr(src.labelKey, src.labelRes)) }
                                     )
                                 }
                             }
+                            if (settings.colorSourceMode == ColorSourceMode.CUSTOM) {
+                                Spacer(modifier = Modifier.height(12.dp))
+                                PantoneHsvColorPicker(
+                                    selectedColorArgb = settings.customColorArgb,
+                                    snapToPantone = settings.snapToPantone,
+                                    snapTitle = kiriStr("color_pantone_snap", R.string.color_pantone_snap),
+                                    hueLabel = kiriStr("color_hue_label", R.string.color_hue_label),
+                                    onSnapToPantoneChange = { settings.updateSnapToPantone(it) },
+                                    onColorSelected = { settings.updateCustomColorArgb(it) }
+                                )
+                            }
                         }
-                    }
-                    isClassic -> {
-                        SegmentedSwitchCard(
-                            shape = bottomSegmentShape(),
-                            title = kiriStr("appearance_dynamic_colors", R.string.appearance_dynamic_colors),
-                            subtitle = kiriStr("appearance_dynamic_colors_sub", R.string.appearance_dynamic_colors_sub),
-                            checked = settings.dynamicColors,
-                            onCheckedChange = { settings.updateDynamicColors(it) }
-                        )
+                        if (isBluma && settings.colorSourceMode == ColorSourceMode.CLASSIC) {
+                            SegmentedChoiceCard(
+                                shape = bottomSegmentShape(),
+                                title = kiriStr("bluma_accent_title", R.string.bluma_accent_title),
+                                subtitle = kiriStr(settings.blumaAccentStyle.labelKey, settings.blumaAccentStyle.labelRes)
+                            ) {
+                                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    BlumaAccentStyle.entries.forEach { accent ->
+                                        FilterChip(
+                                            selected = settings.blumaAccentStyle == accent,
+                                            onClick = { settings.updateBlumaAccentStyle(accent) },
+                                            label = { Text(kiriStr(accent.labelKey, accent.labelRes)) }
+                                        )
+                                    }
+                                }
+                            }
+                        }
                     }
                     isSaferi -> {
                         SegmentedChoiceCard(
@@ -753,59 +772,6 @@ private fun AppearanceSettingsPage(
                                         label = { Text(kiriStr(eff.labelKey, eff.labelRes)) }
                                     )
                                 }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        item {
-            SettingsSection(title = kiriStr("appearance_icon_section", R.string.appearance_icon_section)) {
-                SegmentedChoiceCard(
-                    shape = RoundedCornerShape(24.dp),
-                    title = kiriStr("appearance_icon_title", R.string.appearance_icon_title),
-                    subtitle = kiriStr(settings.appIconStyle.labelKey, settings.appIconStyle.labelRes)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        KiriIconStyle.entries.forEach { variant ->
-                            val selected = settings.appIconStyle == variant
-                            Column(
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(14.dp))
-                                    .clickable {
-                                        if (settings.updateAppIconStyle(variant)) {
-                                            Toast.makeText(context, iconUpdatedMsg, Toast.LENGTH_SHORT).show()
-                                        }
-                                    }
-                                    .padding(6.dp)
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(44.dp)
-                                        .clip(RoundedCornerShape(14.dp))
-                                        .background(Color(variant.previewColorHex))
-                                        .border(
-                                            width = if (selected) 2.2.dp else 0.6.dp,
-                                            color = if (selected) MaterialTheme.colorScheme.primary else Color.White.copy(alpha = 0.25f),
-                                            shape = RoundedCornerShape(14.dp)
-                                        ),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    if (selected) {
-                                        Icon(Icons.Filled.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
-                                    }
-                                }
-                                Spacer(modifier = Modifier.height(4.dp))
-                                Text(
-                                    text = kiriStr(variant.labelKey, variant.labelRes),
-                                    fontSize = 11.sp,
-                                    color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-                                )
                             }
                         }
                     }
