@@ -251,7 +251,6 @@ fun FrostedPatioGlyphText(
         Text(
             text = text,
             style = baseStyle.copy(
-                color = Color.Unspecified,
                 brush = Brush.linearGradient(
                     colors = listOf(
                         Color.White.copy(alpha = 0.62f * clampedAlpha),
