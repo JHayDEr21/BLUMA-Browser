@@ -1,26 +1,20 @@
-# Bluma Browser v3.0.0 — Terracota Etérea
+# Bluma Browser v3.0.1
 
-> **A lighter way to browse, shaped with warmth.**<br />
-> A complete Release 3: a signature visual language, adaptive color, thoughtful privacy, and native tools—all in a compact Android browser.
+> **Navega sin peso — Weightless browsing.**
+> Actualización enfocada en aislamiento real de privacidad, tipografía avanzada en el Patio, píldora flotante viva, motor `WebView` refinado y correcciones críticas bajo el límite estricto de `< 5 MB`.
 
-## ✦ What’s new
+## ✦ Novedades (Español)
 
-- **Bluma Design — Terracota Etérea:** An original floating bottom pill with specular depth, live-blurred headers, and distinct *Dark* (`#12100E`) and *AMOLED Black* (`#000000`) canvases.
-- **Custom Tonal Engine:** Choose *Classic*, *Wallpaper* with Material You, or *Custom* with a complete tonal palette.
-- **Four adaptive app icons:** Switch between Ethereal Terracotta, AMOLED Obsidian, Editorial Parchment, and Solar Amber in **Settings → Appearance**. Each variant includes a vector monochrome layer for themed icons.
-- **Live in-page translation:** Translate visible page text in place and switch back to the original instantly—without leaving the tab.
-- **uBO Lite, three levels:** Set protection to *Low*, *Medium*, or *High*, with a quick long-press action from the menu.
-- **Smart downloads, without `.bin`:** Detect file types from magic bytes, save `blob:` and `data:image` content as real files, rename before saving, and see real previews for images, videos, APKs, and PDFs.
-- **Calibrated gestures and lower memory use:** Pull-to-refresh only at `scrollY == 0`, a quick clipboard chip, and automatic suspension of inactive tabs.
-- **Cloud-verified compact builds:** Four architecture-specific APKs, each kept below 5 MB.
+- **Modo Incógnito 100 % aislado:** proceso separado (`:incognito`) con almacenamiento `WebView` independiente (`setDataDirectorySuffix("incognito")`), bloqueo de cookies de terceros, cabeceras `Sec-GPC: 1` / `DNT: 1`, sin historial ni autocompletado y borrado completo en disco y RAM al cerrar.
+- **Patio personalizable:** selector de fuentes incluidas o locales (`.ttf`/`.otf` importadas en `filesDir/custom_fonts/`), opacidad vectorial 100 % nítida sin pixelación y desenfoque (`blur`) interior dentro de las letras con borde especular.
+- **Píldora flotante viva:** filamento luminoso de progreso terracota/ámbar integrado en el borde especular superior y vista previa rápida (**Tab Peek**) al deslizar horizontalmente entre pestañas.
+- **Motor WebView refinado:** Modo Lectura personalizable (*Niebla*), menú contextual al mantener pulsado (`hitTestResult`), *Buscar en la página* con contador tabular, tarjetas editoriales de error, inspector SSL rápido y congelación automática de pestañas inactivas para ahorrar RAM.
+- **Correcciones críticas y Actualizador:** respaldo nativo a PDF cuando `PrintManager` no está disponible, traducción DOM en vivo por lotes sin errores HTTP `429`, captura fiable de descargas `blob:` revocadas, actualizador sin HTTP `403` y modal automático de *Novedades*.
 
-## ✦ Novedades
+## ✦ What's New (English)
 
-- **Bluma Design — Terracota Etérea:** Una píldora inferior flotante original con profundidad especular, cabeceras con desenfoque en vivo y lienzos distintos para *Oscuro* (`#12100E`) y *Negro AMOLED* (`#000000`).
-- **Motor Tonal Personalizado:** Elige *Clásico*, *Fondo de pantalla* con Material You o *Personalizado* con una paleta tonal completa.
-- **Cuatro iconos adaptables:** Cambia entre Terracota Etérea, Obsidiana AMOLED, Pergamino Editorial y Ámbar Solar desde **Ajustes → Apariencia**. Cada variante incluye una capa monocromática vectorial para iconos temáticos.
-- **Traducción en vivo en la página:** Traduce el texto visible directamente sobre la página y vuelve al original al instante, sin salir de la pestaña.
-- **uBO Lite con tres niveles:** Ajusta la protección a *Bajo*, *Medio* o *Alto*, con acceso rápido mediante pulsación larga desde el menú.
-- **Descargas inteligentes sin `.bin`:** Detecta tipos por firma de bytes, guarda el contenido `blob:` y `data:image` como archivos reales, permite renombrar antes de guardar y muestra vistas previas reales de imágenes, videos, APKs y PDFs.
-- **Gestos calibrados y menor uso de memoria:** *Pull-to-refresh* solo en `scrollY == 0`, chip rápido del portapapeles y suspensión automática de pestañas inactivas.
-- **Compilaciones compactas verificadas en la nube:** Cuatro APKs por arquitectura, cada uno por debajo de 5 MB.
+- **100% Isolated Incognito Mode:** dedicated `:incognito` process with an isolated `WebView` data directory (`setDataDirectorySuffix("incognito")`), third-party cookie blocking, `Sec-GPC: 1` / `DNT: 1` headers, disabled autofill/geolocation/history, and complete disk and RAM wipe on close.
+- **Customizable Patio:** built-in typography presets or local `.ttf`/`.otf` font import (`filesDir/custom_fonts/`), crisp native vector text opacity, and inner glyph blur with a specular contour border.
+- **Live Floating Pill:** luminous terracotta/amber progress filament along the upper specular rim and floating **Tab Peek** cards when swiping between tabs.
+- **Refined WebView Engine:** customizable Editorial Reader Mode, frosted long-press context menu, Find in Page with tabular counters, editorial error pages, quick SSL site inspector, and idle tab freezing to reduce RAM usage.
+- **Critical Fixes & Updater:** native PDF export fallback when `PrintManager` is unavailable, batched live DOM translation avoiding HTTP `429`, reliable capture of revoked `blob:` downloads, HTTP `403`-free updater requests, and automatic *What's New* release notes modal.
