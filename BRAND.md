@@ -23,7 +23,7 @@
 ### Core Atmospheric Palette
 | Role | Hex / Token | Usage |
 |---|---|---|
-| **Core Canvas** | AMOLED `#000000` (Dark) / Pergamino `#F5F3EE` (Light) | Editorial canvas backgrounds |
+| **Core Canvas** | Dark `#12100E` / AMOLED `#000000` / Pergamino `#F5F3EE` | Distinct dark and light editorial canvases |
 | **Elevated Mist** | `#161210` (Dark glass) / `#FAF9F5` (Light glass) | Floating capsules, cards, sheets, and menus |
 | **Terracota Primary** | `#D97757` *(Light: `#C15F3C`)* | Primary accent, integrated `2dp` pill progress, CTAs |
 | **Ámbar Miel** | `#E8A87C` | Secondary warm highlight and borders |
@@ -35,14 +35,14 @@
 - **Real-Time Blur & AGSL Refraction:** `Haze` + custom AGSL `RuntimeShader` optical Fresnel border refraction (`API 33+`) across Bluma's floating chrome, sheets, and dialogs (`22.dp` default blur, `#161210` at 78% opacity with `1.dp` `#24E8A87C` border in AMOLED dark).
 - **Spring Physics & Safe Layout Bounds:** Use `KiriSpring` motion tokens for transitions, and **always** use `Spring.DampingRatioNoBouncy` (`KiriSpring.noBouncy()`) + `.coerceAtLeast(0.dp)` for any animated or calculated `padding(...)` / `PaddingValues(...)`.
 
-### Adaptive Launcher Icon — Optical Prism (5 Color Variants)
+### Adaptive Launcher Icons — Optical Prism (4 Styles)
 - **Geometry (`ic_launcher_foreground.xml` & `ic_launcher_monochrome.xml`):** Two overlapping rounded-corner prism/rhombus facets (Material 3 Expressive) with a diagonal optical refraction cut — zero clouds, zero letters, zero globes, plus monochrome layer for Android 13+ themed icons.
-- **5 Selectable Color Variants:**
-  - **Mist Cyan** (`#38BDF8`)
-  - **Emerald** (`#10B981`)
-  - **Amethyst** (`#A855F7`)
-  - **Coral** (`#F43F5E`)
-  - **Amber** (`#F59E0B`)
+- **Four launcher styles, switched through `activity-alias` components:**
+  - **Terracotta Etérea** — the default Bluma icon and current terracotta prism.
+  - **Obsidiana AMOLED** — pure `#000000` canvas with the warm prism glyph.
+  - **Pergamino Editorial** — `#F5F3EE` canvas with a deep terracotta glyph.
+  - **Ámbar Solar** — amber-to-copper gradient with an ivory glyph.
+- Every style is an adaptive vector icon with background, foreground, and a monochrome Android 13+ themed-icon layer. Exactly one exported launcher alias is enabled at a time; the selected style is persisted without restarting the app.
 
 ---
 

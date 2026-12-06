@@ -1,5 +1,6 @@
 package com.frostbrowser.app.ui.onboarding
 
+import android.app.Activity
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
@@ -47,6 +48,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -56,14 +58,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.view.WindowCompat
 import com.frostbrowser.app.R
 import com.frostbrowser.app.i18n.LocaleDownloadState
 import com.frostbrowser.app.i18n.LocaleEntry
@@ -77,6 +80,7 @@ import com.frostbrowser.app.ui.components.fetchLocaleManifest
 import com.frostbrowser.app.ui.theme.CalibratedColorCatalog
 import com.frostbrowser.app.ui.theme.KiriSpring
 import com.frostbrowser.app.ui.theme.LocalBlumaFonts
+import com.frostbrowser.app.ui.theme.resolveDarkTheme
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -91,6 +95,18 @@ fun OnboardingScreen(
     val scope = rememberCoroutineScope()
     val pagerState = rememberPagerState(pageCount = { 3 })
     val blumaFonts = LocalBlumaFonts.current
+    val isDarkTheme = resolveDarkTheme(settings.themeMode)
+    val onboardingCanvas = when {
+        settings.themeMode == AppThemeMode.AMOLED -> Color.Black
+        isDarkTheme -> Color(0xFF12100E)
+        else -> Color(0xFFF5F3EE)
+    }
+    val view = LocalView.current
+
+    SideEffect {
+        val window = (context as? Activity)?.window ?: return@SideEffect
+        WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = !isDarkTheme
+    }
 
     val openRepoUrl: (String) -> Unit = { url ->
         if (onOpenUrl != null) {
@@ -108,15 +124,7 @@ fun OnboardingScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    listOf(
-                        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.22f),
-                        MaterialTheme.colorScheme.background,
-                        MaterialTheme.colorScheme.background
-                    )
-                )
-            )
+            .background(onboardingCanvas)
             .statusBarsPadding()
             .navigationBarsPadding(),
         contentAlignment = Alignment.Center

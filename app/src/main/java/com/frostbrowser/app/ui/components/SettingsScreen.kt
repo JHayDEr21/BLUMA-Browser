@@ -37,6 +37,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -84,6 +85,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -99,6 +102,7 @@ import com.frostbrowser.app.i18n.LocalLocaleManager
 import com.frostbrowser.app.i18n.kiriFmt
 import com.frostbrowser.app.i18n.kiriStr
 import com.frostbrowser.app.settings.AdBlockLevel
+import com.frostbrowser.app.settings.AppIconStyle
 import com.frostbrowser.app.settings.AppThemeMode
 import com.frostbrowser.app.settings.BlumaAccentStyle
 import com.frostbrowser.app.settings.BrowserSettingsStore
@@ -427,7 +431,7 @@ private fun SettingsHubContent(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(24.dp))
-                            .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.7f))
+                            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                             .padding(24.dp),
                         contentAlignment = Alignment.Center
                     ) {
@@ -589,6 +593,8 @@ private fun AppearanceSettingsPage(
     val fontImportedMsg = kiriStr("appearance_font_imported", R.string.appearance_font_imported)
     val fontImportErrMsg = kiriStr("appearance_font_import_error", R.string.appearance_font_import_error)
     val fontRestoredMsg = kiriStr("appearance_font_restored", R.string.appearance_font_restored)
+    val iconUpdatedMsg = kiriStr("appearance_icon_updated", R.string.appearance_icon_updated)
+    val iconErrorMsg = kiriStr("appearance_icon_error", R.string.appearance_icon_error)
 
     val fontPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
@@ -647,7 +653,11 @@ private fun AppearanceSettingsPage(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(kiriStr("appearance_preview_pill", R.string.appearance_preview_pill), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                    Text("${settings.blurRadiusDp.roundToInt()}dp · ${(settings.glassOpacity * 100).roundToInt()}%", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                    Text(
+                        "${settings.blurRadiusDp.roundToInt()}dp · ${(settings.glassOpacity * 100).roundToInt()}%",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
                 }
             }
         }
@@ -709,6 +719,74 @@ private fun AppearanceSettingsPage(
                                     label = { Text(kiriStr(accent.labelKey, accent.labelRes)) }
                                 )
                             }
+                        }
+                    }
+                }
+            }
+        }
+
+        item {
+            SettingsSection(title = kiriStr("appearance_icon_section", R.string.appearance_icon_section)) {
+                Text(
+                    text = kiriStr("appearance_icon_title", R.string.appearance_icon_title),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold
+                )
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    AppIconStyle.entries.forEach { style ->
+                        val selected = settings.appIconStyle == style
+                        val cardShape = RoundedCornerShape(18.dp)
+                        Column(
+                            modifier = Modifier
+                                .width(150.dp)
+                                .clip(cardShape)
+                                .background(
+                                    if (selected) {
+                                        MaterialTheme.colorScheme.primaryContainer
+                                    } else {
+                                        MaterialTheme.colorScheme.surfaceContainerLow
+                                    }
+                                )
+                                .border(
+                                    width = if (selected) 1.5.dp else 1.dp,
+                                    color = if (selected) {
+                                        MaterialTheme.colorScheme.onPrimaryContainer
+                                    } else {
+                                        MaterialTheme.colorScheme.outlineVariant
+                                    },
+                                    shape = cardShape
+                                )
+                                .selectable(
+                                    selected = selected,
+                                    role = Role.RadioButton,
+                                    onClick = {
+                                        val updated = settings.updateAppIconStyle(style)
+                                        Toast.makeText(
+                                            context,
+                                            if (updated) iconUpdatedMsg else iconErrorMsg,
+                                            Toast.LENGTH_SHORT
+                                        ).show()
+                                    }
+                                )
+                                .padding(12.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            AppIconPreview(style = style)
+                            Text(
+                                text = kiriStr(style.labelKey, style.labelRes),
+                                style = MaterialTheme.typography.labelLarge,
+                                color = if (selected) {
+                                    MaterialTheme.colorScheme.onPrimaryContainer
+                                } else {
+                                    MaterialTheme.colorScheme.onSurface
+                                },
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
                         }
                     }
                 }
@@ -849,7 +927,7 @@ private fun AppearanceSettingsPage(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(24.dp))
-                            .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.72f))
+                            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                             .padding(vertical = 8.dp)
                     ) {
                         LanguageSettingsSection(localeManager = localeManager)
@@ -857,6 +935,28 @@ private fun AppearanceSettingsPage(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun AppIconPreview(style: AppIconStyle) {
+    Box(
+        modifier = Modifier
+            .size(60.dp)
+            .clip(RoundedCornerShape(18.dp))
+    ) {
+        Image(
+            painter = painterResource(style.previewBackgroundRes),
+            contentDescription = null,
+            contentScale = ContentScale.FillBounds,
+            modifier = Modifier.fillMaxSize()
+        )
+        Image(
+            painter = painterResource(style.previewForegroundRes),
+            contentDescription = null,
+            contentScale = ContentScale.FillBounds,
+            modifier = Modifier.fillMaxSize()
+        )
     }
 }
 
@@ -1359,7 +1459,7 @@ private fun PrivacySettingsPage(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(bottomSegmentShape())
-                        .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.72f))
+                        .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                         .padding(16.dp)
                 ) {
                     Button(
@@ -1476,7 +1576,7 @@ private fun AboutBlumaPage(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(28.dp))
-                    .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.78f))
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                     .padding(24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
@@ -1751,8 +1851,8 @@ private fun LogsSettingsPage(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(20.dp))
-                    .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.78f))
-                    .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f), RoundedCornerShape(20.dp))
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                    .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(20.dp))
                     .padding(14.dp)
             ) {
                 SelectionContainer {
@@ -1884,7 +1984,7 @@ private fun SettingsCategoryRow(
             modifier = Modifier
                 .size(40.dp)
                 .clip(RoundedCornerShape(12.dp))
-                .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.75f)),
+                .background(MaterialTheme.colorScheme.primaryContainer),
             contentAlignment = Alignment.Center
         ) {
             Icon(

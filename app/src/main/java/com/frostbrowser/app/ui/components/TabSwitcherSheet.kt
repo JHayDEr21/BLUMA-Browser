@@ -399,7 +399,7 @@ private fun TabGridCard(
     val borderColor = when {
         isActive && tab.isPrivate -> MaterialTheme.colorScheme.tertiary
         isActive -> MaterialTheme.colorScheme.primary
-        tab.isPrivate -> MaterialTheme.colorScheme.tertiary.copy(alpha = 0.55f)
+        tab.isPrivate -> MaterialTheme.colorScheme.tertiary
         else -> MaterialTheme.colorScheme.outlineVariant
     }
     val host = remember(tab.url) {
@@ -499,9 +499,9 @@ private fun TabGridCard(
                             Brush.verticalGradient(
                                 colors = listOf(
                                     if (tab.isPrivate) {
-                                        MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.50f)
+                                        MaterialTheme.colorScheme.tertiaryContainer
                                     } else {
-                                        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.42f)
+                                        MaterialTheme.colorScheme.primaryContainer
                                     },
                                     MaterialTheme.colorScheme.surfaceContainerLow
                                 )
@@ -529,9 +529,9 @@ private fun TabGridCard(
                                 imageVector = if (tab.isPrivate) FrostedIcons.Incognito else FrostedIcons.Home,
                                 contentDescription = null,
                                 tint = if (tab.isPrivate) {
-                                    MaterialTheme.colorScheme.tertiary
+                                    MaterialTheme.colorScheme.onTertiaryContainer
                                 } else {
-                                    MaterialTheme.colorScheme.primary
+                                    MaterialTheme.colorScheme.onPrimaryContainer
                                 },
                                 modifier = Modifier.size(30.dp)
                             )
@@ -539,7 +539,11 @@ private fun TabGridCard(
                         Text(
                             text = host,
                             style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = if (tab.isPrivate) {
+                                MaterialTheme.colorScheme.onTertiaryContainer
+                            } else {
+                                MaterialTheme.colorScheme.onPrimaryContainer
+                            },
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -609,18 +613,27 @@ private fun TabListCard(
             value = FaviconLoader.loadFavicon(context, tab.url)
         }
     }
+    val rowContainerColor = when {
+        !isActive -> MaterialTheme.colorScheme.surfaceContainerHigh
+        tab.isPrivate -> MaterialTheme.colorScheme.tertiaryContainer
+        else -> MaterialTheme.colorScheme.primaryContainer
+    }
+    val rowContentColor = when {
+        !isActive -> MaterialTheme.colorScheme.onSurface
+        tab.isPrivate -> MaterialTheme.colorScheme.onTertiaryContainer
+        else -> MaterialTheme.colorScheme.onPrimaryContainer
+    }
+    val rowSupportingColor = if (isActive) {
+        rowContentColor
+    } else {
+        MaterialTheme.colorScheme.onSurfaceVariant
+    }
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(20.dp))
-            .background(
-                if (isActive) {
-                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.48f)
-                } else {
-                    MaterialTheme.colorScheme.surfaceContainerHigh
-                }
-            )
+            .background(rowContainerColor)
             .border(
                 width = if (isActive) 1.5.dp else 1.dp,
                 color = borderColor,
@@ -638,7 +651,7 @@ private fun TabListCard(
                     if (tab.isPrivate) {
                         MaterialTheme.colorScheme.tertiaryContainer
                     } else {
-                        MaterialTheme.colorScheme.surfaceContainerHighest
+                        MaterialTheme.colorScheme.primaryContainer
                     }
                 ),
             contentAlignment = Alignment.Center
@@ -660,7 +673,7 @@ private fun TabListCard(
                     tint = if (tab.isPrivate) {
                         MaterialTheme.colorScheme.onTertiaryContainer
                     } else {
-                        MaterialTheme.colorScheme.primary
+                        MaterialTheme.colorScheme.onPrimaryContainer
                     },
                     modifier = Modifier.size(20.dp)
                 )
@@ -672,14 +685,14 @@ private fun TabListCard(
                 text = tab.title,
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface,
+                color = rowContentColor,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
             Text(
                 text = host,
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = rowSupportingColor,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -688,7 +701,7 @@ private fun TabListCard(
             Icon(
                 imageVector = Icons.Filled.Close,
                 contentDescription = kiriStr("tab_close", R.string.tab_close),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                tint = rowSupportingColor,
                 modifier = Modifier.size(18.dp)
             )
         }

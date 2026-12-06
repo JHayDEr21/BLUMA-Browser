@@ -18,7 +18,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
@@ -92,22 +91,37 @@ private fun buildClassicBlumaColorScheme(
     isAmoled: Boolean,
     accentStyle: BlumaAccentStyle
 ): ColorScheme {
-    val primary = Color(if (darkTheme) accentStyle.darkPrimaryArgb else accentStyle.lightPrimaryArgb)
-    val secondary = Color(if (darkTheme) accentStyle.darkSecondaryArgb else accentStyle.lightSecondaryArgb)
-    val onPrimary = if (primary.luminance() > 0.52f) Color(0xFF141210) else Color.White
+    val surfaceElevated = Color(
+        red = palette.surfaceElevated.red,
+        green = palette.surfaceElevated.green,
+        blue = palette.surfaceElevated.blue,
+        alpha = 1f
+    )
+    val primaryContrastSurface = if (darkTheme) Color(0xFF241F1B) else surfaceElevated
+    val rawPrimary = Color(if (darkTheme) accentStyle.darkPrimaryArgb else accentStyle.lightPrimaryArgb)
+    val rawSecondary = Color(if (darkTheme) accentStyle.darkSecondaryArgb else accentStyle.lightSecondaryArgb)
+    val primary = TonalColorEngine.ensureContrastOnSurface(rawPrimary, primaryContrastSurface, darkTheme)
+    val secondary = TonalColorEngine.ensureContrastOnSurface(rawSecondary, primaryContrastSurface, darkTheme)
+    val onSurfaceVariant = TonalColorEngine.ensureContrastOnSurface(
+        palette.textSecondary,
+        primaryContrastSurface,
+        darkTheme
+    )
+    val onPrimary = TonalColorEngine.highContrastContentColor(primary)
 
     return if (darkTheme) {
         val bg = if (isAmoled) Color.Black else Color(0xFF12100E)
         val card = if (isAmoled) Color(0xFF0A0807) else Color(0xFF1D1916)
         val elevated = if (isAmoled) Color(0xFF100D0B) else Color(0xFF241F1B)
+        val primaryContainer = TonalColorEngine.blendOpaqueColors(card, primary, 0.24f)
         darkColorScheme(
             primary = primary,
             onPrimary = onPrimary,
-            primaryContainer = primary.copy(alpha = 0.24f),
-            onPrimaryContainer = palette.textPrimary,
+            primaryContainer = primaryContainer,
+            onPrimaryContainer = TonalColorEngine.highContrastContentColor(primaryContainer),
             secondary = secondary,
             secondaryContainer = elevated,
-            onSecondaryContainer = palette.textPrimary,
+            onSecondaryContainer = TonalColorEngine.highContrastContentColor(elevated),
             background = bg,
             surface = bg,
             surfaceDim = bg,
@@ -117,18 +131,19 @@ private fun buildClassicBlumaColorScheme(
             surfaceContainerHigh = card,
             surfaceContainerHighest = elevated,
             onSurface = palette.textPrimary,
-            onSurfaceVariant = palette.textSecondary,
-            outlineVariant = if (isAmoled) Color(0x28E8A87C) else palette.borderGlass
+            onSurfaceVariant = onSurfaceVariant,
+            outlineVariant = Color(0xFF75675D)
         )
     } else {
+        val primaryContainer = TonalColorEngine.blendOpaqueColors(palette.bgBase, primary, 0.14f)
         lightColorScheme(
             primary = primary,
             onPrimary = onPrimary,
-            primaryContainer = primary.copy(alpha = 0.16f),
-            onPrimaryContainer = palette.textPrimary,
+            primaryContainer = primaryContainer,
+            onPrimaryContainer = TonalColorEngine.highContrastContentColor(primaryContainer),
             secondary = secondary,
-            secondaryContainer = Color(palette.surfaceElevated.red, palette.surfaceElevated.green, palette.surfaceElevated.blue, 1f),
-            onSecondaryContainer = palette.textPrimary,
+            secondaryContainer = surfaceElevated,
+            onSecondaryContainer = TonalColorEngine.highContrastContentColor(surfaceElevated),
             background = palette.bgBase,
             surface = palette.bgBase,
             surfaceContainerLowest = palette.bgBase,
@@ -137,8 +152,8 @@ private fun buildClassicBlumaColorScheme(
             surfaceContainerHigh = Color(palette.surfaceElevated.red, palette.surfaceElevated.green, palette.surfaceElevated.blue, 1f),
             surfaceContainerHighest = Color(palette.surfaceElevated.red, palette.surfaceElevated.green, palette.surfaceElevated.blue, 1f),
             onSurface = palette.textPrimary,
-            onSurfaceVariant = palette.textSecondary,
-            outlineVariant = palette.borderGlass
+            onSurfaceVariant = onSurfaceVariant,
+            outlineVariant = Color(0xFF817366)
         )
     }
 }
@@ -176,7 +191,7 @@ fun FrostBrowserTheme(
                     surfaceContainer = Color(0xFF0A0807),
                     surfaceContainerHigh = Color(0xFF0A0807),
                     surfaceContainerHighest = Color(0xFF100D0B),
-                    outlineVariant = base.primary.copy(alpha = 0.22f)
+                    outlineVariant = Color(0xFF75675D)
                 )
             } else {
                 base

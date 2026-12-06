@@ -1,11 +1,10 @@
 package com.frostbrowser.app.settings
 
-import android.content.ComponentName
 import android.content.Context
 import android.content.SharedPreferences
-import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.OpenableColumns
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
@@ -160,17 +159,41 @@ enum class UserAgentProfile(
     CUSTOM("ua_custom", R.string.ua_custom, null)
 }
 
-enum class KiriIconStyle(
+enum class AppIconStyle(
     val aliasSuffix: String,
     val labelKey: String,
     @StringRes val labelRes: Int,
-    val previewColorHex: Long
+    @DrawableRes val previewBackgroundRes: Int,
+    @DrawableRes val previewForegroundRes: Int
 ) {
-    MIST(".LauncherMist", "appearance_icon_mist", R.string.appearance_icon_mist, 0xFF38BDF8),
-    EMERALD(".LauncherEmerald", "appearance_icon_emerald", R.string.appearance_icon_emerald, 0xFF10B981),
-    OCEAN(".LauncherOcean", "appearance_icon_ocean", R.string.appearance_icon_ocean, 0xFFA855F7),
-    SUNSET(".LauncherSunset", "appearance_icon_sunset", R.string.appearance_icon_sunset, 0xFFF43F5E),
-    MONOLITH(".LauncherMonolith", "appearance_icon_monolith", R.string.appearance_icon_monolith, 0xFFF59E0B)
+    TERRACOTTA(
+        ".LauncherTerracotta",
+        "appearance_icon_terracotta",
+        R.string.appearance_icon_terracotta,
+        R.drawable.ic_launcher_background,
+        R.drawable.ic_launcher_foreground
+    ),
+    OBSIDIAN(
+        ".LauncherObsidian",
+        "appearance_icon_obsidian",
+        R.string.appearance_icon_obsidian,
+        R.drawable.ic_launcher_bg_obsidian,
+        R.drawable.ic_launcher_foreground
+    ),
+    PARCHMENT(
+        ".LauncherParchment",
+        "appearance_icon_parchment",
+        R.string.appearance_icon_parchment,
+        R.drawable.ic_launcher_bg_parchment,
+        R.drawable.ic_launcher_foreground_parchment
+    ),
+    AMBER(
+        ".LauncherAmber",
+        "appearance_icon_amber",
+        R.string.appearance_icon_amber,
+        R.drawable.ic_launcher_bg_solar_amber,
+        R.drawable.ic_launcher_monochrome
+    )
 }
 
 enum class PlaygroundItemType { CLOCK, TEXT, STICKER }
@@ -245,7 +268,7 @@ class BrowserSettingsStore(context: Context) {
         private set
     var customFontName by mutableStateOf(prefs.getString(KEY_CUSTOM_FONT_NAME, null))
         private set
-    var appIconStyle by mutableStateOf(readEnum(KEY_APP_ICON, KiriIconStyle.MIST))
+    var appIconStyle by mutableStateOf(readEnum(KEY_APP_ICON, AppIconStyle.TERRACOTTA))
         private set
 
     // Navigation Bar & Gestures
@@ -454,26 +477,19 @@ class BrowserSettingsStore(context: Context) {
         prefs.edit().putFloat(KEY_TOP_FADE, clamped).apply()
     }
 
-    fun updateAppIconStyle(style: KiriIconStyle): Boolean {
-        val pm = appContext.packageManager
-        val pkg = appContext.packageName
-        val success = runCatching {
-            KiriIconStyle.entries.forEach { entry ->
-                val component = ComponentName(pkg, "$pkg${entry.aliasSuffix}")
-                val state = if (entry == style) {
-                    PackageManager.COMPONENT_ENABLED_STATE_ENABLED
-                } else {
-                    PackageManager.COMPONENT_ENABLED_STATE_DISABLED
-                }
-                pm.setComponentEnabledSetting(component, state, PackageManager.DONT_KILL_APP)
-            }
-            true
-        }.getOrDefault(false)
-        if (success) {
+    fun updateAppIconStyle(style: AppIconStyle): Boolean {
+        return try {
+            AppIconManager.setStyle(appContext, style)
             appIconStyle = style
             prefs.edit().putString(KEY_APP_ICON, style.name).apply()
+            true
+        } catch (error: IllegalArgumentException) {
+            KiriLogger.log("APP_ICON", "Could not activate ${style.name} launcher alias", error)
+            false
+        } catch (error: SecurityException) {
+            KiriLogger.log("APP_ICON", "Permission denied while changing launcher alias to ${style.name}", error)
+            false
         }
-        return success
     }
 
     fun importFontFromUri(uri: Uri): Boolean {

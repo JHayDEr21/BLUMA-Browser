@@ -163,7 +163,7 @@ fun FrostedFloatingToolbar(
     val primaryColor = MaterialTheme.colorScheme.primary
     val iconButtonColors = IconButtonDefaults.iconButtonColors(
         contentColor = onSurface,
-        disabledContentColor = onSurface.copy(alpha = 0.36f)
+        disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant
     )
 
     val initialInput = remember(url, isEditingUrl) {
@@ -330,9 +330,10 @@ fun FrostedFloatingToolbar(
                             .padding(bottom = 8.dp)
                             .clip(CircleShape)
                             .hazeEffect(state = hazeState, style = glassStyle)
+                            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                             .border(
                                 width = 1.dp,
-                                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.45f),
+                                color = MaterialTheme.colorScheme.primary,
                                 shape = CircleShape
                             )
                             .clickable(enabled = !isTranslating, onClick = onToggleTranslationOriginal)
@@ -515,9 +516,11 @@ fun FrostedFloatingToolbar(
                                         .clip(CircleShape)
                                         .background(
                                             if (isPrivate) {
-                                                MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.65f)
+                                                MaterialTheme.colorScheme.tertiaryContainer
+                                            } else if (isSecure || isHome) {
+                                                MaterialTheme.colorScheme.primaryContainer
                                             } else {
-                                                primaryColor.copy(alpha = 0.14f)
+                                                MaterialTheme.colorScheme.errorContainer
                                             }
                                         )
                                         .clickable(enabled = !isHome, onClick = onOpenSiteInfo),
@@ -532,9 +535,9 @@ fun FrostedFloatingToolbar(
                                         },
                                         contentDescription = null,
                                         tint = when {
-                                            isPrivate -> MaterialTheme.colorScheme.tertiary
-                                            isSecure || isHome -> primaryColor
-                                            else -> MaterialTheme.colorScheme.error
+                                            isPrivate -> MaterialTheme.colorScheme.onTertiaryContainer
+                                            isSecure || isHome -> MaterialTheme.colorScheme.onPrimaryContainer
+                                            else -> MaterialTheme.colorScheme.onErrorContainer
                                         },
                                         modifier = Modifier.size(15.dp)
                                     )
@@ -557,10 +560,10 @@ fun FrostedFloatingToolbar(
                                         fontFamily = blumaFonts.ui,
                                         style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
                                         fontWeight = FontWeight.SemiBold,
-                                        color = primaryColor,
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer,
                                         modifier = Modifier
                                             .clip(CircleShape)
-                                            .background(primaryColor.copy(alpha = 0.14f))
+                                            .background(MaterialTheme.colorScheme.primaryContainer)
                                             .padding(horizontal = 7.dp, vertical = 2.dp)
                                     )
                                 }
@@ -588,7 +591,7 @@ fun FrostedFloatingToolbar(
                                             .clip(RoundedCornerShape(8.dp))
                                             .border(
                                                 width = 1.5.dp,
-                                                color = onSurface.copy(alpha = 0.78f),
+                                                color = onSurface,
                                                 shape = RoundedCornerShape(8.dp)
                                             )
                                             .clickable(onClick = onOpenTabSwitcher),
@@ -802,7 +805,7 @@ private fun SuggestionsDropdownCard(
                 HorizontalDivider(
                     modifier = Modifier.padding(horizontal = 14.dp),
                     thickness = 0.5.dp,
-                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
+                    color = MaterialTheme.colorScheme.outlineVariant
                 )
             }
         }
