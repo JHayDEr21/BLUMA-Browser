@@ -521,4 +521,20 @@
     <string name="onboarding_s2_translate_desc">Переводите видимый текст и мгновенно возвращайтесь к оригиналу.</string>
     <string name="onboarding_s3_title">Настройте под себя</string>
     <string name="onboarding_s3_subtitle">Выберите подходящую тему и элементы управления.</string>
+    <string name="error_no_app_for_link">Нет приложения для открытия этой ссылки</string>
+    <string name="http_auth_title">Требуется аутентификация</string>
+    <string name="http_auth_user">Имя пользователя</string>
+    <string name="http_auth_pass">Пароль</string>
+    <string name="http_auth_sign_in">Войти</string>
+    <string name="form_resubmit_title">Подтвердить повторную отправку</string>
+    <string name="form_resubmit_msg">Обновление страницы может повторно отправить данные формы.</string>
+    <string name="form_resubmit_confirm">Отправить</string>
+    <string name="web_darkening_title">Затемнение сайтов</string>
+    <string name="reader_font_editorial">Редакционный</string>
+    <string name="reader_font_clean">Чистый</string>
+    <string name="pdf_saved_downloads">PDF сохранён: %1$s</string>
+    <string name="about_release_notes">Примечания к выпуску</string>
+    <string name="whats_new_title">Что нового в этой версии</string>
+    <string name="whats_new_version_badge">BLUMA v%1$s</string>
+    <string name="whats_new_dismiss">Понятно</string>
 </resources>

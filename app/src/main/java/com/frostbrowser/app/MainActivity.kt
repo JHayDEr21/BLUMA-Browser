@@ -3,6 +3,7 @@ package com.frostbrowser.app
 import android.Manifest
 import android.app.DownloadManager
 import android.app.SearchManager
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color as AndroidColor
@@ -10,9 +11,13 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Environment
+import android.view.View
 import android.webkit.CookieManager
+import android.webkit.MimeTypeMap
 import android.webkit.PermissionRequest
 import android.webkit.URLUtil
+import android.webkit.ValueCallback
+import android.webkit.WebChromeClient
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -36,7 +41,9 @@ import androidx.lifecycle.lifecycleScope
 import com.frostbrowser.app.browser.BrowserDataStore
 import com.frostbrowser.app.browser.BrowserTab
 import com.frostbrowser.app.browser.DownloadHelper
+import com.frostbrowser.app.browser.FormResubmissionPrompt
 import com.frostbrowser.app.browser.GeolocationPrompt
+import com.frostbrowser.app.browser.HttpAuthPrompt
 import com.frostbrowser.app.browser.LongPressContextTarget
 import com.frostbrowser.app.browser.PendingDownload
 import com.frostbrowser.app.browser.PendingDownloadPrompt
@@ -76,10 +83,15 @@ class MainActivity : ComponentActivity() {
 
     private var activeWebPermissionPrompt by mutableStateOf<WebPermissionPrompt?>(null)
     private var activeGeolocationPrompt by mutableStateOf<GeolocationPrompt?>(null)
+    private var activeHttpAuthPrompt by mutableStateOf<HttpAuthPrompt?>(null)
+    private var activeFormResubmissionPrompt by mutableStateOf<FormResubmissionPrompt?>(null)
     private var activeSelectionInfo by mutableStateOf<TextSelectionInfo?>(null)
     private var activeLongPressTarget by mutableStateOf<LongPressContextTarget?>(null)
     private var activePendingDownloadPrompt by mutableStateOf<PendingDownloadPrompt?>(null)
+    private var activeCustomVideoView by mutableStateOf<View?>(null)
+    private var activeCustomVideoCallback: WebChromeClient.CustomViewCallback? = null
     private var pendingAndroidPermissionAction: ((Boolean) -> Unit)? = null
+    private var pendingFileChooserCallback: ValueCallback<Array<Uri>>? = null
 
     private val pullAnim = Animatable(0f, Float.VectorConverter)
     private val pullToRefreshState = object : PullToRefreshState {
@@ -121,6 +133,15 @@ class MainActivity : ComponentActivity() {
         action?.invoke(allGranted)
     }
 
+    private val fileChooserLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenMultipleDocuments()
+    ) { uris ->
+        val callback = pendingFileChooserCallback
+        pendingFileChooserCallback = null
+        val result = if (uris.isNullOrEmpty()) null else uris.toTypedArray()
+        runCatching { callback?.onReceiveValue(result) }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -151,11 +172,35 @@ class MainActivity : ComponentActivity() {
                     pullSnapTarget = 0f
                 }
             },
+            onShowCustomView = { view, callback ->
+                activeCustomVideoCallback?.onCustomViewHidden()
+                activeCustomVideoView = view
+                activeCustomVideoCallback = callback
+            },
+            onHideCustomView = {
+                activeCustomVideoView = null
+                activeCustomVideoCallback = null
+            },
+            onShowFileChooser = ::handleWebFileChooser,
             onWebPermissionRequest = { prompt ->
                 activeWebPermissionPrompt = prompt
             },
+            onWebPermissionCanceled = { request ->
+                if (activeWebPermissionPrompt?.request === request) {
+                    activeWebPermissionPrompt = null
+                }
+            },
             onGeolocationPermissionRequest = { prompt ->
                 activeGeolocationPrompt = prompt
+            },
+            onGeolocationPermissionCanceled = {
+                activeGeolocationPrompt = null
+            },
+            onHttpAuthRequest = { prompt ->
+                activeHttpAuthPrompt = prompt
+            },
+            onFormResubmissionRequest = { prompt ->
+                activeFormResubmissionPrompt = prompt
             },
             onSelectionChanged = { tab, active ->
                 if (!active) {
@@ -201,7 +246,7 @@ class MainActivity : ComponentActivity() {
                 localeManager.refreshActiveLocaleIfNeeded()
                 themePackManager.activateTheme(this)
                 if (settingsStore.autoCheckUpdates) {
-                    AppUpdater.checkForUpdates(settingsStore, silent = true)
+                    AppUpdater.checkForUpdates(this@MainActivity, settingsStore, silent = true)
                 }
             }
 
@@ -236,10 +281,12 @@ class MainActivity : ComponentActivity() {
                             localeManager = localeManager,
                             onFinished = {
                                 settingsStore.completeOnboarding()
+                                dataStore.markVersionSeen(BuildConfig.VERSION_CODE)
                                 showWelcomeOnboarding = false
                             },
                             onOpenUrl = { url ->
                                 settingsStore.completeOnboarding()
+                                dataStore.markVersionSeen(BuildConfig.VERSION_CODE)
                                 showWelcomeOnboarding = false
                                 tabManager.openNewTab(url, select = true)
                             }
@@ -252,11 +299,38 @@ class MainActivity : ComponentActivity() {
                             isPullRefreshing = isPullRefreshing,
                             webPermissionPrompt = activeWebPermissionPrompt,
                             geolocationPrompt = activeGeolocationPrompt,
+                            httpAuthPrompt = activeHttpAuthPrompt,
+                            formResubmissionPrompt = activeFormResubmissionPrompt,
+                            customVideoView = activeCustomVideoView,
                             selectionInfo = activeSelectionInfo,
                             longPressTarget = activeLongPressTarget,
                             pendingDownloadPrompt = activePendingDownloadPrompt,
                             onDismissSelection = { activeSelectionInfo = null },
                             onDismissLongPress = { activeLongPressTarget = null },
+                            onDismissCustomVideo = {
+                                val cb = activeCustomVideoCallback
+                                activeCustomVideoCallback = null
+                                activeCustomVideoView = null
+                                runCatching { cb?.onCustomViewHidden() }
+                            },
+                            onResolveHttpAuth = { user, pass ->
+                                val prompt = activeHttpAuthPrompt
+                                activeHttpAuthPrompt = null
+                                if (prompt != null) {
+                                    if (user != null && pass != null) {
+                                        prompt.handler.proceed(user, pass)
+                                    } else {
+                                        prompt.handler.cancel()
+                                    }
+                                }
+                            },
+                            onResolveFormResubmission = { resend ->
+                                val prompt = activeFormResubmissionPrompt
+                                activeFormResubmissionPrompt = null
+                                if (prompt != null) {
+                                    if (resend) prompt.resend.sendToTarget() else prompt.dontResend.sendToTarget()
+                                }
+                            },
                             onConfirmDownload = { customFileName ->
                                 val prompt = activePendingDownloadPrompt
                                 activePendingDownloadPrompt = null
@@ -299,6 +373,45 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private fun handleWebFileChooser(
+        filePathCallback: ValueCallback<Array<Uri>>,
+        params: WebChromeClient.FileChooserParams?
+    ): Boolean {
+        pendingFileChooserCallback?.let { stale ->
+            runCatching { stale.onReceiveValue(null) }
+        }
+        pendingFileChooserCallback = filePathCallback
+
+        val mimeTypes = resolveAcceptedMimeTypes(params?.acceptTypes)
+        return try {
+            fileChooserLauncher.launch(mimeTypes)
+            true
+        } catch (error: ActivityNotFoundException) {
+            KiriLogger.log("FileChooser", "No document picker available", error)
+            pendingFileChooserCallback = null
+            runCatching { filePathCallback.onReceiveValue(null) }
+            false
+        }
+    }
+
+    private fun resolveAcceptedMimeTypes(rawAcceptTypes: Array<String>?): Array<String> {
+        if (rawAcceptTypes.isNullOrEmpty()) return arrayOf("*/*")
+        val mimeMap = MimeTypeMap.getSingleton()
+        val resolved = rawAcceptTypes
+            .flatMap { it.split(',') }
+            .mapNotNull { entry ->
+                val token = entry.trim()
+                when {
+                    token.isEmpty() -> null
+                    token.contains('/') -> token
+                    token.startsWith('.') -> mimeMap.getMimeTypeFromExtension(token.removePrefix(".").lowercase())
+                    else -> mimeMap.getMimeTypeFromExtension(token.lowercase())
+                }
+            }
+            .distinct()
+        return if (resolved.isEmpty()) arrayOf("*/*") else resolved.toTypedArray()
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
@@ -315,6 +428,10 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        pendingFileChooserCallback?.let { cb ->
+            runCatching { cb.onReceiveValue(null) }
+        }
+        pendingFileChooserCallback = null
         if (::tabManager.isInitialized) {
             tabManager.destroyAll()
         }
@@ -422,7 +539,7 @@ class MainActivity : ComponentActivity() {
     private fun promptOrEnqueueDownload(download: PendingDownload) {
         lifecycleScope.launch {
             val resolved = DownloadHelper.resolveSmartDownloadInfo(download)
-            if (settingsStore.openDownloadsExternally) {
+            if (settingsStore.openDownloadsExternally && download.localBlobCachePath == null) {
                 enqueueDownload(download, resolvedInfo = resolved)
             } else {
                 activePendingDownloadPrompt = PendingDownloadPrompt(
@@ -447,13 +564,54 @@ class MainActivity : ComponentActivity() {
             ),
             mimeType = download.mimeType
         )
+        val sanitizedName = overrideFileName
+            ?.trim()
+            ?.replace(Regex("[\\\\/:*?\"<>|]"), "_")
+            ?.takeIf { it.isNotBlank() }
+            ?: info.fileName
+
+        if (!download.localBlobCachePath.isNullOrBlank()) {
+            lifecycleScope.launch {
+                val saved = try {
+                    DownloadHelper.saveCachedBlobToDownloads(
+                        context = this@MainActivity,
+                        cacheFilePath = download.localBlobCachePath,
+                        requestedFileName = sanitizedName,
+                        fallbackMime = info.mimeType
+                    )
+                } catch (error: IOException) {
+                    KiriLogger.log("DownloadHelper", "Could not save blob download", error)
+                    null
+                } catch (error: SecurityException) {
+                    KiriLogger.log("DownloadHelper", "Permission denied saving blob download", error)
+                    null
+                }
+                if (saved == null) {
+                    Toast.makeText(
+                        this@MainActivity,
+                        localeManager.resolve("error_generic", R.string.error_generic),
+                        Toast.LENGTH_SHORT
+                    ).show()
+                } else {
+                    dataStore.recordDownload(
+                        url = download.url,
+                        fileName = saved.fileName,
+                        mimeType = saved.mimeType,
+                        downloadManagerId = -1L,
+                        localPath = saved.location
+                    )
+                    Toast.makeText(
+                        this@MainActivity,
+                        localeManager.resolve("download_started", R.string.download_started, saved.fileName),
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            }
+            return
+        }
+
         if (download.url.startsWith("data:", ignoreCase = true)) {
             lifecycleScope.launch {
-                val sanitizedName = overrideFileName
-                    ?.trim()
-                    ?.replace(Regex("[\\\\/:*?\"<>|]"), "_")
-                    ?.takeIf { it.isNotBlank() }
-                    ?: info.fileName
                 val saved = try {
                     DownloadHelper.saveDataUrlToDownloads(
                         context = this@MainActivity,
@@ -502,14 +660,9 @@ class MainActivity : ComponentActivity() {
             if (handledExternally) return
         }
         runCatching {
-            val sanitizedOverride = overrideFileName
-                ?.trim()
-                ?.replace(Regex("[\\\\/:*?\"<>|]"), "_")
-                ?.takeIf { it.isNotBlank() }
-            val fileName = sanitizedOverride ?: info.fileName
             val request = DownloadManager.Request(Uri.parse(download.url)).apply {
-                setTitle(fileName)
-                setDescription(localeManager.resolve("download_started", R.string.download_started, fileName))
+                setTitle(sanitizedName)
+                setDescription(localeManager.resolve("download_started", R.string.download_started, sanitizedName))
                 val finalMime = info.mimeType.ifBlank { download.mimeType }
                 if (finalMime.isNotBlank()) {
                     setMimeType(finalMime)
@@ -522,14 +675,14 @@ class MainActivity : ComponentActivity() {
                     addRequestHeader("Cookie", cookies)
                 }
                 setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-                setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, fileName)
+                setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, sanitizedName)
             }
             val manager = getSystemService(DOWNLOAD_SERVICE) as DownloadManager
             val downloadId = manager.enqueue(request)
-            dataStore.recordDownload(download.url, fileName, download.mimeType, downloadId)
+            dataStore.recordDownload(download.url, sanitizedName, download.mimeType, downloadId)
             Toast.makeText(
                 this,
-                localeManager.resolve("download_started", R.string.download_started, fileName),
+                localeManager.resolve("download_started", R.string.download_started, sanitizedName),
                 Toast.LENGTH_SHORT
             ).show()
         }.onFailure {

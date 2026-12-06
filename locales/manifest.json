@@ -6,7 +6,7 @@
     "file": "en.xml",
     "author": "Bluma Team",
     "builtin": true,
-    "version": 6
+    "version": 7
   },
   {
     "code": "es",
@@ -14,7 +14,7 @@
     "nativeName": "Español",
     "file": "es.xml",
     "author": "JHayDEr21",
-    "version": 6
+    "version": 7
   },
   {
     "code": "ru",
@@ -22,7 +22,7 @@
     "nativeName": "Русский",
     "file": "ru.xml",
     "author": "Community",
-    "version": 6
+    "version": 7
   },
   {
     "code": "ja",
@@ -30,7 +30,7 @@
     "nativeName": "日本語",
     "file": "ja.xml",
     "author": "Community",
-    "version": 6
+    "version": 7
   },
   {
     "code": "pt",
@@ -38,6 +38,6 @@
     "nativeName": "Português",
     "file": "pt.xml",
     "author": "Community",
-    "version": 6
+    "version": 7
   }
 ]

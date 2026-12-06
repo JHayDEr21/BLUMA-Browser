@@ -1,0 +1,20 @@
+{
+  "stable": {
+    "versionName": "3.0.0",
+    "versionCode": 300,
+    "tagName": "v3.0.0",
+    "apkUrl": "https://github.com/JHayDEr21/BLUMA-Browser/releases/download/v3.0.0/Bluma-v3.0.0-{abi}.apk",
+    "publishedAt": "2026-12-06T00:00:00Z",
+    "notes_es": "• Nuevo modo lectura editorial personalizable con tipografía, tamaño, fondos y espaciado.\n• Menú contextual al mantener pulsado enlaces o imágenes, búsqueda en página con contador y errores editoriales.\n• Correcciones en descargas blob:, impresión PDF sin PrintSpooler, traducción por lotes y actualizador OTA.",
+    "notes_en": "• Customizable editorial Reader Mode with font, text size, canvas backgrounds, and line-spacing controls.\n• Frosted long-press context menu, Find-in-Page bar with tabular counters, and editorial error pages.\n• Fixes for revoked blob: downloads, native PDF export fallback, batched translation, and OTA updater."
+  },
+  "nightly": {
+    "versionName": "3.0.0-nightly",
+    "versionCode": 300,
+    "tagName": "nightly",
+    "apkUrl": "https://github.com/JHayDEr21/BLUMA-Browser/releases/download/nightly/Bluma-nightly-{abi}.apk",
+    "publishedAt": "2026-12-06T00:00:00Z",
+    "notes_es": "Compilación automática desde main con las últimas mejoras del motor WebView y la interfaz Bluma.",
+    "notes_en": "Automated build from main with the latest WebView engine and Bluma interface refinements."
+  }
+}

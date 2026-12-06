@@ -9,10 +9,9 @@ import android.content.pm.ShortcutInfo
 import android.content.pm.ShortcutManager
 import android.graphics.drawable.Icon as AndroidIcon
 import android.net.Uri
-import android.print.PrintAttributes
-import android.print.PrintManager
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
+import android.view.View
 import android.view.ViewGroup
 import android.webkit.PermissionRequest
 import android.widget.Toast
@@ -54,16 +53,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
@@ -92,22 +88,28 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import com.frostbrowser.app.BuildConfig
 import com.frostbrowser.app.MainActivity
 import com.frostbrowser.app.R
+import com.frostbrowser.app.browser.FormResubmissionPrompt
 import com.frostbrowser.app.browser.GeolocationPrompt
+import com.frostbrowser.app.browser.HttpAuthPrompt
 import com.frostbrowser.app.browser.InPageTranslator
 import com.frostbrowser.app.browser.LongPressContextTarget
 import com.frostbrowser.app.browser.PendingDownloadPrompt
+import com.frostbrowser.app.browser.PrintOrPdfOutcome
+import com.frostbrowser.app.browser.ReaderArticle
 import com.frostbrowser.app.browser.SearchSuggestion
 import com.frostbrowser.app.browser.TabManager
 import com.frostbrowser.app.browser.TextSelectionInfo
+import com.frostbrowser.app.browser.WebPdfPrinter
 import com.frostbrowser.app.browser.WebPermissionPrompt
 import com.frostbrowser.app.diagnostics.KiriLogger
 import com.frostbrowser.app.i18n.kiriFmt
@@ -119,6 +121,7 @@ import com.frostbrowser.app.settings.TabSwitcherLayout
 import com.frostbrowser.app.settings.ToolbarBehavior
 import com.frostbrowser.app.ui.components.BookmarksSheet
 import com.frostbrowser.app.ui.components.DownloadsSheet
+import com.frostbrowser.app.ui.components.EditorialErrorPage
 import com.frostbrowser.app.ui.components.FrostHomePage
 import com.frostbrowser.app.ui.components.FrostedFloatingToolbar
 import com.frostbrowser.app.ui.components.FrostedIcons
@@ -130,8 +133,11 @@ import com.frostbrowser.app.ui.components.SettingsScreen
 import com.frostbrowser.app.ui.components.SiteInfoSheet
 import com.frostbrowser.app.ui.components.TabSwitcherSheet
 import com.frostbrowser.app.ui.components.UboLiteSheet
+import com.frostbrowser.app.ui.components.WebViewHitTestSheet
+import com.frostbrowser.app.ui.components.WhatsNewModal
 import com.frostbrowser.app.ui.theme.KiriSpring
 import com.frostbrowser.app.ui.theme.blumaLiquidGlass
+import com.frostbrowser.app.update.AppUpdater
 import dev.chrisbanes.haze.HazeProgressive
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.HazeStyle
@@ -152,11 +158,17 @@ fun BrowserScreen(
     isPullRefreshing: Boolean,
     webPermissionPrompt: WebPermissionPrompt?,
     geolocationPrompt: GeolocationPrompt?,
+    httpAuthPrompt: HttpAuthPrompt? = null,
+    formResubmissionPrompt: FormResubmissionPrompt? = null,
+    customVideoView: View? = null,
     selectionInfo: TextSelectionInfo?,
     longPressTarget: LongPressContextTarget?,
     pendingDownloadPrompt: PendingDownloadPrompt? = null,
     onDismissSelection: () -> Unit,
     onDismissLongPress: () -> Unit,
+    onDismissCustomVideo: () -> Unit = {},
+    onResolveHttpAuth: (username: String?, password: String?) -> Unit = { _, _ -> },
+    onResolveFormResubmission: (resend: Boolean) -> Unit = {},
     onConfirmDownload: (String) -> Unit = {},
     onDismissDownloadPrompt: () -> Unit = {},
     onResolveWebPermission: (Boolean) -> Unit,
@@ -196,10 +208,11 @@ fun BrowserScreen(
     var showBookmarks by remember { mutableStateOf(false) }
     var showDownloads by remember { mutableStateOf(false) }
     var showLanguageModal by remember { mutableStateOf(false) }
+    var showWhatsNew by remember { mutableStateOf(false) }
+    var whatsNewNotes by remember { mutableStateOf("") }
     var isFullscreen by remember { mutableStateOf(false) }
 
-    var readerTitle by remember { mutableStateOf("") }
-    var readerParagraphs by remember { mutableStateOf<List<String>>(emptyList()) }
+    var readerArticle by remember { mutableStateOf(ReaderArticle("", "", emptyList())) }
     var isEditingUrl by remember { mutableStateOf(false) }
     var urlDraft by remember { mutableStateOf("") }
     var suggestions by remember { mutableStateOf<List<SearchSuggestion>>(emptyList()) }
@@ -232,12 +245,19 @@ fun BrowserScreen(
         onDispose { tts.shutdown() }
     }
 
-    DisposableEffect(isFullscreen) {
+    LaunchedEffect(Unit) {
+        if (settings.hasCompletedOnboarding && BuildConfig.VERSION_CODE > dataStore.lastSeenVersionCode) {
+            whatsNewNotes = AppUpdater.fetchCurrentVersionNotes(context, localeManager.activeLocale)
+            showWhatsNew = true
+        }
+    }
+
+    DisposableEffect(isFullscreen, customVideoView) {
         val window = (context as? Activity)?.window
         if (window != null) {
             val controller = WindowCompat.getInsetsController(window, view)
             controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-            if (isFullscreen) {
+            if (isFullscreen || customVideoView != null) {
                 controller.hide(WindowInsetsCompat.Type.systemBars())
             } else {
                 controller.show(WindowInsetsCompat.Type.systemBars())
@@ -269,17 +289,25 @@ fun BrowserScreen(
 
     val anyOverlayOpen = showTabSwitcher || showSettings || showReaderMode ||
         showSiteInfo || showUboPanel || showHistory || showBookmarks || showDownloads || showLanguageModal ||
-        pendingDownloadPrompt != null
+        showWhatsNew || pendingDownloadPrompt != null || httpAuthPrompt != null ||
+        formResubmissionPrompt != null || customVideoView != null
 
     BackHandler {
         when {
+            customVideoView != null -> onDismissCustomVideo()
             pendingDownloadPrompt != null -> onDismissDownloadPrompt()
+            httpAuthPrompt != null -> onResolveHttpAuth(null, null)
+            formResubmissionPrompt != null -> onResolveFormResubmission(false)
             webPermissionPrompt != null -> onResolveWebPermission(false)
             geolocationPrompt != null -> onResolveGeolocation(false)
             longPressTarget != null -> onDismissLongPress()
             selectionInfo != null -> {
                 activeTab?.webView?.clearSelectionAndActionMode()
                 onDismissSelection()
+            }
+            showWhatsNew -> {
+                dataStore.markVersionSeen(BuildConfig.VERSION_CODE)
+                showWhatsNew = false
             }
             showLanguageModal -> showLanguageModal = false
             showSiteInfo -> showSiteInfo = false
@@ -379,6 +407,7 @@ fun BrowserScreen(
     val bookmarkAddedMsg = kiriStr("menu_bookmark_added", R.string.menu_bookmark_added)
     val bookmarkRemovedMsg = kiriStr("menu_bookmark_removed", R.string.menu_bookmark_removed)
     val printErrMsg = kiriStr("menu_print_unavailable", R.string.menu_print_unavailable)
+    val pdfSavedMsg = kiriStr("pdf_saved_downloads", R.string.pdf_saved_downloads)
     val uboQuickHighMsg = kiriStr("ubo_quick_high_msg", R.string.ubo_quick_high_msg)
     val uboQuickLowMsg = kiriStr("ubo_quick_low_msg", R.string.ubo_quick_low_msg)
 
@@ -394,7 +423,7 @@ fun BrowserScreen(
                 .hazeSource(state = hazeState)
         ) {
             if (activeTab != null) {
-                key(activeTab.id) {
+                key(activeTab.id, activeTab.webViewGeneration) {
                     if (isHomePage) {
                         FrostHomePage(
                             settings = settings,
@@ -413,105 +442,29 @@ fun BrowserScreen(
                         )
                     } else {
                         Box(modifier = Modifier.fillMaxSize()) {
-                            AndroidView(
-                                modifier = Modifier.fillMaxSize(),
-                                factory = {
-                                    (activeTab.webView.parent as? ViewGroup)?.removeView(activeTab.webView)
-                                    activeTab.webView
-                                },
-                                update = { webView ->
-                                    activeTab.canGoBack = webView.canGoBack() || activeTab.startedOnFrostHome
-                                    activeTab.canGoForward = webView.canGoForward()
-                                }
-                            )
+                            val currentWebView = activeTab.webView
+                            if (currentWebView != null) {
+                                AndroidView(
+                                    modifier = Modifier.fillMaxSize(),
+                                    factory = {
+                                        (currentWebView.parent as? ViewGroup)?.removeView(currentWebView)
+                                        currentWebView
+                                    },
+                                    update = { webView ->
+                                        activeTab.canGoBack = webView.canGoBack() || activeTab.startedOnFrostHome
+                                        activeTab.canGoForward = webView.canGoForward()
+                                    }
+                                )
+                            }
                             val pageError = activeTab.pageErrorMessage
                             if (pageError != null) {
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .background(MaterialTheme.colorScheme.surface)
-                                        .padding(24.dp),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Column(
-                                        modifier = Modifier
-                                            .widthIn(max = 420.dp)
-                                            .fillMaxWidth()
-                                            .clip(RoundedCornerShape(26.dp))
-                                            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                                            .border(
-                                                width = 0.8.dp,
-                                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f),
-                                                shape = RoundedCornerShape(26.dp)
-                                            )
-                                            .padding(24.dp),
-                                        horizontalAlignment = Alignment.CenterHorizontally,
-                                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                                    ) {
-                                        Box(
-                                            modifier = Modifier
-                                                .size(52.dp)
-                                                .clip(CircleShape)
-                                                .background(MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.72f)),
-                                            contentAlignment = Alignment.Center
-                                        ) {
-                                            Icon(
-                                                imageVector = FrostedIcons.Info,
-                                                contentDescription = null,
-                                                tint = MaterialTheme.colorScheme.onErrorContainer,
-                                                modifier = Modifier.size(26.dp)
-                                            )
-                                        }
-                                        Text(
-                                            text = kiriStr("offline_error_title", R.string.offline_error_title),
-                                            style = MaterialTheme.typography.titleMedium,
-                                            fontWeight = FontWeight.Bold,
-                                            textAlign = TextAlign.Center
-                                        )
-                                        Text(
-                                            text = "${activeTab.url}\n$pageError",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            textAlign = TextAlign.Center,
-                                            maxLines = 4,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                                        ) {
-                                            Button(
-                                                onClick = {
-                                                    activeTab.pageErrorMessage = null
-                                                    activeTab.webView.reload()
-                                                },
-                                                modifier = Modifier.weight(1f)
-                                            ) {
-                                                Icon(
-                                                    imageVector = Icons.Filled.Refresh,
-                                                    contentDescription = null,
-                                                    modifier = Modifier.size(16.dp)
-                                                )
-                                                Spacer(modifier = Modifier.width(6.dp))
-                                                Text(
-                                                    text = kiriStr("offline_error_retry", R.string.offline_error_retry),
-                                                    maxLines = 1,
-                                                    overflow = TextOverflow.Ellipsis
-                                                )
-                                            }
-                                            OutlinedButton(
-                                                onClick = { launchShare(activeTab.url) },
-                                                modifier = Modifier.weight(1f)
-                                            ) {
-                                                Text(
-                                                    text = kiriStr("offline_error_share", R.string.offline_error_share),
-                                                    maxLines = 1,
-                                                    overflow = TextOverflow.Ellipsis
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
+                                EditorialErrorPage(
+                                    url = activeTab.failedUrl ?: activeTab.url,
+                                    errorCode = activeTab.pageErrorCode,
+                                    errorMessage = pageError,
+                                    onRetry = { tabManager.retryActiveTab() },
+                                    onShare = { launchShare(activeTab.failedUrl ?: activeTab.url) }
+                                )
                             }
                         }
                     }
@@ -709,9 +662,10 @@ fun BrowserScreen(
                 isPageTranslated = activeTab.isPageTranslated,
                 showingOriginalTranslation = activeTab.showingOriginalTranslation,
                 onToggleTranslationOriginal = {
-                    if (!activeTab.isTranslating && activeTab.isPageTranslated) {
+                    val webView = activeTab.webView
+                    if (webView != null && !activeTab.isTranslating && activeTab.isPageTranslated) {
                         val showOriginal = !activeTab.showingOriginalTranslation
-                        InPageTranslator.showOriginal(activeTab.webView, showOriginal)
+                        InPageTranslator.showOriginal(webView, showOriginal)
                         activeTab.showingOriginalTranslation = showOriginal
                     }
                 },
@@ -719,11 +673,14 @@ fun BrowserScreen(
                 onUrlDraftChange = { urlDraft = it },
                 onOpenSiteInfo = { showSiteInfo = true },
                 onReloadOrStop = {
+                    val webView = activeTab.webView
                     if (activeTab.isLoading) {
-                        activeTab.webView.stopLoading()
+                        webView?.stopLoading()
                         activeTab.isLoading = false
+                    } else if (activeTab.pageErrorMessage != null) {
+                        tabManager.retryActiveTab()
                     } else {
-                        activeTab.webView.reload()
+                        webView?.reload()
                     }
                 },
                 onSubmitUrl = { query ->
@@ -892,11 +849,14 @@ fun BrowserScreen(
                 },
                 onForward = { tabManager.goForwardInActiveTab() },
                 onReloadOrStop = {
+                    val webView = activeTab.webView
                     if (activeTab.isLoading) {
-                        activeTab.webView.stopLoading()
+                        webView?.stopLoading()
                         activeTab.isLoading = false
+                    } else if (activeTab.pageErrorMessage != null) {
+                        tabManager.retryActiveTab()
                     } else {
-                        activeTab.webView.reload()
+                        webView?.reload()
                     }
                 },
                 onToggleBookmark = {
@@ -904,14 +864,13 @@ fun BrowserScreen(
                     Toast.makeText(context, if (saved) bookmarkAddedMsg else bookmarkRemovedMsg, Toast.LENGTH_SHORT).show()
                 },
                 onShareUrl = {
-                    val shareTarget = if (isHomePage) "https://github.com/JHayDEr21/KIRI-Browser" else activeTab.url
+                    val shareTarget = if (isHomePage) "https://github.com/JHayDEr21/BLUMA-Browser" else activeTab.url
                     launchShare(shareTarget)
                 },
                 onFindInPage = { findInPageVisible = true },
                 onReaderMode = {
-                    tabManager.extractReaderArticle(activeTab) { title, paragraphs ->
-                        readerTitle = title
-                        readerParagraphs = paragraphs
+                    tabManager.extractReaderArticle(activeTab) { article ->
+                        readerArticle = article
                         showReaderMode = true
                     }
                 },
@@ -922,8 +881,10 @@ fun BrowserScreen(
                     } else if (!ttsReady) {
                         Toast.makeText(context, ttsUnavailableMsg, Toast.LENGTH_SHORT).show()
                     } else {
-                        tabManager.extractReaderArticle(activeTab) { title, paragraphs ->
-                            val fullText = (listOf(title) + paragraphs).joinToString(". ").take(3800)
+                        tabManager.extractReaderArticle(activeTab) { article ->
+                            val fullText = (listOf(article.title) + article.blocks.map { it.text })
+                                .joinToString(". ")
+                                .take(3800)
                             if (fullText.isNotBlank()) {
                                 tts.speak(fullText, TextToSpeech.QUEUE_FLUSH, null, "bluma_page_tts")
                             }
@@ -931,11 +892,30 @@ fun BrowserScreen(
                     }
                 },
                 onPrintPdf = {
-                    val pm = context.getSystemService(Context.PRINT_SERVICE) as? PrintManager
-                    if (pm != null && !isHomePage) {
-                        val jobName = activeTab.title.ifBlank { "Bluma Page" }
-                        val adapter = activeTab.webView.createPrintDocumentAdapter(jobName)
-                        pm.print(jobName, adapter, PrintAttributes.Builder().build())
+                    val webView = activeTab.webView
+                    if (webView != null && !isHomePage) {
+                        translationScope.launch {
+                            when (val outcome = WebPdfPrinter.printOrExportPdf(context, webView, activeTab.title)) {
+                                is PrintOrPdfOutcome.SavedFallbackPdf -> {
+                                    dataStore.recordDownload(
+                                        url = activeTab.url,
+                                        fileName = outcome.saved.fileName,
+                                        mimeType = outcome.saved.mimeType,
+                                        downloadManagerId = -1L,
+                                        localPath = outcome.saved.location
+                                    )
+                                    Toast.makeText(
+                                        context,
+                                        String.format(pdfSavedMsg, outcome.saved.fileName),
+                                        Toast.LENGTH_SHORT
+                                    ).show()
+                                }
+                                PrintOrPdfOutcome.Failed -> {
+                                    Toast.makeText(context, printErrMsg, Toast.LENGTH_SHORT).show()
+                                }
+                                PrintOrPdfOutcome.LaunchedSystemPrint -> Unit
+                            }
+                        }
                     } else {
                         Toast.makeText(context, printErrMsg, Toast.LENGTH_SHORT).show()
                     }
@@ -952,35 +932,38 @@ fun BrowserScreen(
                 onToggleDesktopMode = { tabManager.toggleDesktopModeForActiveTab() },
                 onToggleFullscreen = { isFullscreen = !isFullscreen },
                 onTranslatePage = {
-                    if (activeTab.isPageTranslated) {
-                        InPageTranslator.showOriginal(activeTab.webView, false)
-                        activeTab.showingOriginalTranslation = false
-                    } else if (!activeTab.isTranslating) {
-                        translationScope.launch {
-                            activeTab.isTranslating = true
-                            try {
-                                val result = InPageTranslator.translate(
-                                    webView = activeTab.webView,
-                                    targetLanguage = localeManager.activeLocale
-                                )
-                                activeTab.isPageTranslated = result.translatedCount > 0
-                                activeTab.translatedTargetLang = localeManager.activeLocale
-                                if (result.translatedCount == 0) {
+                    val webView = activeTab.webView
+                    if (webView != null) {
+                        if (activeTab.isPageTranslated) {
+                            InPageTranslator.showOriginal(webView, false)
+                            activeTab.showingOriginalTranslation = false
+                        } else if (!activeTab.isTranslating) {
+                            translationScope.launch {
+                                activeTab.isTranslating = true
+                                try {
+                                    val result = InPageTranslator.translate(
+                                        webView = webView,
+                                        targetLanguage = localeManager.activeLocale
+                                    )
+                                    activeTab.isPageTranslated = result.translatedCount > 0
+                                    activeTab.translatedTargetLang = localeManager.activeLocale
+                                    if (result.translatedCount == 0) {
+                                        Toast.makeText(
+                                            context,
+                                            localeManager.resolve("translate_error", R.string.translate_error),
+                                            Toast.LENGTH_SHORT
+                                        ).show()
+                                    }
+                                } catch (error: org.json.JSONException) {
+                                    KiriLogger.log("InPageTranslator", "Could not read page text for translation", error)
                                     Toast.makeText(
                                         context,
                                         localeManager.resolve("translate_error", R.string.translate_error),
                                         Toast.LENGTH_SHORT
                                     ).show()
+                                } finally {
+                                    activeTab.isTranslating = false
                                 }
-                            } catch (error: org.json.JSONException) {
-                                KiriLogger.log("InPageTranslator", "Could not read page text for translation", error)
-                                Toast.makeText(
-                                    context,
-                                    localeManager.resolve("translate_error", R.string.translate_error),
-                                    Toast.LENGTH_SHORT
-                                ).show()
-                            } finally {
-                                activeTab.isTranslating = false
                             }
                         }
                     }
@@ -1011,7 +994,7 @@ fun BrowserScreen(
                 onToggleBlockImages = {
                     settings.updateBlockImagesMode(!settings.blockImagesMode)
                     tabManager.applySettingsToAllTabs()
-                    if (!isHomePage) activeTab.webView.reload()
+                    if (!isHomePage) activeTab.webView?.reload()
                 },
                 onOpenDownloads = { showDownloads = true },
                 onOpenHistory = { showHistory = true },
@@ -1031,7 +1014,7 @@ fun BrowserScreen(
                         Toast.LENGTH_SHORT
                     ).show()
                     if (!isHomePage) {
-                        activeTab.webView.reload()
+                        activeTab.webView?.reload()
                     }
                 },
                 developerMode = settings.developerMode,
@@ -1046,108 +1029,18 @@ fun BrowserScreen(
             )
         }
 
-        AnimatedVisibility(
-            visible = longPressTarget != null,
-            enter = fadeIn(KiriSpring.Standard) + scaleIn(initialScale = 0.90f, animationSpec = KiriSpring.Standard),
-            exit = fadeOut(KiriSpring.Tight) + scaleOut(targetScale = 0.92f)
-        ) {
-            longPressTarget?.let { target ->
-                val cardColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(
-                    alpha = (settings.glassOpacity + 0.12f).coerceIn(0.45f, 0.96f)
-                )
-                val cardStyle = remember(cardColor, settings.blurRadiusDp) {
-                    HazeStyle(
-                        backgroundColor = cardColor,
-                        tint = HazeTint(cardColor),
-                        blurRadius = settings.blurRadiusDp.coerceAtLeast(16f).dp
-                    )
-                }
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(Color.Black.copy(alpha = 0.28f))
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
-                            onClick = onDismissLongPress
-                        ),
-                    contentAlignment = Alignment.Center
-                ) {
-                    val lpShape = RoundedCornerShape(28.dp)
-                    val isDarkLp = MaterialTheme.colorScheme.surface.luminance() < 0.5f
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 28.dp)
-                            .blumaLiquidGlass(
-                                shape = lpShape,
-                                hazeState = hazeState,
-                                glassStyle = cardStyle,
-                                isDarkSurface = isDarkLp
-                            )
-                            .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f), lpShape)
-                            .clickable(
-                                interactionSource = remember { MutableInteractionSource() },
-                                indication = null,
-                                onClick = {}
-                            )
-                            .padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        val previewText = target.linkUrl ?: target.imageUrl ?: ""
-                        Text(
-                            text = previewText,
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.primary,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                        )
-                        target.linkUrl?.let { link ->
-                            ContextActionRow(Icons.Filled.Add, kiriStr("ctx_open_new_tab", R.string.ctx_open_new_tab)) {
-                                onDismissLongPress()
-                                tabManager.openNewTab(link, select = true)
-                            }
-                            ContextActionRow(FrostedIcons.Grid, kiriStr("ctx_open_bg_tab", R.string.ctx_open_bg_tab)) {
-                                onDismissLongPress()
-                                tabManager.openNewTab(link, select = false)
-                            }
-                            ContextActionRow(FrostedIcons.Incognito, kiriStr("ctx_open_private_tab", R.string.ctx_open_private_tab)) {
-                                onDismissLongPress()
-                                tabManager.openNewTab(link, isPrivate = true, select = true)
-                            }
-                        }
-                        val copyOrShareUrl = target.linkUrl ?: target.imageUrl
-                        if (copyOrShareUrl != null) {
-                            ContextActionRow(FrostedIcons.Copy, kiriStr("ctx_copy_link", R.string.ctx_copy_link)) {
-                                val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                                clipboard.setPrimaryClip(ClipData.newPlainText("URL", copyOrShareUrl))
-                                Toast.makeText(context, copiedLinkMsg, Toast.LENGTH_SHORT).show()
-                                onDismissLongPress()
-                            }
-                        }
-                        target.imageUrl?.let { img ->
-                            ContextActionRow(FrostedIcons.Wallpaper, kiriStr("ctx_download_image", R.string.ctx_download_image)) {
-                                tabManager.triggerDirectDownload(img, "image/*")
-                                onDismissLongPress()
-                            }
-                        }
-                        if (copyOrShareUrl != null) {
-                            ContextActionRow(FrostedIcons.Share, kiriStr("ctx_share", R.string.ctx_share)) {
-                                runCatching {
-                                    val intent = Intent(Intent.ACTION_SEND).apply {
-                                        type = "text/plain"
-                                        putExtra(Intent.EXTRA_TEXT, copyOrShareUrl)
-                                    }
-                                    context.startActivity(Intent.createChooser(intent, shareTitle))
-                                }
-                                onDismissLongPress()
-                            }
-                        }
-                    }
-                }
-            }
-        }
+        WebViewHitTestSheet(
+            target = longPressTarget,
+            hazeState = hazeState,
+            settings = settings,
+            onOpenNewTab = { url, isPrivate, select ->
+                tabManager.openNewTab(url, isPrivate = isPrivate, select = select)
+            },
+            onSaveImage = { img ->
+                tabManager.triggerDirectDownload(img, "image/*")
+            },
+            onDismiss = onDismissLongPress
+        )
 
         if (activeTab != null) {
             SiteInfoSheet(
@@ -1155,19 +1048,25 @@ fun BrowserScreen(
                 hazeState = hazeState,
                 settings = settings,
                 url = activeTab.url,
-                certificate = activeTab.webView.certificate,
+                certificate = activeTab.webView?.certificate,
                 blockedAdsCount = activeTab.blockedAdsCount,
+                desktopMode = activeTab.desktopMode,
+                onToggleDesktopMode = { tabManager.toggleDesktopModeForActiveTab() },
+                onToggleWebDarkening = {
+                    settings.updateWebDarkeningEnabled(!settings.webDarkeningEnabled)
+                    tabManager.applySettingsToAllTabs()
+                },
                 onToggleSiteShield = {
                     val host = runCatching { Uri.parse(activeTab.url).host }.getOrNull()
                     if (!host.isNullOrBlank()) {
                         settings.toggleSiteWhitelist(host)
-                        if (!isHomePage) activeTab.webView.reload()
+                        if (!isHomePage) activeTab.webView?.reload()
                     }
                 },
                 onToggleJavaScript = {
                     settings.updateJavaScriptEnabled(!settings.javaScriptEnabled)
                     tabManager.applySettingsToAllTabs()
-                    if (!isHomePage) activeTab.webView.reload()
+                    if (!isHomePage) activeTab.webView?.reload()
                 },
                 onTogglePopups = {
                     settings.updateBlockPopups(!settings.blockPopups)
@@ -1175,7 +1074,7 @@ fun BrowserScreen(
                 },
                 onClearSiteData = {
                     tabManager.clearSiteData(activeTab.url)
-                    if (!isHomePage) activeTab.webView.reload()
+                    if (!isHomePage) activeTab.webView?.reload()
                 },
                 onDismiss = { showSiteInfo = false }
             )
@@ -1196,7 +1095,7 @@ fun BrowserScreen(
                     }
                 },
                 onReloadPage = {
-                    if (!isHomePage) activeTab.webView.reload()
+                    if (!isHomePage) activeTab.webView?.reload()
                 },
                 onDismiss = { showUboPanel = false }
             )
@@ -1206,8 +1105,8 @@ fun BrowserScreen(
             visible = showReaderMode,
             hazeState = hazeState,
             settings = settings,
-            articleTitle = readerTitle,
-            paragraphs = readerParagraphs,
+            dataStore = dataStore,
+            article = readerArticle,
             onClose = { showReaderMode = false }
         )
 
@@ -1317,10 +1216,68 @@ fun BrowserScreen(
                     showSettings = false
                     onOpenOnboarding()
                 },
+                onOpenReleaseNotes = {
+                    translationScope.launch {
+                        whatsNewNotes = AppUpdater.fetchCurrentVersionNotes(context, localeManager.activeLocale)
+                        showWhatsNew = true
+                    }
+                },
                 onBack = {
                     openLogsDirect = false
                     showSettings = false
                 }
+            )
+        }
+
+        WhatsNewModal(
+            visible = showWhatsNew,
+            hazeState = hazeState,
+            settings = settings,
+            notesText = whatsNewNotes,
+            onDismiss = {
+                dataStore.markVersionSeen(BuildConfig.VERSION_CODE)
+                showWhatsNew = false
+            }
+        )
+
+        customVideoView?.let { videoView ->
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black)
+            ) {
+                AndroidView(
+                    modifier = Modifier.fillMaxSize(),
+                    factory = {
+                        (videoView.parent as? ViewGroup)?.removeView(videoView)
+                        videoView
+                    }
+                )
+            }
+        }
+
+        httpAuthPrompt?.let { prompt ->
+            FrostedHttpAuthDialog(
+                hazeState = hazeState,
+                blurRadius = settings.blurRadiusDp,
+                glassOpacity = settings.glassOpacity,
+                prompt = prompt,
+                onSubmit = { user, pass -> onResolveHttpAuth(user, pass) },
+                onCancel = { onResolveHttpAuth(null, null) }
+            )
+        }
+
+        formResubmissionPrompt?.let {
+            FrostedPermissionDialog(
+                hazeState = hazeState,
+                blurRadius = settings.blurRadiusDp,
+                glassOpacity = settings.glassOpacity,
+                title = kiriStr("form_resubmit_title", R.string.form_resubmit_title),
+                message = kiriStr("form_resubmit_msg", R.string.form_resubmit_msg),
+                allowLabel = kiriStr("form_resubmit_confirm", R.string.form_resubmit_confirm),
+                denyLabel = kiriStr("cancel", R.string.cancel),
+                onAllow = { onResolveFormResubmission(true) },
+                onDeny = { onResolveFormResubmission(false) }
             )
         }
 
@@ -1405,32 +1362,96 @@ private fun SelectionActionChip(
 }
 
 @Composable
-private fun ContextActionRow(
-    icon: ImageVector,
-    title: String,
-    onClick: () -> Unit
+private fun FrostedHttpAuthDialog(
+    hazeState: HazeState,
+    blurRadius: Float,
+    glassOpacity: Float,
+    prompt: HttpAuthPrompt,
+    onSubmit: (String, String) -> Unit,
+    onCancel: () -> Unit
 ) {
-    Row(
+    var username by remember(prompt) { mutableStateOf("") }
+    var password by remember(prompt) { mutableStateOf("") }
+    val glassColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(
+        alpha = (glassOpacity + 0.08f).coerceIn(0.45f, 0.96f)
+    )
+    val style = remember(glassColor, blurRadius) {
+        HazeStyle(
+            backgroundColor = glassColor,
+            tint = HazeTint(glassColor),
+            blurRadius = blurRadius.coerceAtLeast(14f).dp
+        )
+    }
+    val dialogShape = RoundedCornerShape(28.dp)
+    val isDark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+
+    Box(
         modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically
+            .fillMaxSize()
+            .background(Color.Black.copy(alpha = 0.28f)),
+        contentAlignment = Alignment.Center
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.size(20.dp)
-        )
-        Spacer(modifier = Modifier.width(12.dp))
-        Text(
-            text = title,
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.Medium,
-            color = MaterialTheme.colorScheme.onSurface
-        )
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp)
+                .blumaLiquidGlass(
+                    shape = dialogShape,
+                    hazeState = hazeState,
+                    glassStyle = style,
+                    isDarkSurface = isDark
+                )
+                .border(
+                    width = 0.5.dp,
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f),
+                    shape = dialogShape
+                )
+                .padding(22.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Text(
+                text = kiriStr("http_auth_title", R.string.http_auth_title),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Text(
+                text = if (prompt.realm.isNotBlank()) "${prompt.host} · ${prompt.realm}" else prompt.host,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+            OutlinedTextField(
+                value = username,
+                onValueChange = { username = it },
+                label = { Text(kiriStr("http_auth_user", R.string.http_auth_user)) },
+                singleLine = true,
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.fillMaxWidth()
+            )
+            OutlinedTextField(
+                value = password,
+                onValueChange = { password = it },
+                label = { Text(kiriStr("http_auth_pass", R.string.http_auth_pass)) },
+                singleLine = true,
+                visualTransformation = PasswordVisualTransformation(),
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.fillMaxWidth()
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End
+            ) {
+                FilledTonalButton(onClick = onCancel, shape = CircleShape) {
+                    Text(kiriStr("cancel", R.string.cancel))
+                }
+                Spacer(modifier = Modifier.width(10.dp))
+                Button(onClick = { onSubmit(username, password) }, shape = CircleShape) {
+                    Text(kiriStr("http_auth_sign_in", R.string.http_auth_sign_in))
+                }
+            }
+        }
     }
 }
 

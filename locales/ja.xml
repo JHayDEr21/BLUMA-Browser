@@ -521,4 +521,20 @@
     <string name="onboarding_s2_translate_desc">表示中のテキストを翻訳し、すぐに原文へ切り替えられます。</string>
     <string name="onboarding_s3_title">自分好みに設定</string>
     <string name="onboarding_s3_subtitle">好みに合ったテーマと操作方法を選べます。</string>
+    <string name="error_no_app_for_link">このリンクを開くアプリがありません</string>
+    <string name="http_auth_title">認証が必要です</string>
+    <string name="http_auth_user">ユーザー名</string>
+    <string name="http_auth_pass">パスワード</string>
+    <string name="http_auth_sign_in">ログイン</string>
+    <string name="form_resubmit_title">フォーム再送信の確認</string>
+    <string name="form_resubmit_msg">このページを再読み込みすると、前回のフォーム送信が繰り返される場合があります。</string>
+    <string name="form_resubmit_confirm">再送信</string>
+    <string name="web_darkening_title">Webダークモード</string>
+    <string name="reader_font_editorial">エディトリアル</string>
+    <string name="reader_font_clean">クリーン</string>
+    <string name="pdf_saved_downloads">PDFを保存しました: %1$s</string>
+    <string name="about_release_notes">リリースノート</string>
+    <string name="whats_new_title">このバージョンの新機能</string>
+    <string name="whats_new_version_badge">BLUMA v%1$s</string>
+    <string name="whats_new_dismiss">了解</string>
 </resources>

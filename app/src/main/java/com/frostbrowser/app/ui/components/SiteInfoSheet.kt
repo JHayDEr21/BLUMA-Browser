@@ -80,6 +80,9 @@ fun SiteInfoSheet(
     url: String,
     certificate: SslCertificate?,
     blockedAdsCount: Int,
+    desktopMode: Boolean,
+    onToggleDesktopMode: () -> Unit,
+    onToggleWebDarkening: () -> Unit,
     onToggleSiteShield: () -> Unit,
     onToggleJavaScript: () -> Unit,
     onTogglePopups: () -> Unit,
@@ -101,7 +104,10 @@ fun SiteInfoSheet(
         runCatching { Uri.parse(url).host?.removePrefix("www.") }.getOrNull() ?: url
     }
     val isHttps = url.startsWith("https://", ignoreCase = true)
-    val isInternal = url.startsWith("frost://") || url.startsWith("about:")
+                    val isInternal = url.startsWith("frost://") ||
+        url.startsWith("kiri://") ||
+        url.startsWith("bluma://") ||
+        url.startsWith("about:")
     val isWhitelisted = settings.isSiteWhitelisted(host)
 
     AnimatedVisibility(
@@ -201,11 +207,20 @@ fun SiteInfoSheet(
 
                     val certOwner = certificate?.issuedTo?.cName?.takeIf { it.isNotBlank() }
                         ?: certificate?.issuedBy?.oName?.takeIf { it.isNotBlank() }
+                    val certIssuer = certificate?.issuedBy?.cName?.takeIf { it.isNotBlank() }
+                        ?: certificate?.issuedBy?.oName?.takeIf { it.isNotBlank() }
                     if (!certOwner.isNullOrBlank()) {
+                        val certText = if (!certIssuer.isNullOrBlank() && certIssuer != certOwner) {
+                            "${kiriFmt("site_info_cert_issued", R.string.site_info_cert_issued, certOwner)} · $certIssuer"
+                        } else {
+                            kiriFmt("site_info_cert_issued", R.string.site_info_cert_issued, certOwner)
+                        }
                         Text(
-                            text = kiriFmt("site_info_cert_issued", R.string.site_info_cert_issued, certOwner),
+                            text = certText,
                             style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
 
@@ -237,6 +252,21 @@ fun SiteInfoSheet(
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.primary
                     )
+
+                    if (!isInternal) {
+                        SiteToggleRow(
+                            title = kiriStr("menu_desktop_site", R.string.menu_desktop_site),
+                            subtitle = null,
+                            checked = desktopMode,
+                            onToggle = onToggleDesktopMode
+                        )
+                        SiteToggleRow(
+                            title = kiriStr("web_darkening_title", R.string.web_darkening_title),
+                            subtitle = null,
+                            checked = settings.webDarkeningEnabled,
+                            onToggle = onToggleWebDarkening
+                        )
+                    }
 
                     SiteToggleRow(
                         title = kiriStr("site_info_javascript", R.string.site_info_javascript),
@@ -398,7 +428,10 @@ fun UboLiteSheet(
     val host = remember(url) {
         runCatching { Uri.parse(url).host?.removePrefix("www.") }.getOrNull() ?: url
     }
-    val isInternal = url.startsWith("frost://") || url.startsWith("about:")
+                    val isInternal = url.startsWith("frost://") ||
+        url.startsWith("kiri://") ||
+        url.startsWith("bluma://") ||
+        url.startsWith("about:")
     val isWhitelisted = settings.isSiteWhitelisted(host)
     var needsReload by remember(visible, url) { mutableStateOf(false) }
 

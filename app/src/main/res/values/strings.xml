@@ -545,4 +545,20 @@
     <string name="onboarding_s2_translate_desc">Translate visible page text, then switch back to the original instantly.</string>
     <string name="onboarding_s3_title">Make it yours</string>
     <string name="onboarding_s3_subtitle">Choose the theme and controls that feel right for you.</string>
+    <string name="error_no_app_for_link">No app available to open this link</string>
+    <string name="http_auth_title">Authentication required</string>
+    <string name="http_auth_user">Username</string>
+    <string name="http_auth_pass">Password</string>
+    <string name="http_auth_sign_in">Sign in</string>
+    <string name="form_resubmit_title">Confirm form resubmission</string>
+    <string name="form_resubmit_msg">Reloading this page may repeat your previous form submission.</string>
+    <string name="form_resubmit_confirm">Resend</string>
+    <string name="web_darkening_title">Web darkening</string>
+    <string name="reader_font_editorial">Editorial</string>
+    <string name="reader_font_clean">Clean</string>
+    <string name="pdf_saved_downloads">Saved PDF: %1$s</string>
+    <string name="about_release_notes">Release notes</string>
+    <string name="whats_new_title">What\'s new in this version</string>
+    <string name="whats_new_version_badge">BLUMA v%1$s</string>
+    <string name="whats_new_dismiss">Got it</string>
 </resources>

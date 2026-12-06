@@ -36,7 +36,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items as gridItems
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -63,8 +65,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -148,8 +155,12 @@ fun HistorySheet(
                     }
                 }
             }
+            val historyListState = rememberLazyListState()
             LazyColumn(
-                modifier = Modifier.weight(1f),
+                state = historyListState,
+                modifier = Modifier
+                    .weight(1f)
+                    .topHeaderFadingEdge(historyListState.canScrollBackward),
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
@@ -227,8 +238,12 @@ fun BookmarksSheet(
         if (filtered.isEmpty()) {
             EmptyStateMessage(kiriStr("bookmarks_empty", R.string.bookmarks_empty))
         } else {
+            val bookmarksListState = rememberLazyListState()
             LazyColumn(
-                modifier = Modifier.weight(1f),
+                state = bookmarksListState,
+                modifier = Modifier
+                    .weight(1f)
+                    .topHeaderFadingEdge(bookmarksListState.canScrollBackward),
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
@@ -323,9 +338,13 @@ fun DownloadsSheet(
         if (dataStore.downloads.isEmpty()) {
             EmptyStateMessage(kiriStr("downloads_empty", R.string.downloads_empty))
         } else if (effectiveViewMode == DownloadsViewMode.GRID) {
+            val gridState = rememberLazyGridState()
             LazyVerticalGrid(
+                state = gridState,
                 columns = GridCells.Fixed(2),
-                modifier = Modifier.weight(1f),
+                modifier = Modifier
+                    .weight(1f)
+                    .topHeaderFadingEdge(gridState.canScrollBackward),
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -338,8 +357,12 @@ fun DownloadsSheet(
                 }
             }
         } else {
+            val downloadsListState = rememberLazyListState()
             LazyColumn(
-                modifier = Modifier.weight(1f),
+                state = downloadsListState,
+                modifier = Modifier
+                    .weight(1f)
+                    .topHeaderFadingEdge(downloadsListState.canScrollBackward),
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
@@ -859,3 +882,25 @@ private fun EmptyStateMessage(text: String) {
         )
     }
 }
+
+private fun Modifier.topHeaderFadingEdge(canScrollBackward: Boolean): Modifier =
+    if (!canScrollBackward) {
+        this
+    } else {
+        this
+            .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
+            .drawWithContent {
+                drawContent()
+                val fadePx = 22.dp.toPx()
+                if (size.height > fadePx) {
+                    drawRect(
+                        brush = Brush.verticalGradient(
+                            colors = listOf(Color.Transparent, Color.Black),
+                            startY = 0f,
+                            endY = fadePx
+                        ),
+                        blendMode = BlendMode.DstIn
+                    )
+                }
+            }
+    }

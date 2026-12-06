@@ -3,6 +3,7 @@ package com.frostbrowser.app.browser
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.os.Bundle
 import android.view.ActionMode
 import android.view.Menu
 import android.view.MenuInflater
@@ -159,10 +160,13 @@ class ObservableWebView(context: Context) : WebView(context) {
 @Stable
 class BrowserTab(
     val id: String = UUID.randomUUID().toString(),
-    val webView: ObservableWebView,
+    initialWebView: ObservableWebView?,
     initialUrl: String,
     val isPrivate: Boolean = false
 ) {
+    var webView by mutableStateOf<ObservableWebView?>(initialWebView)
+    var webViewGeneration by mutableIntStateOf(0)
+        private set
     var title by mutableStateOf(
         if (isPrivate) "Private tab" else "Bluma Home"
     )
@@ -177,6 +181,8 @@ class BrowserTab(
     var currentScrollY by mutableIntStateOf(0)
     var chameleonTopColor by mutableStateOf<Color?>(null)
     var pageErrorMessage by mutableStateOf<String?>(null)
+    var pageErrorCode by mutableStateOf<Int?>(null)
+    var failedUrl by mutableStateOf<String?>(null)
     var previewBitmap by mutableStateOf<Bitmap?>(null)
         private set
 
@@ -186,48 +192,60 @@ class BrowserTab(
     var isSuspended by mutableStateOf(false)
     var suspendedUrl: String? = null
     var suspendedScrollY by mutableIntStateOf(0)
+    var savedStateBundle: Bundle? = null
     var pendingRestoreScrollY: Int = 0
     var isTranslating by mutableStateOf(false)
     var isPageTranslated by mutableStateOf(false)
     var showingOriginalTranslation by mutableStateOf(false)
     var translatedTargetLang by mutableStateOf("")
 
+    fun attachNewWebView(newWebView: ObservableWebView) {
+        webView = newWebView
+        webViewGeneration++
+    }
+
+    fun clearDetachedWebView() {
+        webView = null
+    }
+
     fun captureLightweightPreview() {
+        val currentWebView = webView ?: return
         if (url == TabManager.FROST_HOME_URL ||
             pageErrorMessage != null ||
             isSuspended ||
             isLoading ||
-            webView.width <= 0 ||
-            webView.height <= 0
+            currentWebView.width <= 0 ||
+            currentWebView.height <= 0
         ) {
             return
         }
         runCatching {
-            val targetW = (webView.width * 0.25f).toInt().coerceIn(120, 360)
-            val targetH = (webView.height * 0.25f).toInt().coerceIn(160, 640)
+            val targetW = (currentWebView.width * 0.25f).toInt().coerceIn(120, 360)
+            val targetH = (currentWebView.height * 0.25f).toInt().coerceIn(160, 640)
             val bitmap = Bitmap.createBitmap(targetW, targetH, Bitmap.Config.RGB_565)
             val canvas = Canvas(bitmap)
-            val scaleX = targetW.toFloat() / webView.width.toFloat()
-            val scaleY = targetH.toFloat() / webView.height.toFloat()
+            val scaleX = targetW.toFloat() / currentWebView.width.toFloat()
+            val scaleY = targetH.toFloat() / currentWebView.height.toFloat()
             canvas.scale(scaleX, scaleY)
-            canvas.translate(-webView.scrollX.toFloat(), -webView.scrollY.toFloat())
-            webView.draw(canvas)
+            canvas.translate(-currentWebView.scrollX.toFloat(), -currentWebView.scrollY.toFloat())
+            currentWebView.draw(canvas)
             previewBitmap?.recycle()
             previewBitmap = bitmap
         }
     }
 
     fun sampleTopEdgePixelColor(): Color? {
-        if (url == TabManager.FROST_HOME_URL || webView.width <= 0 || webView.height <= 0) {
+        val currentWebView = webView ?: return null
+        if (url == TabManager.FROST_HOME_URL || currentWebView.width <= 0 || currentWebView.height <= 0) {
             return null
         }
         return runCatching {
             val sampleW = 16
             val rowBitmap = Bitmap.createBitmap(sampleW, 1, Bitmap.Config.ARGB_8888)
             val canvas = Canvas(rowBitmap)
-            canvas.scale(sampleW.toFloat() / webView.width.toFloat(), 1f)
-            canvas.translate(-webView.scrollX.toFloat(), -2f)
-            webView.draw(canvas)
+            canvas.scale(sampleW.toFloat() / currentWebView.width.toFloat(), 1f)
+            canvas.translate(-currentWebView.scrollX.toFloat(), -2f)
+            currentWebView.draw(canvas)
 
             var rSum = 0L
             var gSum = 0L

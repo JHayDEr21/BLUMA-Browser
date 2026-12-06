@@ -1,10 +1,15 @@
 package com.frostbrowser.app.browser
 
 import android.content.Context
+import android.content.SharedPreferences
 import android.net.Uri
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -54,6 +59,8 @@ data class SearchSuggestion(
 class BrowserDataStore(context: Context) {
 
     private val appContext = context.applicationContext
+    private val prefs: SharedPreferences =
+        appContext.getSharedPreferences("kiri_reader_prefs", Context.MODE_PRIVATE)
     private val historyFile = File(appContext.filesDir, "kiri_history.json")
     private val bookmarksFile = File(appContext.filesDir, "kiri_bookmarks.json")
     private val downloadsFile = File(appContext.filesDir, "kiri_downloads.json")
@@ -61,6 +68,49 @@ class BrowserDataStore(context: Context) {
     val history = mutableStateListOf<HistoryEntry>().apply { addAll(loadHistory()) }
     val bookmarks = mutableStateListOf<BookmarkEntry>().apply { addAll(loadBookmarks()) }
     val downloads = mutableStateListOf<DownloadEntry>().apply { addAll(loadDownloads()) }
+
+    var readerFontStyle by mutableStateOf(readEnum(KEY_READER_FONT, ReaderFontStyle.EDITORIAL))
+        private set
+    var readerTextSize by mutableStateOf(readEnum(KEY_READER_SIZE, ReaderTextSize.MEDIUM))
+        private set
+    var readerBackground by mutableStateOf(readEnum(KEY_READER_BG, ReaderBackground.CHARCOAL))
+        private set
+    var readerLineSpacing by mutableStateOf(readEnum(KEY_READER_LINE, ReaderLineSpacing.NORMAL))
+        private set
+    var lastSeenVersionCode by mutableIntStateOf(prefs.getInt(KEY_LAST_SEEN_VERSION_CODE, 0))
+        private set
+
+    fun updateReaderFontStyle(value: ReaderFontStyle) {
+        readerFontStyle = value
+        prefs.edit().putString(KEY_READER_FONT, value.name).apply()
+    }
+
+    fun updateReaderTextSize(value: ReaderTextSize) {
+        readerTextSize = value
+        prefs.edit().putString(KEY_READER_SIZE, value.name).apply()
+    }
+
+    fun updateReaderBackground(value: ReaderBackground) {
+        readerBackground = value
+        prefs.edit().putString(KEY_READER_BG, value.name).apply()
+    }
+
+    fun updateReaderLineSpacing(value: ReaderLineSpacing) {
+        readerLineSpacing = value
+        prefs.edit().putString(KEY_READER_LINE, value.name).apply()
+    }
+
+    fun markVersionSeen(versionCode: Int) {
+        if (versionCode > lastSeenVersionCode) {
+            lastSeenVersionCode = versionCode
+            prefs.edit().putInt(KEY_LAST_SEEN_VERSION_CODE, versionCode).apply()
+        }
+    }
+
+    private inline fun <reified T : Enum<T>> readEnum(key: String, default: T): T {
+        val raw = prefs.getString(key, null) ?: return default
+        return runCatching { enumValueOf<T>(raw) }.getOrDefault(default)
+    }
 
     fun recordHistory(url: String, title: String, isPrivate: Boolean) {
         if (isPrivate || url.isBlank() || url == TabManager.FROST_HOME_URL ||
@@ -300,5 +350,10 @@ class BrowserDataStore(context: Context) {
     companion object {
         private const val MAX_HISTORY = 500
         private const val MAX_DOWNLOADS = 200
+        private const val KEY_READER_FONT = "reader_font_style"
+        private const val KEY_READER_SIZE = "reader_text_size"
+        private const val KEY_READER_BG = "reader_background"
+        private const val KEY_READER_LINE = "reader_line_spacing"
+        private const val KEY_LAST_SEEN_VERSION_CODE = "last_seen_version_code"
     }
 }

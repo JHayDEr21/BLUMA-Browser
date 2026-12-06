@@ -160,6 +160,7 @@ fun SettingsScreen(
     onOpenPlaygroundEdit: () -> Unit,
     onOpenUrlInBrowser: (String) -> Unit,
     onOpenOnboarding: () -> Unit = {},
+    onOpenReleaseNotes: () -> Unit = {},
     onBack: () -> Unit
 ) {
     var currentRoute by remember(openLogsInitially) {
@@ -238,7 +239,13 @@ fun SettingsScreen(
                     topContentOffset = topBarContentOffset,
                     onOpenUrlInBrowser = onOpenUrlInBrowser
                 )
-                SettingsRoute.ABOUT -> AboutBlumaPage(topBarContentOffset, settings, onOpenUrlInBrowser, onOpenOnboarding)
+                SettingsRoute.ABOUT -> AboutBlumaPage(
+                    topContentOffset = topBarContentOffset,
+                    settings = settings,
+                    onOpenUrlInBrowser = onOpenUrlInBrowser,
+                    onOpenOnboarding = onOpenOnboarding,
+                    onOpenReleaseNotes = onOpenReleaseNotes
+                )
             }
         }
 
@@ -1554,9 +1561,11 @@ private fun AboutBlumaPage(
     topContentOffset: Dp,
     settings: BrowserSettingsStore,
     onOpenUrlInBrowser: (String) -> Unit,
-    onOpenOnboarding: () -> Unit
+    onOpenOnboarding: () -> Unit,
+    onOpenReleaseNotes: () -> Unit
 ) {
     val context = LocalContext.current
+    val localeManager = LocalLocaleManager.current
     val scope = rememberCoroutineScope()
     val avatarBitmap by produceState<Bitmap?>(initialValue = null) {
         value = FaviconLoader.loadGithubAvatar(context, "JHayDEr21")
@@ -1632,8 +1641,13 @@ private fun AboutBlumaPage(
                     }
                 }
                 Spacer(modifier = Modifier.height(10.dp))
-                OutlinedButton(onClick = onOpenOnboarding) {
-                    Text(kiriStr("about_view_onboarding", R.string.about_view_onboarding))
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OutlinedButton(onClick = onOpenReleaseNotes) {
+                        Text(kiriStr("about_release_notes", R.string.about_release_notes))
+                    }
+                    OutlinedButton(onClick = onOpenOnboarding) {
+                        Text(kiriStr("about_view_onboarding", R.string.about_view_onboarding))
+                    }
                 }
             }
         }
@@ -1653,7 +1667,7 @@ private fun AboutBlumaPage(
                                     if (settings.updateChannel != channel) {
                                         settings.updateUpdateChannel(channel)
                                         AppUpdater.onChannelChanged()
-                                        scope.launch { AppUpdater.checkForUpdates(settings) }
+                                        scope.launch { AppUpdater.checkForUpdates(context, settings) }
                                     }
                                 },
                                 label = { Text(kiriStr(channel.labelKey, channel.labelRes)) }
@@ -1675,7 +1689,7 @@ private fun AboutBlumaPage(
                     UpdateCheckStatus.UPDATE_AVAILABLE -> kiriFmt("update_status_available", R.string.update_status_available, release?.versionDisplay ?: "")
                     UpdateCheckStatus.DOWNLOADING -> kiriFmt("update_status_downloading", R.string.update_status_downloading, (AppUpdater.downloadProgress * 100).roundToInt())
                     UpdateCheckStatus.READY_TO_INSTALL -> kiriStr("update_status_ready", R.string.update_status_ready)
-                    UpdateCheckStatus.ERROR -> AppUpdater.errorMessage ?: kiriStr("update_status_error", R.string.update_status_error)
+                    UpdateCheckStatus.ERROR -> kiriStr("update_status_error", R.string.update_status_error)
                 }
                 SegmentedChoiceCard(
                     shape = bottomSegmentShape(),
@@ -1689,9 +1703,11 @@ private fun AboutBlumaPage(
                         )
                     }
                     val targetRelease = release
-                    if (status == UpdateCheckStatus.UPDATE_AVAILABLE && targetRelease != null && targetRelease.notes.isNotBlank()) {
+                    val activeLocale = localeManager?.activeLocale ?: "en"
+                    val localizedNotes = targetRelease?.localizedNotes(activeLocale).orEmpty()
+                    if (status == UpdateCheckStatus.UPDATE_AVAILABLE && localizedNotes.isNotBlank()) {
                         Text(
-                            text = cleanReleaseMarkdown(targetRelease.notes).take(320),
+                            text = cleanReleaseMarkdown(localizedNotes).take(320),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 5,
@@ -1705,7 +1721,7 @@ private fun AboutBlumaPage(
                     ) {
                         FilledTonalButton(
                             enabled = status != UpdateCheckStatus.CHECKING && status != UpdateCheckStatus.DOWNLOADING,
-                            onClick = { scope.launch { AppUpdater.checkForUpdates(settings) } },
+                            onClick = { scope.launch { AppUpdater.checkForUpdates(context, settings) } },
                             modifier = Modifier.weight(1f)
                         ) {
                             Text(kiriStr("update_check_now", R.string.update_check_now), maxLines = 1, overflow = TextOverflow.Ellipsis)

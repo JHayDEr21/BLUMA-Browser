@@ -220,24 +220,31 @@ object UBOLiteEngine {
     }
 
     fun isSiteWhitelisted(pageHost: String?, whitelist: Collection<String>): Boolean {
+        if (whitelist.isEmpty()) return false
         val clean = pageHost?.lowercase()?.removePrefix("www.") ?: return false
         if (clean.isEmpty()) return false
-        return whitelist.any { w ->
-            val target = w.lowercase().removePrefix("www.")
-            clean == target || clean.endsWith(".$target")
+        for (entry in whitelist) {
+            val target = entry.lowercase().removePrefix("www.")
+            if (clean == target || clean.endsWith(".$target")) return true
         }
+        return false
     }
 
+    /**
+     * Fast O(1) host + parent-domain lookup against in-memory HashSets before evaluating
+     * substring path rules.
+     */
     fun isBlocked(
         url: String?,
         pageHost: String? = null,
         level: AdBlockLevel = AdBlockLevel.HIGH,
-        whitelist: Collection<String> = emptyList()
+        whitelist: Collection<String> = emptyList(),
+        requestHost: String? = null
     ): Boolean {
         if (url.isNullOrBlank()) return false
         if (isSiteWhitelisted(pageHost, whitelist)) return false
 
-        val host = runCatching { Uri.parse(url).host?.lowercase() }.getOrNull() ?: return false
+        val host = (requestHost ?: extractHostFast(url))?.lowercase() ?: return false
         if (host.isEmpty()) return false
 
         var candidate = host
@@ -267,6 +274,32 @@ object UBOLiteEngine {
             return true
         }
         return false
+    }
+
+    private fun extractHostFast(rawUrl: String): String? {
+        val schemeIdx = rawUrl.indexOf("://")
+        if (schemeIdx < 0) {
+            return runCatching { Uri.parse(rawUrl).host }.getOrNull()
+        }
+        val hostStart = schemeIdx + 3
+        if (hostStart >= rawUrl.length) return null
+        var hostEnd = rawUrl.length
+        for (i in hostStart until rawUrl.length) {
+            when (rawUrl[i]) {
+                '/', '?', '#', ':' -> {
+                    hostEnd = i
+                    break
+                }
+            }
+        }
+        if (hostEnd <= hostStart) return null
+        val authority = rawUrl.substring(hostStart, hostEnd)
+        val atIdx = authority.lastIndexOf('@')
+        return if (atIdx >= 0 && atIdx + 1 < authority.length) {
+            authority.substring(atIdx + 1)
+        } else {
+            authority
+        }
     }
 
     fun cosmeticCssScript(level: AdBlockLevel): String? {

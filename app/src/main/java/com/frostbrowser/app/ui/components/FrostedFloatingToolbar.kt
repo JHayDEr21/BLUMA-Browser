@@ -322,7 +322,10 @@ fun FrostedFloatingToolbar(
             ) {
                 AnimatedVisibility(
                     visible = !isHome && (isTranslating || isPageTranslated) && !isEditingUrl && !findInPageVisible,
-                    enter = fadeIn(KiriSpring.Standard) + slideInVertically(initialOffsetY = { it / 2 }),
+                    enter = fadeIn(KiriSpring.Standard) + slideInVertically(
+                        initialOffsetY = { it / 2 },
+                        animationSpec = KiriSpring.standard()
+                    ),
                     exit = fadeOut(KiriSpring.Tight) + slideOutVertically(targetOffsetY = { it / 2 })
                 ) {
                     Row(
@@ -431,22 +434,31 @@ fun FrostedFloatingToolbar(
                     Spacer(modifier = Modifier.height(8.dp))
                 }
 
-                if (findInPageVisible) {
-                    FindInPageBar(
-                        hazeState = hazeState,
-                        glassStyle = glassStyle,
-                        isDarkSurface = isDarkSurface,
-                        query = findQuery,
-                        activeMatch = findActiveMatch,
-                        totalMatches = findTotalMatches,
-                        focusRequester = findFocusRequester,
-                        iconButtonColors = iconButtonColors,
-                        onQueryChange = onFindQueryChange,
-                        onFindNext = onFindNext,
-                        onClose = onCloseFindInPage,
-                        modifier = constrainedWidthModifier
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
+                AnimatedVisibility(
+                    visible = findInPageVisible,
+                    enter = fadeIn(KiriSpring.Standard) + slideInVertically(
+                        initialOffsetY = { it / 2 },
+                        animationSpec = KiriSpring.standard()
+                    ),
+                    exit = fadeOut(KiriSpring.Tight) + slideOutVertically(targetOffsetY = { it / 2 })
+                ) {
+                    Column {
+                        FindInPageBar(
+                            hazeState = hazeState,
+                            glassStyle = glassStyle,
+                            isDarkSurface = isDarkSurface,
+                            query = findQuery,
+                            activeMatch = findActiveMatch,
+                            totalMatches = findTotalMatches,
+                            focusRequester = findFocusRequester,
+                            iconButtonColors = iconButtonColors,
+                            onQueryChange = onFindQueryChange,
+                            onFindNext = onFindNext,
+                            onClose = onCloseFindInPage,
+                            modifier = constrainedWidthModifier
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                    }
                 }
 
                 val containerShape = RoundedCornerShape(24.dp)
@@ -503,8 +515,14 @@ fun FrostedFloatingToolbar(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .combinedClickable(
-                                        onClick = { onEditingUrlChange(true) },
-                                        onLongClick = onOpenPopupMenu
+                                        onClick = {
+                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            onEditingUrlChange(true)
+                                        },
+                                        onLongClick = {
+                                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                            onOpenPopupMenu()
+                                        }
                                     )
                                     .padding(start = 10.dp, end = 6.dp, top = 7.dp, bottom = 7.dp),
                                 verticalAlignment = Alignment.CenterVertically,
@@ -808,85 +826,6 @@ private fun SuggestionsDropdownCard(
                     color = MaterialTheme.colorScheme.outlineVariant
                 )
             }
-        }
-    }
-}
-
-@Composable
-private fun FindInPageBar(
-    hazeState: HazeState,
-    glassStyle: HazeStyle,
-    isDarkSurface: Boolean,
-    query: String,
-    activeMatch: Int,
-    totalMatches: Int,
-    focusRequester: FocusRequester,
-    iconButtonColors: IconButtonColors,
-    onQueryChange: (String) -> Unit,
-    onFindNext: (Boolean) -> Unit,
-    onClose: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val onSurface = MaterialTheme.colorScheme.onSurface
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .blumaLiquidGlass(
-                shape = CircleShape,
-                hazeState = hazeState,
-                glassStyle = glassStyle,
-                isDarkSurface = isDarkSurface,
-                shadowElevation = 8.dp
-            )
-            .padding(horizontal = 12.dp, vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(
-            imageVector = FrostedIcons.FindInPage,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(18.dp)
-        )
-        Spacer(modifier = Modifier.width(8.dp))
-        BasicTextField(
-            value = query,
-            onValueChange = onQueryChange,
-            singleLine = true,
-            textStyle = MaterialTheme.typography.bodyMedium.copy(color = onSurface),
-            cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-            keyboardActions = KeyboardActions(onSearch = { onFindNext(true) }),
-            modifier = Modifier
-                .weight(1f)
-                .focusRequester(focusRequester)
-                .padding(vertical = 8.dp),
-            decorationBox = { inner ->
-                if (query.isEmpty()) {
-                    Text(
-                        text = kiriStr("nav_find_hint", R.string.nav_find_hint),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                inner()
-            }
-        )
-        if (query.isNotEmpty()) {
-            Text(
-                text = "$activeMatch/$totalMatches",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 4.dp)
-            )
-        }
-        IconButton(onClick = { onFindNext(false) }, colors = iconButtonColors, modifier = Modifier.size(36.dp)) {
-            Icon(FrostedIcons.ChevronUp, contentDescription = kiriStr("nav_prev_match", R.string.nav_prev_match), modifier = Modifier.size(18.dp))
-        }
-        IconButton(onClick = { onFindNext(true) }, colors = iconButtonColors, modifier = Modifier.size(36.dp)) {
-            Icon(FrostedIcons.ChevronDown, contentDescription = kiriStr("nav_next_match", R.string.nav_next_match), modifier = Modifier.size(18.dp))
-        }
-        IconButton(onClick = onClose, colors = iconButtonColors, modifier = Modifier.size(36.dp)) {
-            Icon(Icons.Filled.Close, contentDescription = kiriStr("nav_close_find", R.string.nav_close_find), modifier = Modifier.size(18.dp))
         }
     }
 }
